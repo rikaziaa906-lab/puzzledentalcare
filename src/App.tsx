@@ -1,0 +1,1007 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { onAuthStateChanged, signOut, User as FirebaseUser } from 'firebase/auth';
+import {
+  auth,
+  ADMIN_OWNER_EMAIL,
+  testConnection,
+  recordGoogleUserAccess,
+  syncUserProgressToCloud,
+  fetchOperatorAccessStats,
+  OperatorAccessStats,
+} from './firebase';
+import {
+  UserProfile,
+  BrushingLog,
+  BrushingScheduleSettings,
+  AchievementBadge,
+  CustomQuizQuestion,
+  EducationalArticle,
+} from './types';
+import {
+  loadUserProfile,
+  saveUserProfile,
+  loadBrushingLogs,
+  saveBrushingLogs,
+  loadSettings,
+  saveSettings,
+  loadAchievements,
+  saveAchievements,
+  loadCustomQuizzes,
+  saveCustomQuizzes,
+  loadEducationalArticles,
+  saveEducationalArticles,
+} from './utils/storage';
+import { Header } from './components/Header';
+import { LoginPage } from './components/LoginPage';
+import { AccessMonitorModal } from './components/AccessMonitorModal';
+import { ProfileModal } from './components/ProfileModal';
+import { PuzzleSection } from './components/PuzzleSection';
+import { BrushingInteractiveModule } from './components/BrushingInteractiveModule';
+import { EducationalModules } from './components/EducationalModules';
+import { ToolsAndFoodGuide } from './components/ToolsAndFoodGuide';
+import { OralScannerModal } from './components/OralScannerModal';
+import { DentistConsultation } from './components/DentistConsultation';
+import { CustomQuizMaker } from './components/CustomQuizMaker';
+import { RoutineTrackerAndNotifications } from './components/RoutineTrackerAndNotifications';
+import { LeaderboardAndAvatar } from './components/LeaderboardAndAvatar';
+import { sounds } from './utils/soundEffects';
+import { triggerConfetti } from './utils/confetti';
+import {
+  Sparkles,
+  Trophy,
+  Flame,
+  Star,
+  ArrowRight,
+  CheckCircle2,
+  Puzzle,
+  Clock,
+  BookOpen,
+  Compass,
+  Users,
+  Loader2,
+  Sun,
+  Moon,
+  HelpCircle,
+  Shield,
+  KeyRound,
+  Eye,
+} from 'lucide-react';
+
+const TEEN_DENTAL_FACTS = [
+  {
+    id: 'fact-1',
+    statement: 'Menyikat gigi tepat sebelum tidur malam lebih penting daripada sekadar kumur sebelum tidur.',
+    isTrue: true,
+    explanation: 'Benar! Saat tidur, produksi air liur turun hingga 80% sehingga bakteri bebas menghasilkan asam jika sisa makanan tidak disikat.',
+  },
+  {
+    id: 'fact-2',
+    statement: 'Menggosok gigi sekuat tenaga dengan bulu sikat keras membuat gigi lebih cepat bersih dan putih.',
+    isTrue: false,
+    explanation: 'Mitos! Bulu keras dan tekanan berlebihan mengikis lapisan enamel serta melukai gusi. Gunakan bulu lembut (soft) dengan gerakan ringan.',
+  },
+  {
+    id: 'fact-3',
+    statement: 'Tusuk gigi kayu aman dipakai rutin untuk membersihkan sisa daging di sela-sela gigi.',
+    isTrue: false,
+    explanation: 'Mitos! Tusuk gigi kayu bisa menusuk gusi dan merenggangkan celah gigi. Gunakan benang gigi (dental floss) yang lentur dan aman.',
+  },
+  {
+    id: 'fact-4',
+    statement: 'Waktu menyikat gigi pagi yang paling efektif adalah setelah sarapan pagi.',
+    isTrue: true,
+    explanation: 'Benar! Menyikat gigi setelah sarapan membersihkan sisa karbohidrat agar tidak difermentasi bakteri selama kamu belajar di sekolah.',
+  },
+];
+
+export default function App() {
+  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
+  const [authInitializing, setAuthInitializing] = useState<boolean>(true);
+  const recordedUidRef = useRef<string | null>(null);
+  const [previewAsStudent, setPreviewAsStudent] = useState<boolean>(false);
+  const [operatorStats, setOperatorStats] = useState<OperatorAccessStats | null>(null);
+
+  const [user, setUser] = useState<UserProfile>(loadUserProfile);
+  const [logs, setLogs] = useState<BrushingLog[]>(loadBrushingLogs);
+  const [settings, setSettings] = useState<BrushingScheduleSettings>(loadSettings);
+  const [achievements, setAchievements] = useState<AchievementBadge[]>(loadAchievements);
+  const [customQuizzes, setCustomQuizzes] = useState<CustomQuizQuestion[]>(loadCustomQuizzes);
+  const [articles, setArticles] = useState<EducationalArticle[]>(loadEducationalArticles);
+
+  // Navigation State (5 clean top-level views)
+  const [currentTab, setCurrentTab] = useState<'home' | 'puzzle' | 'brushing' | 'education' | 'tools-hub'>('home');
+  const [puzzleSubTab, setPuzzleSubTab] = useState<'board' | 'quiz'>('board');
+  const [toolsSubTab, setToolsSubTab] = useState<'tools-food' | 'scanner' | 'consultation' | 'tracker' | 'leaderboard'>('tools-food');
+  const [targetMaterial, setTargetMaterial] = useState<{ topic: string; nonce: number } | null>(null);
+
+  // Modals & UI State
+  const [profileModalOpen, setProfileModalOpen] = useState<boolean>(false);
+  const [accessMonitorOpen, setAccessMonitorOpen] = useState<boolean>(false);
+  const [darkMode, setDarkMode] = useState<boolean>(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Interactive Beranda Mini Fact Game
+  const [factIndex, setFactIndex] = useState<number>(0);
+  const [factAnswer, setFactAnswer] = useState<boolean | null>(null);
+
+  // Strict Operator access: ONLY verified email rikaziaa906@gmail.com
+  const isVerifiedOwnerAccount = Boolean(
+    firebaseUser?.emailVerified &&
+      firebaseUser.email?.toLowerCase() === ADMIN_OWNER_EMAIL.toLowerCase()
+  );
+
+  const isOperator = isVerifiedOwnerAccount && !previewAsStudent;
+
+  // Sync dark mode class to root
+  useEffect(() => {
+    if (darkMode) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, [darkMode]);
+
+  // Firestore Startup Connection Check
+  useEffect(() => {
+    testConnection();
+  }, []);
+
+  // Refresh operator access stats exclusively for rikaziaa906@gmail.com
+  useEffect(() => {
+    if (!isOperator) {
+      setOperatorStats(null);
+      return;
+    }
+    fetchOperatorAccessStats()
+      .then((stats) => setOperatorStats(stats))
+      .catch(() => {
+        // Handled cleanly
+      });
+  }, [isOperator, accessMonitorOpen]);
+
+  // Firebase Auth Listener & Access Recording
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
+      setFirebaseUser(fbUser);
+      setAuthInitializing(false);
+
+      if (fbUser && fbUser.emailVerified && recordedUidRef.current !== fbUser.uid) {
+        recordedUidRef.current = fbUser.uid;
+        try {
+          const latestLocal = loadUserProfile();
+          const merged = await recordGoogleUserAccess(fbUser, latestLocal);
+          if (merged && Object.keys(merged).length > 0) {
+            setUser((prev) => {
+              const updated = { ...prev, ...merged };
+              saveUserProfile(updated);
+              return updated;
+            });
+          }
+          const isOwner = fbUser.email?.toLowerCase() === ADMIN_OWNER_EMAIL.toLowerCase();
+          if (isOwner) {
+            setPreviewAsStudent(false);
+            showToast('Akses Operator aktif untuk rikaziaa906@gmail.com.');
+          } else {
+            showToast(`Halo ${fbUser.displayName || 'Siswa'}! Akun Google berhasil masuk.`);
+          }
+        } catch (err) {
+          console.error('Error recording user access:', err);
+        }
+      } else if (!fbUser) {
+        recordedUidRef.current = null;
+        setPreviewAsStudent(false);
+      }
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage((curr) => (curr === msg ? null : curr));
+    }, 4000);
+  };
+
+  const syncCloudQuietly = (updatedUser: UserProfile) => {
+    if (firebaseUser && firebaseUser.emailVerified) {
+      syncUserProgressToCloud(firebaseUser, updatedUser).catch((err) => {
+        console.error('Cloud progress sync failed:', err);
+      });
+    }
+  };
+
+  const handleUpdatePreLoginBiodata = (
+    grade: string,
+    age: number,
+    gender: 'Laki-laki' | 'Perempuan'
+  ) => {
+    setUser((prev) => {
+      const updated = { ...prev, grade, age, gender };
+      saveUserProfile(updated);
+      return updated;
+    });
+  };
+
+  const handleSignOut = async () => {
+    try {
+      await signOut(auth);
+      setCurrentTab('home');
+      showToast('Berhasil keluar dari akun Google.');
+    } catch (err) {
+      console.error('Sign out error:', err);
+    }
+  };
+
+  // Score & Level Management
+  const handleUpdateScore = (points: number, stars: number) => {
+    setUser((prev) => {
+      const nextScore = prev.totalScore + points;
+      const nextStars = prev.stars + stars;
+      let nextLevel = prev.avatarLevel;
+      if (nextScore >= 1000) nextLevel = 4;
+      else if (nextScore >= 600) nextLevel = 3;
+      else if (nextScore >= 250) nextLevel = 2;
+
+      const updated = {
+        ...prev,
+        totalScore: nextScore,
+        stars: nextStars,
+        avatarLevel: nextLevel,
+      };
+      saveUserProfile(updated);
+      syncCloudQuietly(updated);
+      return updated;
+    });
+    showToast(`+${points} Poin diraih!`);
+  };
+
+  // Unlock Achievements
+  const handleUnlockAchievement = (badgeId: string) => {
+    setAchievements((prev) => {
+      const target = prev.find((b) => b.id === badgeId);
+      if (!target || target.isUnlocked) return prev;
+
+      const updated = prev.map((b) =>
+        b.id === badgeId ? { ...b, isUnlocked: true, unlockedAt: new Date().toISOString() } : b
+      );
+      saveAchievements(updated);
+      sounds.playVictorySound();
+      triggerConfetti();
+      showToast(`🏆 Lencana Baru Diraih: "${target.title}"!`);
+      return updated;
+    });
+  };
+
+  // Log Brushing 2-minute session
+  const handleLogBrushing = (
+    sessionType: 'morning' | 'night',
+    durationSec: number,
+    technique: 'vertical' | 'horizontal' | 'combination'
+  ) => {
+    const now = new Date();
+    const todayStr = now.toISOString().split('T')[0];
+    const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+
+    const newLog: BrushingLog = {
+      id: `log-${Date.now()}`,
+      date: todayStr,
+      time: timeStr,
+      sessionType,
+      durationSeconds: durationSec,
+      techniqueUsed: technique,
+      completedQuadrantCount: 4,
+    };
+
+    const nextLogs = [newLog, ...logs];
+    setLogs(nextLogs);
+    saveBrushingLogs(nextLogs);
+
+    setUser((prev) => {
+      const nextStreak = prev.streakDays + 1;
+      const updated = {
+        ...prev,
+        streakDays: nextStreak,
+        totalScore: prev.totalScore + 40,
+        stars: prev.stars + 2,
+        morningCheckedToday: sessionType === 'morning' ? true : prev.morningCheckedToday,
+        nightCheckedToday: sessionType === 'night' ? true : prev.nightCheckedToday,
+      };
+      saveUserProfile(updated);
+      syncCloudQuietly(updated);
+      return updated;
+    });
+
+    handleUnlockAchievement('ach-brush-2min');
+    if (user.streakDays + 1 >= 3) {
+      handleUnlockAchievement('ach-streak-3');
+    }
+  };
+
+  const handleQuickBrushToggle = (session: 'morning' | 'night') => {
+    setUser((prev) => {
+      const isDone = session === 'morning' ? !prev.morningCheckedToday : !prev.nightCheckedToday;
+      const updated = {
+        ...prev,
+        morningCheckedToday: session === 'morning' ? isDone : prev.morningCheckedToday,
+        nightCheckedToday: session === 'night' ? isDone : prev.nightCheckedToday,
+        streakDays: isDone ? prev.streakDays + 1 : Math.max(0, prev.streakDays - 1),
+        totalScore: isDone ? prev.totalScore + 15 : prev.totalScore,
+      };
+      saveUserProfile(updated);
+      syncCloudQuietly(updated);
+      if (isDone) {
+        sounds.playCorrectSound();
+        triggerConfetti();
+        showToast(
+          session === 'morning'
+            ? 'Sikat gigi pagi selesai! (+15 Poin)'
+            : 'Sikat gigi malam selesai! (+15 Poin)'
+        );
+      }
+      return updated;
+    });
+  };
+
+  const handleSaveSettings = (newSettings: BrushingScheduleSettings) => {
+    setSettings(newSettings);
+    saveSettings(newSettings);
+    showToast('Jadwal pengingat & periksa gigi berhasil diperbarui!');
+  };
+
+  const handleSaveUser = (updated: UserProfile) => {
+    setUser(updated);
+    saveUserProfile(updated);
+    syncCloudQuietly(updated);
+    showToast('Profil siswa berhasil diperbarui!');
+  };
+
+  const handleSaveCustomQuizzes = (updated: CustomQuizQuestion[]) => {
+    setCustomQuizzes(updated);
+    saveCustomQuizzes(updated);
+    showToast('Bank soal kuis berhasil disimpan!');
+  };
+
+  const handleSaveArticles = (updated: EducationalArticle[]) => {
+    setArticles(updated);
+    saveEducationalArticles(updated);
+    showToast('Materi edukasi & poster berhasil diperbarui!');
+  };
+
+  const handleNavigateTab = (tabId: string) => {
+    if (
+      tabId === 'home' ||
+      tabId === 'puzzle' ||
+      tabId === 'brushing' ||
+      tabId === 'education' ||
+      tabId === 'tools-hub'
+    ) {
+      setCurrentTab(tabId);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  // Deep-link from wrong quiz answer to exact study material
+  const handleOpenMaterialFromQuiz = (topic: string) => {
+    setTargetMaterial({ topic, nonce: Date.now() });
+    setCurrentTab('education');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast(`Membuka materi: ${topic}`);
+  };
+
+  const reloadFromStorage = () => {
+    setUser(loadUserProfile());
+    setLogs(loadBrushingLogs());
+    setSettings(loadSettings());
+    setAchievements(loadAchievements());
+    setCustomQuizzes(loadCustomQuizzes());
+    setArticles(loadEducationalArticles());
+    showToast('Data berhasil dimuat dari cadangan!');
+  };
+
+  const handleAnswerTeenFact = (guess: boolean) => {
+    if (factAnswer !== null) return;
+    setFactAnswer(guess);
+    const currentFact = TEEN_DENTAL_FACTS[factIndex];
+    if (guess === currentFact.isTrue) {
+      sounds.playCorrectSound();
+      handleUpdateScore(15, 1);
+    } else {
+      sounds.playWrongSound();
+    }
+  };
+
+  const handleNextTeenFact = () => {
+    setFactAnswer(null);
+    setFactIndex((prev) => (prev + 1) % TEEN_DENTAL_FACTS.length);
+  };
+
+  // Loading Screen while checking Firebase Auth session
+  if (authInitializing) {
+    return (
+      <div className="min-h-screen bg-sky-50 dark:bg-slate-950 flex flex-col items-center justify-center p-4 text-center space-y-3">
+        <Loader2 className="w-8 h-8 text-sky-500 animate-spin" />
+        <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+          Menyiapkan media belajar GigiSehat...
+        </p>
+      </div>
+    );
+  }
+
+  // Google Sign-In Gate (front screen shows ONLY Akses Siswa)
+  if (!firebaseUser) {
+    return (
+      <LoginPage
+        initialProfile={user}
+        onUpdatePreLoginBiodata={handleUpdatePreLoginBiodata}
+        authLoading={authInitializing}
+      />
+    );
+  }
+
+  const unlockedBadgesCount = achievements.filter((a) => a.isUnlocked).length;
+  const currentFact = TEEN_DENTAL_FACTS[factIndex];
+
+  return (
+    <div
+      className={`min-h-screen flex flex-col font-sans transition-colors duration-200 ${
+        darkMode ? 'bg-slate-950 text-slate-100' : 'bg-sky-50/60 text-slate-800'
+      }`}
+    >
+      {/* Top 3-Zone Header */}
+      <Header
+        currentTab={currentTab}
+        setCurrentTab={handleNavigateTab}
+        user={user}
+        onOpenProfile={() => setProfileModalOpen(true)}
+        darkMode={darkMode}
+        setDarkMode={setDarkMode}
+        isOperator={isOperator}
+        operatorVisitorCount={isOperator ? operatorStats?.totalUsers ?? null : null}
+        onOpenAccessMonitor={() => setAccessMonitorOpen(true)}
+        googlePhotoUrl={firebaseUser.photoURL}
+      />
+
+      {/* Floating Toast Notification */}
+      {toastMessage && (
+        <div className="fixed bottom-5 right-5 z-50 max-w-sm bg-slate-900 dark:bg-sky-600 text-white px-4 py-3 rounded-2xl shadow-xl border border-sky-400/50 text-xs font-semibold flex items-center gap-2 animate-in slide-in-from-bottom-4">
+          <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
+
+      {/* Exclusive Return-to-Operator Button (ONLY rendered when rikaziaa906@gmail.com is previewing student view) */}
+      {isVerifiedOwnerAccount && previewAsStudent && (
+        <button
+          type="button"
+          onClick={() => setPreviewAsStudent(false)}
+          className="fixed bottom-5 left-5 z-50 px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs shadow-xl border border-amber-500 flex items-center gap-2 cursor-pointer"
+        >
+          <Shield className="w-4 h-4" />
+          <span>Kembali ke Mode Operator</span>
+        </button>
+      )}
+
+      {/* Main Content Area */}
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        {/* ======================================================== */}
+        {/* VIEW 1: BERANDA RINGKAS, BERSIH & INTERAKTIF             */}
+        {/* ======================================================== */}
+        {currentTab === 'home' && (
+          <div className="space-y-6">
+            {/* Operator-only Access Count & Answer Key Quick Bar */}
+            {isOperator && (
+              <div className="bg-gradient-to-r from-amber-50 to-sky-50 dark:from-slate-900 dark:to-slate-900 rounded-3xl p-4 sm:p-5 border border-amber-300 dark:border-amber-700/60 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-start sm:items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center shrink-0">
+                    <Shield className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-300 block">
+                      Dashboard Khusus Operator
+                    </span>
+                    <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                      Total Pengakses:{' '}
+                      <span className="font-mono text-sky-600 dark:text-sky-400">
+                        {operatorStats ? `${operatorStats.totalUsers} Akun` : 'Memuat...'}
+                      </span>{' '}
+                      ·{' '}
+                      <span className="font-mono text-emerald-600 dark:text-emerald-400">
+                        {operatorStats ? `${operatorStats.totalAccessLogs} Sesi Masuk` : '...'}
+                      </span>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAccessMonitorOpen(true)}
+                    className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <Users className="w-3.5 h-3.5" />
+                    <span>Lihat Pengakses</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPuzzleSubTab('quiz');
+                      setCurrentTab('puzzle');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <KeyRound className="w-3.5 h-3.5" />
+                    <span>Kunci Jawaban & Bank Soal</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewAsStudent(true)}
+                    className="px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>Pratinjau Siswa</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Compact Hero Greeting + Daily 1-Tap Check-in */}
+            <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-7 border border-sky-200 dark:border-slate-800 shadow-xs">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs font-bold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 px-3 py-1 rounded-lg border border-sky-200 dark:border-sky-800">
+                      {isOperator ? 'Mode Operator / TGM' : user.grade} · {user.school}
+                    </span>
+                  </div>
+                  <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+                    Halo, {user.name.split(' ')[0]}!
+                  </h1>
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-xl leading-relaxed">
+                    Pilih misi belajar kebersihan gigi di bawah ini. Selesaikan puzzle, tonton tutorial sikat gigi 2 menit, dan kumpulkan poinmu.
+                  </p>
+
+                  {/* 3 Clean Inline Stats */}
+                  <div className="flex flex-wrap items-center gap-3 pt-2">
+                    <div className="px-3.5 py-2 rounded-xl bg-sky-50/80 dark:bg-slate-800 border border-sky-100 dark:border-slate-700 flex items-center gap-2">
+                      <Star className="w-4 h-4 text-amber-500 fill-amber-400" />
+                      <span className="text-xs font-extrabold text-slate-900 dark:text-white font-mono">
+                        {user.totalScore} Poin
+                      </span>
+                    </div>
+                    <div className="px-3.5 py-2 rounded-xl bg-sky-50/80 dark:bg-slate-800 border border-sky-100 dark:border-slate-700 flex items-center gap-2">
+                      <Flame className="w-4 h-4 text-rose-500 fill-rose-500" />
+                      <span className="text-xs font-extrabold text-slate-900 dark:text-white font-mono">
+                        {user.streakDays} Hari Streak
+                      </span>
+                    </div>
+                    <div className="px-3.5 py-2 rounded-xl bg-sky-50/80 dark:bg-slate-800 border border-sky-100 dark:border-slate-700 flex items-center gap-2">
+                      <Trophy className="w-4 h-4 text-emerald-500" />
+                      <span className="text-xs font-extrabold text-slate-900 dark:text-white font-mono">
+                        {unlockedBadgesCount}/{achievements.length} Lencana
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Interactive Daily Brushing Check-in Widget */}
+                <div className="bg-sky-50/80 dark:bg-slate-800/70 rounded-2xl p-4 border border-sky-200 dark:border-slate-700 lg:w-80 shrink-0 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-800 dark:text-white">
+                      Ceklis Sikat Gigi Hari Ini
+                    </span>
+                    <span className="text-[11px] font-semibold text-sky-600 dark:text-sky-400">
+                      +15 Poin/sesi
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleQuickBrushToggle('morning')}
+                      className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                        user.morningCheckedToday
+                          ? 'bg-emerald-500 text-white border-emerald-500 shadow-xs'
+                          : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-sky-400'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between mb-1">
+                        <Sun className="w-4 h-4" />
+                        {user.morningCheckedToday && <CheckCircle2 className="w-4 h-4" />}
+                      </div>
+                      <span className="text-xs font-bold block">Sikat Pagi</span>
+                      <span className="text-[10px] opacity-85">Usai sarapan</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleQuickBrushToggle('night')}
+                      className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                        user.nightCheckedToday
+                          ? 'bg-emerald-500 text-white border-emerald-500 shadow-xs'
+                          : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-sky-400'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between mb-1">
+                        <Moon className="w-4 h-4" />
+                        {user.nightCheckedToday && <CheckCircle2 className="w-4 h-4" />}
+                      </div>
+                      <span className="text-xs font-bold block">Sikat Malam</span>
+                      <span className="text-[10px] opacity-85">Sebelum tidur</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* 4 Interactive Learning Hub Cards (Clean 2x2 Grid, No Clutter) */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Card 01 */}
+              <button
+                type="button"
+                onClick={() => {
+                  setPuzzleSubTab('board');
+                  setCurrentTab('puzzle');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="text-left bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-sky-200 dark:border-slate-800 hover:border-sky-400 dark:hover:border-sky-600 shadow-xs hover:shadow-md transition-all group cursor-pointer flex flex-col justify-between gap-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-2xl bg-sky-500 text-white flex items-center justify-center shrink-0">
+                      <Puzzle className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <span className="text-[11px] font-bold text-sky-600 dark:text-sky-400 font-mono">
+                        01 · PERMAINAN KOGNITIF
+                      </span>
+                      <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
+                        Puzzle Digital & Kuis 20 Soal
+                      </h2>
+                    </div>
+                  </div>
+                  <ArrowRight className="w-5 h-5 text-slate-400 group-hover:text-sky-500 group-hover:translate-x-1 transition-all shrink-0" />
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Susun puzzle gambar animasi gigi, jawab kuis pilihan ganda, dan langsung klik materi terkait jika ingin memperdalam pemahamanmu.
+                </p>
+              </button>
+
+              {/* Card 02 */}
+              <button
+                type="button"
+                onClick={() => {
+                  setCurrentTab('brushing');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="text-left bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-sky-200 dark:border-slate-800 hover:border-sky-400 dark:hover:border-sky-600 shadow-xs hover:shadow-md transition-all group cursor-pointer flex flex-col justify-between gap-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-2xl bg-sky-500 text-white flex items-center justify-center shrink-0">
+                      <Clock className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <span className="text-[11px] font-bold text-sky-600 dark:text-sky-400 font-mono">
+                        02 · PRAKTIK HARIAN
+                      </span>
+                      <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
+                        Sikat 2 Menit & Tutorial Teknik
+                      </h2>
+                    </div>
+                  </div>
+                  <ArrowRight className="w-5 h-5 text-slate-400 group-hover:text-sky-500 group-hover:translate-x-1 transition-all shrink-0" />
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Gunakan timer 4 kuadran (30 detik per sisi) lengkap dengan video tutorial dan panduan tertulis teknik vertikal, horizontal, & kombinasi.
+                </p>
+              </button>
+
+              {/* Card 03 */}
+              <button
+                type="button"
+                onClick={() => {
+                  setCurrentTab('education');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="text-left bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-sky-200 dark:border-slate-800 hover:border-sky-400 dark:hover:border-sky-600 shadow-xs hover:shadow-md transition-all group cursor-pointer flex flex-col justify-between gap-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-2xl bg-sky-500 text-white flex items-center justify-center shrink-0">
+                      <BookOpen className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <span className="text-[11px] font-bold text-sky-600 dark:text-sky-400 font-mono">
+                        03 · WAWASAN & SUMBER RESMI
+                      </span>
+                      <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
+                        Buku Saku E-Book, Poster & Video
+                      </h2>
+                    </div>
+                  </div>
+                  <ArrowRight className="w-5 h-5 text-slate-400 group-hover:text-sky-500 group-hover:translate-x-1 transition-all shrink-0" />
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Baca 6 bab buku saku kesehatan gigi kelas 9 dengan narator suara, poster infografis, dan video YouTube terhubung langsung.
+                </p>
+              </button>
+
+              {/* Card 04 */}
+              <button
+                type="button"
+                onClick={() => {
+                  setCurrentTab('tools-hub');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="text-left bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-sky-200 dark:border-slate-800 hover:border-sky-400 dark:hover:border-sky-600 shadow-xs hover:shadow-md transition-all group cursor-pointer flex flex-col justify-between gap-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-2xl bg-sky-500 text-white flex items-center justify-center shrink-0">
+                      <Compass className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <span className="text-[11px] font-bold text-sky-600 dark:text-sky-400 font-mono">
+                        04 · ALAT, PEMINDAIAN & PERINGKAT
+                      </span>
+                      <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
+                        Cek Alat, Pindai Gigi & Tanya Dokter
+                      </h2>
+                    </div>
+                  </div>
+                  <ArrowRight className="w-5 h-5 text-slate-400 group-hover:text-sky-500 group-hover:translate-x-1 transition-all shrink-0" />
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Pilih sikat & makanan ramah enamel, simulasi pemindaian gigi, konsultasi dokter gigi, pantau jadwal 6 bulan, dan lihat peringkat teman.
+                </p>
+              </button>
+            </div>
+
+            {/* Interactive Mini Activity: Tebak Mitos vs Fakta Remaja */}
+            <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-sky-200 dark:border-slate-800 shadow-xs space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <HelpCircle className="w-4 h-4 text-sky-500" />
+                  <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                    Tantangan Cepat: Fakta atau Mitos? (+15 Poin)
+                  </h3>
+                </div>
+                <span className="text-[11px] font-mono font-bold text-slate-400">
+                  {factIndex + 1} / {TEEN_DENTAL_FACTS.length}
+                </span>
+              </div>
+
+              <p className="text-sm font-semibold text-slate-800 dark:text-slate-100 leading-relaxed bg-sky-50/70 dark:bg-slate-800/60 p-4 rounded-2xl border border-sky-100 dark:border-slate-700">
+                &ldquo;{currentFact.statement}&rdquo;
+              </p>
+
+              {factAnswer === null ? (
+                <div className="flex gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => handleAnswerTeenFact(true)}
+                    className="flex-1 py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs transition-colors cursor-pointer"
+                  >
+                    ✓ Benar (Fakta Medis)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleAnswerTeenFact(false)}
+                    className="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+                  >
+                    ✕ Salah (Mitos)
+                  </button>
+                </div>
+              ) : (
+                <div
+                  className={`p-4 rounded-2xl border text-xs space-y-2 animate-in fade-in ${
+                    factAnswer === currentFact.isTrue
+                      ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-100'
+                      : 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800 text-slate-800 dark:text-slate-100'
+                  }`}
+                >
+                  <p className="font-bold">
+                    {factAnswer === currentFact.isTrue
+                      ? 'Tepat sekali! (+15 Poin)'
+                      : 'Kurang tepat, yuk simak faktanya:'}
+                  </p>
+                  <p className="leading-relaxed">{currentFact.explanation}</p>
+                  <button
+                    type="button"
+                    onClick={handleNextTeenFact}
+                    className="mt-1 inline-flex items-center gap-1.5 text-xs font-extrabold text-sky-700 dark:text-sky-300 hover:underline cursor-pointer"
+                  >
+                    <span>Lanjut ke Pernyataan Berikutnya</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ======================================================== */}
+        {/* VIEW 2: PUZZLE & KUIS PENELITIAN                         */}
+        {/* ======================================================== */}
+        {currentTab === 'puzzle' && (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-2 rounded-2xl border border-sky-200 dark:border-slate-800 shadow-2xs">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setPuzzleSubTab('board')}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    puzzleSubTab === 'board'
+                      ? 'bg-sky-500 text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-sky-50 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  🧩 Susun Puzzle Digital
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPuzzleSubTab('quiz')}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    puzzleSubTab === 'quiz'
+                      ? 'bg-sky-500 text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-sky-50 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  {isOperator ? '✏️ Bank Soal & Kunci Jawaban (Operator)' : '🎯 Kuis 20 Soal Penelitian'}
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleNavigateTab('home')}
+                className="px-3 py-1.5 text-xs font-semibold text-slate-500 hover:text-sky-600 dark:text-slate-400 cursor-pointer"
+              >
+                ← Beranda
+              </button>
+            </div>
+
+            {puzzleSubTab === 'board' ? (
+              <PuzzleSection
+                user={user}
+                customQuizzes={customQuizzes}
+                isOperator={isOperator}
+                onUpdateScore={handleUpdateScore}
+                onUnlockAchievement={handleUnlockAchievement}
+                onOpenMaterial={handleOpenMaterialFromQuiz}
+              />
+            ) : (
+              <CustomQuizMaker
+                user={user}
+                customQuizzes={customQuizzes}
+                onSaveQuizzes={handleSaveCustomQuizzes}
+                onAddScore={(p, s) => handleUpdateScore(p, s)}
+                onUnlockAchievement={handleUnlockAchievement}
+                isOperator={isOperator}
+                onOpenMaterial={handleOpenMaterialFromQuiz}
+              />
+            )}
+          </div>
+        )}
+
+        {/* ======================================================== */}
+        {/* VIEW 3: SIKAT GIGI 2 MENIT & TUTORIAL TEKNIK              */}
+        {/* ======================================================== */}
+        {currentTab === 'brushing' && (
+          <BrushingInteractiveModule
+            user={user}
+            onLogBrushing={handleLogBrushing}
+            onUnlockAchievement={handleUnlockAchievement}
+          />
+        )}
+
+        {/* ======================================================== */}
+        {/* VIEW 4: MATERI EDUKASI, E-BOOK & VIDEO YOUTUBE           */}
+        {/* ======================================================== */}
+        {currentTab === 'education' && (
+          <EducationalModules
+            articles={articles}
+            onSaveArticles={handleSaveArticles}
+            onAddScore={(p) => handleUpdateScore(p, 1)}
+            targetMaterial={targetMaterial}
+            onNavigateToQuiz={() => {
+              setPuzzleSubTab('quiz');
+              setCurrentTab('puzzle');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        )}
+
+        {/* ======================================================== */}
+        {/* VIEW 5: ALAT, PEMINDAIAN, KONSULTASI, JADWAL & PERINGKAT */}
+        {/* ======================================================== */}
+        {currentTab === 'tools-hub' && (
+          <div className="space-y-5">
+            <div className="flex items-center gap-1.5 p-1.5 bg-white dark:bg-slate-900 rounded-2xl border border-sky-200 dark:border-slate-800 shadow-2xs overflow-x-auto scrollbar-none">
+              {[
+                { id: 'tools-food', label: '🥗 Alat & Makanan' },
+                { id: 'scanner', label: '📷 Pindai Gigi' },
+                { id: 'consultation', label: '💬 Tanya Dokter' },
+                { id: 'tracker', label: '📅 Jadwal & Progres' },
+                { id: 'leaderboard', label: '🏆 Peringkat & Avatar' },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setToolsSubTab(tab.id as typeof toolsSubTab)}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                    toolsSubTab === tab.id
+                      ? 'bg-sky-500 text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-sky-50 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            {toolsSubTab === 'tools-food' && (
+              <ToolsAndFoodGuide onAddScore={(p) => handleUpdateScore(p, 1)} />
+            )}
+
+            {toolsSubTab === 'scanner' && (
+              <OralScannerModal
+                onUnlockAchievement={handleUnlockAchievement}
+                onAddScore={(p) => handleUpdateScore(p, 2)}
+              />
+            )}
+
+            {toolsSubTab === 'consultation' && <DentistConsultation />}
+
+            {toolsSubTab === 'tracker' && (
+              <RoutineTrackerAndNotifications
+                user={user}
+                brushingLogs={logs}
+                settings={settings}
+                achievements={achievements}
+                onUpdateSettings={handleSaveSettings}
+                onQuickBrushToggle={handleQuickBrushToggle}
+                onNavigateToBrushing={() => handleNavigateTab('brushing')}
+              />
+            )}
+
+            {toolsSubTab === 'leaderboard' && <LeaderboardAndAvatar user={user} />}
+          </div>
+        )}
+      </main>
+
+      {/* Modals */}
+      <ProfileModal
+        isOpen={profileModalOpen}
+        onClose={() => setProfileModalOpen(false)}
+        user={user}
+        onSaveUser={handleSaveUser}
+        onDataImported={reloadFromStorage}
+        isOperator={isOperator}
+        googleEmail={firebaseUser.email}
+        googlePhotoUrl={firebaseUser.photoURL}
+        onSignOut={handleSignOut}
+      />
+
+      <AccessMonitorModal
+        isOpen={accessMonitorOpen}
+        onClose={() => setAccessMonitorOpen(false)}
+        isOwnerAdmin={isOperator}
+      />
+
+      {/* Clean Footer */}
+      <footer className="mt-auto border-t border-sky-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 py-5 text-center text-xs text-slate-500 dark:text-slate-400">
+        <div className="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+          <p>
+            © 2026 GigiSehat Edu-Puzzle · SMPN 1 Purwasari (Remaja Usia 14–15 Tahun)
+          </p>
+          <div className="flex items-center gap-3 text-[11px]">
+            <span>Sikat 2 Menit (2x Sehari)</span>
+            <span>·</span>
+            <span>Kontrol Dokter 6 Bulan Sekali</span>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
+

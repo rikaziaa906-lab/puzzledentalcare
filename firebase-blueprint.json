@@ -1,0 +1,237 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Akun siswa/pengguna yang login dengan Google beserta ringkasan perangkat dan progres belajar.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "grade": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "age": {
+          "type": "number"
+        },
+        "school": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["Laki-laki", "Perempuan"]
+        },
+        "totalScore": {
+          "type": "number"
+        },
+        "stars": {
+          "type": "number"
+        },
+        "streakDays": {
+          "type": "number"
+        },
+        "avatarLevel": {
+          "type": "number"
+        },
+        "deviceType": {
+          "type": "string",
+          "enum": ["Mobile (HP)", "Tablet", "Desktop"]
+        },
+        "userAgentSummary": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "loginCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "grade",
+        "age",
+        "totalScore",
+        "stars",
+        "streakDays",
+        "avatarLevel",
+        "deviceType",
+        "loginCount",
+        "createdAt",
+        "updatedAt",
+        "lastLoginAt"
+      ]
+    },
+    "AccessLog": {
+      "title": "AccessLog",
+      "description": "Catatan riwayat akses pengguna yang masuk menggunakan akun Google dari HP atau browser.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "grade": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "age": {
+          "type": "number"
+        },
+        "deviceType": {
+          "type": "string",
+          "enum": ["Mobile (HP)", "Tablet", "Desktop"]
+        },
+        "userAgentSummary": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "accessedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "grade",
+        "age",
+        "deviceType",
+        "userAgentSummary",
+        "accessedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Data peringkat skor siswa tanpa informasi pribadi (tanpa email/PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "grade": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "totalScore": {
+          "type": "number"
+        },
+        "stars": {
+          "type": "number"
+        },
+        "avatarLevel": {
+          "type": "number"
+        },
+        "streakDays": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "grade",
+        "totalScore",
+        "stars",
+        "avatarLevel",
+        "streakDays",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Daftar administrator/pemilik aplikasi yang berhak memantau akses.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Profil akun pengguna Google & ringkasan perangkat (khusus pemilik akun & admin)."
+    },
+    "/access_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AccessLog" },
+      "description": "Riwayat akses login dari perangkat pengguna (dibuat oleh pengguna, dipantau admin)."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Papan peringkat publik siswa bebas PII."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Dokumen peran admin pengelola."
+    }
+  }
+}

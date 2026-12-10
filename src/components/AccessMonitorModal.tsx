@@ -1,0 +1,390 @@
+import React, { useState, useEffect } from 'react';
+import {
+  collection,
+  query,
+  orderBy,
+  limit,
+  onSnapshot,
+  Timestamp,
+} from 'firebase/firestore';
+import {
+  db,
+  CloudUserAccount,
+  CloudAccessLog,
+  OperationType,
+  handleFirestoreError,
+  fetchOperatorAccessStats,
+} from '../firebase';
+import {
+  X,
+  Users,
+  Smartphone,
+  Monitor,
+  Tablet,
+  Clock,
+  Search,
+  Download,
+  ShieldCheck,
+  Activity,
+  Mail,
+} from 'lucide-react';
+
+interface AccessMonitorModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  isOwnerAdmin: boolean;
+}
+
+function formatFirestoreDate(ts?: Timestamp | null): string {
+  if (!ts || typeof ts.toDate !== 'function') return 'Baru saja';
+  try {
+    return ts.toDate().toLocaleString('id-ID', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return 'Baru saja';
+  }
+}
+
+export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
+  isOpen,
+  onClose,
+  isOwnerAdmin,
+}) => {
+  const [usersList, setUsersList] = useState<CloudUserAccount[]>([]);
+  const [logsList, setLogsList] = useState<CloudAccessLog[]>([]);
+  const [activeView, setActiveView] = useState<'users' | 'logs'>('users');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [deviceFilter, setDeviceFilter] = useState<string>('all');
+  const [loading, setLoading] = useState<boolean>(true);
+  const [exactTotalUsers, setExactTotalUsers] = useState<number | null>(null);
+  const [exactTotalLogs, setExactTotalLogs] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!isOpen || !isOwnerAdmin) return;
+
+    setLoading(true);
+    fetchOperatorAccessStats()
+      .then((stats) => {
+        setExactTotalUsers(stats.totalUsers);
+        setExactTotalLogs(stats.totalAccessLogs);
+      })
+      .catch(() => {
+        // Error already handled or fallback to snapshot counts
+      });
+
+    const usersQ = query(
+      collection(db, 'users'),
+      orderBy('lastLoginAt', 'desc'),
+      limit(150)
+    );
+    const logsQ = query(
+      collection(db, 'access_logs'),
+      orderBy('accessedAt', 'desc'),
+      limit(200)
+    );
+
+    const unsubUsers = onSnapshot(
+      usersQ,
+      (snap) => {
+        const items: CloudUserAccount[] = snap.docs.map((d) => d.data() as CloudUserAccount);
+        setUsersList(items);
+        setLoading(false);
+      },
+      (err) => {
+        handleFirestoreError(err, OperationType.LIST, 'users');
+      }
+    );
+
+    const unsubLogs = onSnapshot(
+      logsQ,
+      (snap) => {
+        const items: CloudAccessLog[] = snap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<CloudAccessLog, 'id'>),
+        }));
+        setLogsList(items);
+      },
+      (err) => {
+        handleFirestoreError(err, OperationType.LIST, 'access_logs');
+      }
+    );
+
+    return () => {
+      unsubUsers();
+      unsubLogs();
+    };
+  }, [isOpen, isOwnerAdmin]);
+
+  if (!isOpen || !isOwnerAdmin) return null;
+
+  const mobileUsersCount = usersList.filter((u) => u.deviceType === 'Mobile (HP)').length;
+  const totalUsersDisplay = Math.max(usersList.length, exactTotalUsers ?? 0);
+  const totalSessionsCount = Math.max(logsList.length, exactTotalLogs ?? 0);
+
+  const filteredUsers = usersList.filter((u) => {
+    const matchDevice = deviceFilter === 'all' || u.deviceType === deviceFilter;
+    const q = searchQuery.toLowerCase();
+    const matchText =
+      !q ||
+      u.displayName.toLowerCase().includes(q) ||
+      u.email.toLowerCase().includes(q) ||
+      u.grade.toLowerCase().includes(q);
+    return matchDevice && matchText;
+  });
+
+  const filteredLogs = logsList.filter((l) => {
+    const matchDevice = deviceFilter === 'all' || l.deviceType === deviceFilter;
+    const q = searchQuery.toLowerCase();
+    const matchText =
+      !q ||
+      l.displayName.toLowerCase().includes(q) ||
+      l.email.toLowerCase().includes(q) ||
+      l.grade.toLowerCase().includes(q);
+    return matchDevice && matchText;
+  });
+
+  const handleExportCsv = () => {
+    const headers = ['Nama', 'Email Google', 'Kelas', 'Umur', 'Perangkat', 'Browser/OS', 'Total Login', 'Poin', 'Terakhir Akses'];
+    const rows = usersList.map((u) => [
+      `"${(u.displayName || '').replace(/"/g, '""')}"`,
+      `"${(u.email || '').replace(/"/g, '""')}"`,
+      `"${(u.grade || '').replace(/"/g, '""')}"`,
+      u.age,
+      `"${u.deviceType}"`,
+      `"${(u.userAgentSummary || '').replace(/"/g, '""')}"`,
+      u.loginCount,
+      u.totalScore,
+      `"${formatFirestoreDate(u.lastLoginAt)}"`,
+    ]);
+    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `daftar_akses_gigisehat_${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const renderDeviceIcon = (type: string) => {
+    if (type === 'Mobile (HP)') return <Smartphone className="w-3.5 h-3.5 text-sky-500" />;
+    if (type === 'Tablet') return <Tablet className="w-3.5 h-3.5 text-indigo-500" />;
+    return <Monitor className="w-3.5 h-3.5 text-slate-500" />;
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
+      <div className="relative w-full max-w-4xl bg-white dark:bg-slate-900 rounded-3xl border border-sky-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+        {/* Header */}
+        <div className="px-6 py-4 bg-gradient-to-r from-sky-600 to-blue-600 text-white flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-base sm:text-lg font-extrabold truncate">
+                Pemantauan Akses Pengguna (Google Login)
+              </h3>
+              <p className="text-[11px] text-sky-100 truncate">
+                Daftar siswa & pengunjung yang login menggunakan akun Google dari HP maupun desktop
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-xl hover:bg-white/15 transition-colors cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Summary KPI Strip */}
+        <div className="grid grid-cols-3 gap-3 p-4 sm:px-6 bg-sky-50/60 dark:bg-slate-800/50 border-b border-sky-100 dark:border-slate-800">
+          <div className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-sky-200 dark:border-slate-800">
+            <span className="text-[10px] font-bold uppercase text-slate-500 block">Jumlah Pengakses</span>
+            <span className="text-lg font-black text-slate-900 dark:text-white font-mono">
+              {totalUsersDisplay}
+            </span>
+          </div>
+          <div className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-sky-200 dark:border-slate-800">
+            <span className="text-[10px] font-bold uppercase text-slate-500 block">Akses via HP</span>
+            <span className="text-lg font-black text-sky-600 dark:text-sky-400 font-mono">
+              {mobileUsersCount}
+            </span>
+          </div>
+          <div className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-sky-200 dark:border-slate-800">
+            <span className="text-[10px] font-bold uppercase text-slate-500 block">Total Sesi Masuk</span>
+            <span className="text-lg font-black text-emerald-600 dark:text-emerald-400 font-mono">
+              {totalSessionsCount}
+            </span>
+          </div>
+        </div>
+
+        {/* Controls Bar */}
+        <div className="p-4 sm:px-6 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-bold">
+            <button
+              type="button"
+              onClick={() => setActiveView('users')}
+              className={`px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ${
+                activeView === 'users'
+                  ? 'bg-white dark:bg-slate-700 text-sky-600 dark:text-sky-300 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400'
+              }`}
+            >
+              <Users className="w-3.5 h-3.5" />
+              <span>Daftar Akun ({usersList.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveView('logs')}
+              className={`px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ${
+                activeView === 'logs'
+                  ? 'bg-white dark:bg-slate-700 text-sky-600 dark:text-sky-300 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400'
+              }`}
+            >
+              <Activity className="w-3.5 h-3.5" />
+              <span>Riwayat Waktu Akses ({logsList.length})</span>
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1 sm:w-48">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Cari nama / email / kelas..."
+                className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-800 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-sky-500"
+              />
+            </div>
+
+            <select
+              value={deviceFilter}
+              onChange={(e) => setDeviceFilter(e.target.value)}
+              className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200"
+            >
+              <option value="all">Semua Perangkat</option>
+              <option value="Mobile (HP)">HP (Mobile)</option>
+              <option value="Tablet">Tablet</option>
+              <option value="Desktop">Laptop / PC</option>
+            </select>
+
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer"
+              title="Unduh rekap data pengunjung sebagai CSV"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Unduh CSV</span>
+            </button>
+          </div>
+        </div>
+
+        {/* List Body */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-2.5">
+          {loading ? (
+            <div className="py-12 text-center text-xs text-slate-500">
+              Memuat data akses pengguna secara real-time...
+            </div>
+          ) : activeView === 'users' ? (
+            filteredUsers.length === 0 ? (
+              <div className="py-12 text-center text-xs text-slate-500">
+                Belum ada data akun yang sesuai filter.
+              </div>
+            ) : (
+              filteredUsers.map((u) => (
+                <div
+                  key={u.uid}
+                  className="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    {u.photoURL ? (
+                      <img
+                        src={u.photoURL}
+                        alt={u.displayName}
+                        referrerPolicy="no-referrer"
+                        className="w-10 h-10 rounded-xl object-cover border border-sky-200 shrink-0"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-xl bg-sky-500 text-white flex items-center justify-center font-bold text-sm shrink-0">
+                        {u.displayName.charAt(0).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+                          {u.displayName}
+                        </span>
+                        <span className="text-[11px] font-semibold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/60 px-2 py-0.5 rounded-md">
+                          {u.grade} · {u.age} Thn
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                        <Mail className="w-3 h-3 shrink-0" />
+                        <span className="truncate">{u.email}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3 sm:text-right text-[11px] shrink-0">
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold">
+                      {renderDeviceIcon(u.deviceType)}
+                      <span>{u.userAgentSummary || u.deviceType}</span>
+                    </div>
+                    <div className="text-slate-500 dark:text-slate-400">
+                      <span className="font-bold text-slate-800 dark:text-slate-200 block">
+                        {u.loginCount}x Masuk · {u.totalScore} Poin
+                      </span>
+                      <span className="flex items-center gap-1 sm:justify-end">
+                        <Clock className="w-3 h-3" />
+                        {formatFirestoreDate(u.lastLoginAt)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )
+          ) : filteredLogs.length === 0 ? (
+            <div className="py-12 text-center text-xs text-slate-500">
+              Belum ada riwayat log akses yang sesuai filter.
+            </div>
+          ) : (
+            filteredLogs.map((log) => (
+              <div
+                key={log.id}
+                className="p-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+              >
+                <div className="min-w-0">
+                  <span className="font-bold text-slate-900 dark:text-white">
+                    {log.displayName}
+                  </span>{' '}
+                  <span className="text-slate-500 dark:text-slate-400">
+                    ({log.email}) · {log.grade}
+                  </span>
+                </div>
+                <div className="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
+                  <span className="flex items-center gap-1 font-medium text-slate-700 dark:text-slate-300">
+                    {renderDeviceIcon(log.deviceType)}
+                    {log.userAgentSummary}
+                  </span>
+                  <span className="font-mono">{formatFirestoreDate(log.accessedAt)}</span>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

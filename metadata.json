@@ -1,0 +1,6 @@
+{
+  "name": "GigiSehat Edu-Puzzle",
+  "description": "Media edukasi interaktif kesehatan gigi dan mulut berbasis puzzle digital, panduan sikat gigi 2 menit, audio materi, dan analisis gigi untuk remaja.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
