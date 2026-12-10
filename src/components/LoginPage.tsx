@@ -43,6 +43,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [showRedirectFallback, setShowRedirectFallback] = useState<boolean>(false);
 
   const deviceInfo = detectDeviceInfo();
+  const isInAppWebView =
+    typeof navigator !== 'undefined' &&
+    /FBAN|FBAV|Instagram|Line\/|TikTok|BytedanceWebview|wv\)/i.test(navigator.userAgent || '');
 
   const handleGoogleLogin = async () => {
     setErrorMsg(null);
@@ -61,10 +64,22 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         );
       } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         setErrorMsg('Login dibatalkan. Silakan tekan tombol Masuk dengan Akun Google untuk melanjutkan.');
+      } else if (code === 'auth/unauthorized-domain') {
+        setErrorMsg(
+          `Domain (${window.location.hostname}) belum terdaftar di Firebase Authorized Domains. Muat ulang halaman atau hubungi operator.`
+        );
+      } else if (code === 'auth/operation-not-allowed') {
+        setErrorMsg('Metode masuk Google belum diaktifkan di proyek Firebase. Hubungi operator untuk mengaktifkannya.');
+      } else if (code === 'auth/web-storage-unsupported') {
+        setErrorMsg('Browser memblokir penyimpanan/cookie login. Buka aplikasi menggunakan Google Chrome atau Safari normal.');
       } else if (code === 'auth/network-request-failed') {
         setErrorMsg('Koneksi internet terputus. Periksa paket data atau Wi-Fi HP kamu lalu coba lagi.');
       } else {
-        setErrorMsg('Gagal masuk dengan Google. Pastikan akun Google di perangkat aktif dan coba ulang.');
+        setErrorMsg(
+          isInAppWebView
+            ? 'Login Google sering diblokir jika dibuka langsung dari browser dalam aplikasi (seperti Instagram/TikTok). Pilih "Buka di Chrome/Safari" pada menu kanan atas.'
+            : 'Gagal masuk dengan Google. Pastikan akun Google di perangkat aktif dan coba ulang.'
+        );
       }
       setIsSigningIn(false);
     }
