@@ -355,3 +355,42 @@ export function importBackupData(jsonString: string): boolean {
     return false;
   }
 }
+
+export interface GuestSession {
+  name: string;
+  grade: string;
+  age: number;
+  gender: 'Laki-laki' | 'Perempuan';
+  enteredAt: string;
+}
+
+const GUEST_SESSION_KEY = 'gigisehat_guest_session_v1';
+
+export function loadGuestSession(): GuestSession | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(GUEST_SESSION_KEY);
+    return raw ? (JSON.parse(raw) as GuestSession) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveGuestSession(session: GuestSession): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(GUEST_SESSION_KEY, JSON.stringify(session));
+  } catch (err) {
+    console.error('Failed to save guest session', err);
+  }
+}
+
+export function clearGuestSession(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(GUEST_SESSION_KEY);
+  } catch (err) {
+    console.error('Failed to clear guest session', err);
+  }
+}
+

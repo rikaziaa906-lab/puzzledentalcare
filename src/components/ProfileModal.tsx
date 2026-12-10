@@ -297,7 +297,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 className="w-full py-2.5 px-4 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50/70 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/40 text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
-                <span>Keluar dari Akun Google</span>
+                <span>{googleEmail ? 'Keluar dari Akun Google' : 'Keluar / Ganti Siswa'}</span>
               </button>
             </div>
           )}

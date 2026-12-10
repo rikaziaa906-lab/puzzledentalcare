@@ -37,6 +37,10 @@ import {
   saveCustomQuizzes,
   loadEducationalArticles,
   saveEducationalArticles,
+  GuestSession,
+  loadGuestSession,
+  saveGuestSession,
+  clearGuestSession,
 } from './utils/storage';
 import { Header } from './components/Header';
 import { LoginPage } from './components/LoginPage';
@@ -103,6 +107,7 @@ const TEEN_DENTAL_FACTS = [
 
 export default function App() {
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
+  const [guestSession, setGuestSession] = useState<GuestSession | null>(loadGuestSession);
   const [authInitializing, setAuthInitializing] = useState<boolean>(true);
   const recordedUidRef = useRef<string | null>(null);
   const [previewAsStudent, setPreviewAsStudent] = useState<boolean>(false);
@@ -267,11 +272,38 @@ export default function App() {
     });
   };
 
+  const handleDirectStudentEnter = (
+    name: string,
+    grade: string,
+    age: number,
+    gender: 'Laki-laki' | 'Perempuan'
+  ) => {
+    const session: GuestSession = {
+      name,
+      grade,
+      age,
+      gender,
+      enteredAt: new Date().toISOString(),
+    };
+    saveGuestSession(session);
+    setGuestSession(session);
+    setUser((prev) => {
+      const updated = { ...prev, name, grade, age, gender };
+      saveUserProfile(updated);
+      return updated;
+    });
+    showToast(`Selamat datang, ${name.split(' ')[0]}! Selamat belajar.`);
+  };
+
   const handleSignOut = async () => {
     try {
-      await signOut(auth);
+      clearGuestSession();
+      setGuestSession(null);
+      if (firebaseUser) {
+        await signOut(auth);
+      }
       setCurrentTab('home');
-      showToast('Berhasil keluar dari akun Google.');
+      showToast('Berhasil keluar ke halaman masuk.');
     } catch (err) {
       console.error('Sign out error:', err);
     }
@@ -556,12 +588,13 @@ export default function App() {
     );
   }
 
-  // Google Sign-In Gate (front screen shows ONLY Akses Siswa)
-  if (!firebaseUser) {
+  // Student Access Gate (front screen shows ONLY Akses Siswa)
+  if (!firebaseUser && !guestSession) {
     return (
       <LoginPage
         initialProfile={user}
         onUpdatePreLoginBiodata={handleUpdatePreLoginBiodata}
+        onDirectStudentEnter={handleDirectStudentEnter}
         authLoading={authInitializing}
       />
     );
@@ -587,7 +620,7 @@ export default function App() {
         isOperator={isOperator}
         operatorVisitorCount={isOperator ? operatorStats?.totalUsers ?? null : null}
         onOpenAccessMonitor={() => setAccessMonitorOpen(true)}
-        googlePhotoUrl={firebaseUser.photoURL}
+        googlePhotoUrl={firebaseUser?.photoURL ?? null}
       />
 
       {/* Floating Toast Notification */}
@@ -1106,8 +1139,8 @@ export default function App() {
         onSaveUser={handleSaveUser}
         onDataImported={reloadFromStorage}
         isOperator={isOperator}
-        googleEmail={firebaseUser.email}
-        googlePhotoUrl={firebaseUser.photoURL}
+        googleEmail={firebaseUser?.email ?? null}
+        googlePhotoUrl={firebaseUser?.photoURL ?? null}
         onSignOut={handleSignOut}
       />
 

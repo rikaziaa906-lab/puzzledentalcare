@@ -13,17 +13,25 @@ import {
   Loader2,
   UserCheck,
   GraduationCap,
+  ArrowRight,
 } from 'lucide-react';
 
 interface LoginPageProps {
   initialProfile: UserProfile;
   onUpdatePreLoginBiodata: (grade: string, age: number, gender: 'Laki-laki' | 'Perempuan') => void;
+  onDirectStudentEnter: (
+    name: string,
+    grade: string,
+    age: number,
+    gender: 'Laki-laki' | 'Perempuan'
+  ) => void;
   authLoading?: boolean;
 }
 
 export const LoginPage: React.FC<LoginPageProps> = ({
   initialProfile,
   onUpdatePreLoginBiodata,
+  onDirectStudentEnter,
   authLoading = false,
 }) => {
   const defaultStudentGrade =
@@ -33,6 +41,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       ? initialProfile.grade
       : 'Kelas 9A SMP';
 
+  const initialCleanName =
+    initialProfile.name && initialProfile.name !== 'Siswa SMP' ? initialProfile.name : '';
+
+  const [studentName, setStudentName] = useState<string>(initialCleanName);
   const [grade, setGrade] = useState<string>(defaultStudentGrade);
   const [age, setAge] = useState<number>(
     initialProfile.age >= 13 && initialProfile.age <= 16 ? initialProfile.age : 14
@@ -47,6 +59,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     typeof navigator !== 'undefined' &&
     /FBAN|FBAV|Instagram|Line\/|TikTok|BytedanceWebview|wv\)/i.test(navigator.userAgent || '');
 
+  const handleDirectSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    const trimmed = studentName.trim();
+    if (trimmed.length < 2) {
+      setErrorMsg('Tuliskan nama lengkap kamu minimal 2 huruf sebelum masuk.');
+      return;
+    }
+    onDirectStudentEnter(trimmed, grade, age, gender);
+  };
+
   const handleGoogleLogin = async () => {
     setErrorMsg(null);
     setShowRedirectFallback(false);
@@ -60,25 +83,25 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       if (code === 'auth/popup-blocked') {
         setShowRedirectFallback(true);
         setErrorMsg(
-          'Jendela pop-up Google diblokir oleh browser HP. Izinkan pop-up atau gunakan tombol Pengalihan Halaman di bawah ini.'
+          'Jendela pop-up Google diblokir oleh browser HP. Kamu tetap bisa klik tombol "Masuk Siswa Sekarang" di atas tanpa login Google.'
         );
       } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        setErrorMsg('Login dibatalkan. Silakan tekan tombol Masuk dengan Akun Google untuk melanjutkan.');
+        setErrorMsg('Login Google dibatalkan. Kamu bisa langsung masuk lewat tombol "Masuk Siswa Sekarang" di atas.');
       } else if (code === 'auth/unauthorized-domain') {
         setErrorMsg(
-          `Domain (${window.location.hostname}) belum terdaftar di Firebase Authorized Domains. Muat ulang halaman atau hubungi operator.`
+          `Domain (${window.location.hostname}) belum disinkronkan di Firebase Authorized Domains. Gunakan tombol "Masuk Siswa Sekarang" di atas agar langsung masuk tanpa sinkronisasi.`
         );
       } else if (code === 'auth/operation-not-allowed') {
-        setErrorMsg('Metode masuk Google belum diaktifkan di proyek Firebase. Hubungi operator untuk mengaktifkannya.');
+        setErrorMsg('Login Google belum aktif di Firebase. Gunakan tombol "Masuk Siswa Sekarang" di atas.');
       } else if (code === 'auth/web-storage-unsupported') {
-        setErrorMsg('Browser memblokir penyimpanan/cookie login. Buka aplikasi menggunakan Google Chrome atau Safari normal.');
+        setErrorMsg('Browser memblokir cookie login Google. Gunakan tombol "Masuk Siswa Sekarang" di atas atau buka di Chrome/Safari.');
       } else if (code === 'auth/network-request-failed') {
-        setErrorMsg('Koneksi internet terputus. Periksa paket data atau Wi-Fi HP kamu lalu coba lagi.');
+        setErrorMsg('Koneksi internet terganggu. Kamu tetap bisa klik "Masuk Siswa Sekarang" di atas.');
       } else {
         setErrorMsg(
           isInAppWebView
-            ? 'Login Google sering diblokir jika dibuka langsung dari browser dalam aplikasi (seperti Instagram/TikTok). Pilih "Buka di Chrome/Safari" pada menu kanan atas.'
-            : 'Gagal masuk dengan Google. Pastikan akun Google di perangkat aktif dan coba ulang.'
+            ? 'Browser dalam aplikasi memblokir popup Google. Klik "Masuk Siswa Sekarang" di atas agar langsung bisa belajar.'
+            : 'Login Google tidak dapat dibuka di browser ini. Gunakan tombol "Masuk Siswa Sekarang" di atas untuk langsung masuk.'
         );
       }
       setIsSigningIn(false);
@@ -92,7 +115,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     try {
       await signInWithRedirect(auth, googleProvider);
     } catch {
-      setErrorMsg('Gagal mengalihkan ke halaman login Google. Pastikan akses dari Chrome atau Safari.');
+      setErrorMsg('Gagal mengalihkan ke halaman login Google. Gunakan tombol "Masuk Siswa Sekarang" di atas.');
       setIsSigningIn(false);
     }
   };
@@ -157,13 +180,27 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             </div>
           </div>
 
-          {/* Student Identity Fields */}
-          <div className="space-y-3 pt-1 border-t border-slate-100 dark:border-slate-800">
+          {/* Student Identity & Direct 1-Click Enter Form */}
+          <form onSubmit={handleDirectSubmit} className="space-y-3 pt-1 border-t border-slate-100 dark:border-slate-800">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                 <UserCheck className="w-3.5 h-3.5 text-sky-500" />
-                Identitas Siswa Sebelum Masuk
+                Identitas Siswa
               </span>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                Nama Lengkap Siswa
+              </label>
+              <input
+                type="text"
+                value={studentName}
+                onChange={(e) => setStudentName(e.target.value)}
+                placeholder="Contoh: Arya Pratama"
+                maxLength={80}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-sky-500"
+              />
             </div>
 
             <div className="grid grid-cols-3 gap-2">
@@ -219,30 +256,46 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 </button>
               ))}
             </div>
+
+            {errorMsg && (
+              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
+            {/* Primary Direct Enter Button (No Google popup required) */}
+            <button
+              type="submit"
+              disabled={isSigningIn || authLoading}
+              className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-bold text-sm shadow-md shadow-sky-500/25 transition-all flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+            >
+              <span>Masuk Siswa Sekarang</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </form>
+
+          <div className="relative flex items-center py-0.5">
+            <div className="grow border-t border-slate-200 dark:border-slate-800"></div>
+            <span className="shrink mx-3 text-[11px] font-semibold text-slate-400">atau</span>
+            <div className="grow border-t border-slate-200 dark:border-slate-800"></div>
           </div>
 
-          {errorMsg && (
-            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{errorMsg}</span>
-            </div>
-          )}
-
-          {/* Primary Google Sign-In Button */}
+          {/* Optional Google Sign-In Button for Cloud Sync & Verified Google Account Logging */}
           <button
             type="button"
             onClick={handleGoogleLogin}
             disabled={isSigningIn || authLoading}
-            className="w-full py-3.5 px-5 rounded-2xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 font-bold text-sm shadow-md transition-all flex items-center justify-center gap-3 disabled:opacity-60 cursor-pointer"
+            className="w-full py-3 px-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold text-xs shadow-2xs transition-all flex items-center justify-center gap-2.5 disabled:opacity-60 cursor-pointer"
           >
             {isSigningIn || authLoading ? (
               <>
-                <Loader2 className="w-5 h-5 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin text-sky-500" />
                 <span>Menghubungkan Akun Google...</span>
               </>
             ) : (
               <>
-                <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                   <path
                     fill="#4285F4"
                     d="M23.745 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-8.97Z"
@@ -260,7 +313,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
                   />
                 </svg>
-                <span>Masuk Siswa dengan Akun Google</span>
+                <span>Masuk & Catat dengan Akun Google</span>
               </>
             )}
           </button>
@@ -290,7 +343,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <p className="flex items-start gap-1.5 leading-relaxed">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
               <span>
-                Login memakai akun Google di HP agar progres belajarmu tersimpan aman selama pembelajaran.
+                Bisa langsung klik masuk tanpa akun Google, atau pilih akun Google agar progres dan riwayat tercatat di cloud.
               </span>
             </p>
           </div>
