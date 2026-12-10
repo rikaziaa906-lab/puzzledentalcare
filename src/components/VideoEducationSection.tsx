@@ -13,11 +13,6 @@ export const VideoEducationSection: React.FC<VideoEducationSectionProps> = ({ on
 
   const currentVideo = EDUCATIONAL_VIDEOS.find((v) => v.id === activeVideoId) || EDUCATIONAL_VIDEOS[0];
 
-  const handleOpenYoutubeDirectly = (url: string, videoId: string) => {
-    window.open(url, '_blank', 'noopener,noreferrer');
-    markAsWatched(videoId);
-  };
-
   const markAsWatched = (videoId: string) => {
     if (!watchedVideos.has(videoId)) {
       const next = new Set(watchedVideos);
@@ -52,15 +47,17 @@ export const VideoEducationSection: React.FC<VideoEducationSectionProps> = ({ on
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => handleOpenYoutubeDirectly(currentVideo.youtubeUrl, currentVideo.id)}
+          <a
+            href={currentVideo.youtubeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => markAsWatched(currentVideo.id)}
             className="py-2.5 px-4 bg-white text-rose-600 hover:bg-rose-50 font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer"
           >
             <Youtube className="w-4 h-4 fill-rose-600 text-white" />
             <span>Buka Langsung di YouTube</span>
             <ExternalLink className="w-3.5 h-3.5" />
-          </button>
+          </a>
         </div>
       </div>
 
@@ -93,16 +90,18 @@ export const VideoEducationSection: React.FC<VideoEducationSectionProps> = ({ on
                   </h3>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleOpenYoutubeDirectly(currentVideo.youtubeUrl, currentVideo.id)}
+                <a
+                  href={currentVideo.youtubeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => markAsWatched(currentVideo.id)}
                   className="px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300 border border-rose-200 dark:border-rose-800 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-xs font-bold transition-colors flex items-center gap-1.5 self-start shrink-0 cursor-pointer"
                   title="Klik untuk membuka video ini langsung di aplikasi atau situs YouTube"
                 >
                   <Youtube className="w-4 h-4 fill-rose-600 text-white" />
                   <span>Tonton di YouTube</span>
                   <ExternalLink className="w-3 h-3" />
-                </button>
+                </a>
               </div>
 
               <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -216,18 +215,20 @@ export const VideoEducationSection: React.FC<VideoEducationSectionProps> = ({ on
                         </span>
                       )}
 
-                      <button
-                        type="button"
+                      <a
+                        href={video.youtubeUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleOpenYoutubeDirectly(video.youtubeUrl, video.id);
+                          markAsWatched(video.id);
                         }}
                         className="text-[10px] font-bold text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-0.5 cursor-pointer"
                         title="Buka langsung di YouTube"
                       >
                         <span>YouTube</span>
                         <ExternalLink className="w-2.5 h-2.5" />
-                      </button>
+                      </a>
                     </div>
                   </div>
                 </div>

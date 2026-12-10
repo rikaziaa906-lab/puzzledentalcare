@@ -214,6 +214,160 @@
         }
       },
       "required": ["uid", "email", "createdAt"]
+    },
+    "SharedQuiz": {
+      "title": "SharedQuiz",
+      "description": "Soal kuis pilihan ganda yang dibuat/dikelola Operator untuk disinkronkan ke semua siswa.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 800
+        },
+        "options": {
+          "type": "array"
+        },
+        "correctIndex": {
+          "type": "number"
+        },
+        "explanation": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "hint": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "author": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "rewardPoints": {
+          "type": "number"
+        },
+        "relatedMaterialTopic": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "materialSummary": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "audioNarrationUrl": {
+          "type": "string",
+          "maxLength": 450000
+        },
+        "audioNarrationType": {
+          "type": "string",
+          "enum": ["recorded", "uploaded", "tts"]
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "question",
+        "options",
+        "correctIndex",
+        "explanation",
+        "hint",
+        "category",
+        "author",
+        "rewardPoints",
+        "relatedMaterialTopic",
+        "materialSummary",
+        "isPublished",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SharedArticle": {
+      "title": "SharedArticle",
+      "description": "Materi edukasi dan poster tambahan yang diterbitkan Operator untuk siswa.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "category": {
+          "type": "string",
+          "enum": ["teknik", "alat", "makanan", "kebiasaan", "poster", "infografis", "umum"]
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000
+        },
+        "readTime": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "author": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "posterUrl": {
+          "type": "string",
+          "maxLength": 450000
+        },
+        "keyTakeaways": {
+          "type": "array"
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "category",
+        "summary",
+        "content",
+        "readTime",
+        "author",
+        "keyTakeaways",
+        "isPublished",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -232,6 +386,14 @@
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminRecord" },
       "description": "Dokumen peran admin pengelola."
+    },
+    "/shared_quizzes/{quizId}": {
+      "schema": { "$ref": "#/entities/SharedQuiz" },
+      "description": "Soal kuis tambahan yang dipublikasikan Operator."
+    },
+    "/shared_articles/{articleId}": {
+      "schema": { "$ref": "#/entities/SharedArticle" },
+      "description": "Materi dan poster edukasi tambahan yang dipublikasikan Operator."
     }
   }
 }

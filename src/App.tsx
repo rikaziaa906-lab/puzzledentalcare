@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { onAuthStateChanged, signOut, User as FirebaseUser } from 'firebase/auth';
+import { onAuthStateChanged, getRedirectResult, signOut, User as FirebaseUser } from 'firebase/auth';
 import {
   auth,
   ADMIN_OWNER_EMAIL,
@@ -8,6 +8,12 @@ import {
   syncUserProgressToCloud,
   fetchOperatorAccessStats,
   OperatorAccessStats,
+  fetchSharedQuizzesFromCloud,
+  upsertSharedQuizToCloud,
+  deleteSharedQuizFromCloud,
+  fetchSharedArticlesFromCloud,
+  upsertSharedArticleToCloud,
+  deleteSharedArticleFromCloud,
 } from './firebase';
 import {
   UserProfile,
@@ -18,6 +24,7 @@ import {
   EducationalArticle,
 } from './types';
 import {
+  getLocalDateString,
   loadUserProfile,
   saveUserProfile,
   loadBrushingLogs,
@@ -159,8 +166,12 @@ export default function App() {
       });
   }, [isOperator, accessMonitorOpen]);
 
-  // Firebase Auth Listener & Access Recording
+  // Firebase Auth Listener, Redirect Result, Access Recording & Cloud Curriculum Sync
   useEffect(() => {
+    getRedirectResult(auth).catch((err) => {
+      console.error('Google redirect sign-in check:', err);
+    });
+
     const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
       setFirebaseUser(fbUser);
       setAuthInitializing(false);
@@ -177,6 +188,39 @@ export default function App() {
               return updated;
             });
           }
+
+          // Load shared quizzes and articles published by Operator
+          Promise.all([fetchSharedQuizzesFromCloud(), fetchSharedArticlesFromCloud()])
+            .then(([cloudQuizzes, cloudArticles]) => {
+              if (cloudQuizzes.length > 0) {
+                setCustomQuizzes((prev) => {
+                  const map = new Map<string, CustomQuizQuestion>();
+                  cloudQuizzes.forEach((q) => map.set(q.id, q));
+                  prev.forEach((q) => {
+                    if (!map.has(q.id)) map.set(q.id, q);
+                  });
+                  const combined = Array.from(map.values());
+                  saveCustomQuizzes(combined);
+                  return combined;
+                });
+              }
+              if (cloudArticles.length > 0) {
+                setArticles((prev) => {
+                  const map = new Map<string, EducationalArticle>();
+                  cloudArticles.forEach((a) => map.set(a.id, a));
+                  prev.forEach((a) => {
+                    if (!map.has(a.id)) map.set(a.id, a);
+                  });
+                  const combined = Array.from(map.values());
+                  saveEducationalArticles(combined);
+                  return combined;
+                });
+              }
+            })
+            .catch(() => {
+              // Offline or permission fallback handled by localStorage defaults
+            });
+
           const isOwner = fbUser.email?.toLowerCase() === ADMIN_OWNER_EMAIL.toLowerCase();
           if (isOwner) {
             setPreviewAsStudent(false);
@@ -280,7 +324,7 @@ export default function App() {
     technique: 'vertical' | 'horizontal' | 'combination'
   ) => {
     const now = new Date();
-    const todayStr = now.toISOString().split('T')[0];
+    const todayStr = getLocalDateString(now);
     const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 
     const newLog: BrushingLog = {
@@ -304,6 +348,7 @@ export default function App() {
         streakDays: nextStreak,
         totalScore: prev.totalScore + 40,
         stars: prev.stars + 2,
+        lastBrushedDate: todayStr,
         morningCheckedToday: sessionType === 'morning' ? true : prev.morningCheckedToday,
         nightCheckedToday: sessionType === 'night' ? true : prev.nightCheckedToday,
       };
@@ -319,14 +364,45 @@ export default function App() {
   };
 
   const handleQuickBrushToggle = (session: 'morning' | 'night') => {
+    const todayStr = getLocalDateString();
+    const quickLogId = `quick-${session}-${todayStr}`;
+    const isNowChecked = session === 'morning' ? !user.morningCheckedToday : !user.nightCheckedToday;
+
+    setLogs((prevLogs) => {
+      let nextLogs: BrushingLog[];
+      if (isNowChecked) {
+        const alreadyLogged = prevLogs.some(
+          (l) => l.date === todayStr && l.sessionType === session
+        );
+        if (alreadyLogged) return prevLogs;
+        nextLogs = [
+          {
+            id: quickLogId,
+            date: todayStr,
+            time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+            sessionType: session,
+            durationSeconds: 120,
+            techniqueUsed: 'combination',
+            completedQuadrantCount: 4,
+          },
+          ...prevLogs,
+        ];
+      } else {
+        nextLogs = prevLogs.filter((l) => l.id !== quickLogId);
+      }
+      saveBrushingLogs(nextLogs);
+      return nextLogs;
+    });
+
     setUser((prev) => {
       const isDone = session === 'morning' ? !prev.morningCheckedToday : !prev.nightCheckedToday;
       const updated = {
         ...prev,
+        lastBrushedDate: todayStr,
         morningCheckedToday: session === 'morning' ? isDone : prev.morningCheckedToday,
         nightCheckedToday: session === 'night' ? isDone : prev.nightCheckedToday,
         streakDays: isDone ? prev.streakDays + 1 : Math.max(0, prev.streakDays - 1),
-        totalScore: isDone ? prev.totalScore + 15 : prev.totalScore,
+        totalScore: isDone ? prev.totalScore + 15 : Math.max(0, prev.totalScore - 15),
       };
       saveUserProfile(updated);
       syncCloudQuietly(updated);
@@ -357,14 +433,66 @@ export default function App() {
   };
 
   const handleSaveCustomQuizzes = (updated: CustomQuizQuestion[]) => {
+    const prevList = customQuizzes;
     setCustomQuizzes(updated);
     saveCustomQuizzes(updated);
+
+    if (isVerifiedOwnerAccount) {
+      const prevMap = new Map(prevList.map((q) => [q.id, q]));
+      const nextIds = new Set(updated.map((q) => q.id));
+
+      updated.forEach((quiz) => {
+        const prevItem = prevMap.get(quiz.id);
+        if (!prevItem || JSON.stringify(prevItem) !== JSON.stringify(quiz)) {
+          upsertSharedQuizToCloud(quiz).catch((err) => {
+            console.error('Cloud quiz upsert error:', err);
+          });
+        }
+      });
+
+      prevList.forEach((oldQuiz) => {
+        if (!nextIds.has(oldQuiz.id)) {
+          deleteSharedQuizFromCloud(oldQuiz.id).catch((err) => {
+            console.error('Cloud quiz delete error:', err);
+          });
+        }
+      });
+    }
+
     showToast('Bank soal kuis berhasil disimpan!');
   };
 
   const handleSaveArticles = (updated: EducationalArticle[]) => {
+    const prevList = articles;
     setArticles(updated);
     saveEducationalArticles(updated);
+
+    if (isVerifiedOwnerAccount) {
+      const prevMap = new Map(prevList.map((a) => [a.id, a]));
+      const nextIds = new Set(updated.map((a) => a.id));
+
+      updated
+        .filter((a) => a.isCustom)
+        .forEach((article) => {
+          const prevItem = prevMap.get(article.id);
+          if (!prevItem || JSON.stringify(prevItem) !== JSON.stringify(article)) {
+            upsertSharedArticleToCloud(article).catch((err) => {
+              console.error('Cloud article upsert error:', err);
+            });
+          }
+        });
+
+      prevList
+        .filter((a) => a.isCustom)
+        .forEach((oldArticle) => {
+          if (!nextIds.has(oldArticle.id)) {
+            deleteSharedArticleFromCloud(oldArticle.id).catch((err) => {
+              console.error('Cloud article delete error:', err);
+            });
+          }
+        });
+    }
+
     showToast('Materi edukasi & poster berhasil diperbarui!');
   };
 
@@ -903,6 +1031,7 @@ export default function App() {
             onSaveArticles={handleSaveArticles}
             onAddScore={(p) => handleUpdateScore(p, 1)}
             targetMaterial={targetMaterial}
+            isOperator={isOperator}
             onNavigateToQuiz={() => {
               setPuzzleSubTab('quiz');
               setCurrentTab('puzzle');

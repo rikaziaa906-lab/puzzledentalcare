@@ -33,6 +33,7 @@ interface EducationalModulesProps {
   onAddScore?: (points: number) => void;
   onNavigateToQuiz?: () => void;
   targetMaterial?: { topic: string; nonce: number } | null;
+  isOperator?: boolean;
 }
 
 function matchTopicToEbookChapter(topic: string): number {
@@ -52,6 +53,7 @@ export const EducationalModules: React.FC<EducationalModulesProps> = ({
   onAddScore,
   onNavigateToQuiz,
   targetMaterial,
+  isOperator = false,
 }) => {
   const [selectedArticleId, setSelectedArticleId] = useState<string>(
     articles[0]?.id || 'art-poster-1'
@@ -97,6 +99,8 @@ export const EducationalModules: React.FC<EducationalModulesProps> = ({
   const [formTakeaway1, setFormTakeaway1] = useState('');
   const [formTakeaway2, setFormTakeaway2] = useState('');
   const [formTakeaway3, setFormTakeaway3] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
   // Poster Lightbox Modal
   const [lightboxPoster, setLightboxPoster] = useState<{ url: string; title: string } | null>(null);
@@ -165,15 +169,14 @@ export const EducationalModules: React.FC<EducationalModulesProps> = ({
     setIsModalOpen(true);
   };
 
-  const handleDeleteArticle = (id: string) => {
-    if (confirm('Yakin ingin menghapus materi / poster ini?')) {
-      const updated = articles.filter((a) => a.id !== id);
-      onSaveArticles(updated);
-      if (selectedArticleId === id && updated.length > 0) {
-        setSelectedArticleId(updated[0].id);
-      }
-      sounds.playMoveSound();
+  const handleConfirmDeleteArticle = (id: string) => {
+    const updated = articles.filter((a) => a.id !== id);
+    onSaveArticles(updated);
+    setPendingDeleteId(null);
+    if (selectedArticleId === id && updated.length > 0) {
+      setSelectedArticleId(updated[0].id);
     }
+    sounds.playMoveSound();
   };
 
   const handlePosterFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -181,7 +184,24 @@ export const EducationalModules: React.FC<EducationalModulesProps> = ({
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (event) => {
-      setFormPosterUrl(event.target?.result as string);
+      const dataUrl = event.target?.result as string;
+      const img = new Image();
+      img.onload = () => {
+        const maxWidth = 960;
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          setFormPosterUrl(canvas.toDataURL('image/jpeg', 0.8));
+        } else {
+          setFormPosterUrl(dataUrl);
+        }
+      };
+      img.onerror = () => setFormPosterUrl(dataUrl);
+      img.src = dataUrl;
     };
     reader.readAsDataURL(file);
   };
@@ -189,9 +209,10 @@ export const EducationalModules: React.FC<EducationalModulesProps> = ({
   const handleSubmitForm = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formTitle.trim() || !formContent.trim()) {
-      alert('Mohon isi judul dan konten materi edukasi.');
+      setFormError('Mohon isi judul dan konten materi edukasi.');
       return;
     }
+    setFormError(null);
 
     const takeaways = [formTakeaway1.trim(), formTakeaway2.trim(), formTakeaway3.trim()].filter(Boolean);
 
@@ -341,14 +362,19 @@ export const EducationalModules: React.FC<EducationalModulesProps> = ({
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={handleOpenCreate}
-              className="py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-xs flex items-center gap-1.5 shadow-xs transition-all"
-            >
-              <PlusCircle className="w-4 h-4" />
-              <span>Tambah Materi / Poster</span>
-            </button>
+            {isOperator && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFormError(null);
+                  handleOpenCreate();
+                }}
+                className="py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-xs flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
+              >
+                <PlusCircle className="w-4 h-4" />
+                <span>Tambah Materi / Poster</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -362,14 +388,19 @@ export const EducationalModules: React.FC<EducationalModulesProps> = ({
               <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                 Daftar Materi & Poster ({articles.length})
               </h4>
-              <button
-                type="button"
-                onClick={handleOpenCreate}
-                className="text-xs text-sky-600 dark:text-sky-400 font-bold hover:underline flex items-center gap-1"
-              >
-                <PlusCircle className="w-3.5 h-3.5" />
-                Tambah
-              </button>
+              {isOperator && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFormError(null);
+                    handleOpenCreate();
+                  }}
+                  className="text-xs text-sky-600 dark:text-sky-400 font-bold hover:underline flex items-center gap-1 cursor-pointer"
+                >
+                  <PlusCircle className="w-3.5 h-3.5" />
+                  Tambah
+                </button>
+              )}
             </div>
 
             {/* Category Filter Chips */}
@@ -506,29 +537,49 @@ export const EducationalModules: React.FC<EducationalModulesProps> = ({
                   </p>
                 </div>
 
-                {/* Edit & Delete actions for custom materials */}
+                {/* Edit & Delete actions for custom materials (Operator Only) */}
                 <div className="flex items-center gap-2 shrink-0">
-                  {currentArticle.isCustom && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => handleOpenEdit(currentArticle)}
-                        className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold flex items-center gap-1 transition-colors"
-                        title="Edit materi ini"
-                      >
-                        <Edit2 className="w-3.5 h-3.5" />
-                        <span>Edit</span>
-                      </button>
+                  {isOperator && currentArticle.isCustom && (
+                    pendingDeleteId === currentArticle.id ? (
+                      <div className="flex items-center gap-1.5 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 px-2.5 py-1 rounded-xl">
+                        <span className="text-[11px] font-bold text-rose-700 dark:text-rose-300">Hapus materi?</span>
+                        <button
+                          type="button"
+                          onClick={() => handleConfirmDeleteArticle(currentArticle.id)}
+                          className="px-2 py-0.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold hover:bg-rose-700 cursor-pointer"
+                        >
+                          Ya
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPendingDeleteId(null)}
+                          className="px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-semibold cursor-pointer"
+                        >
+                          Batal
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEdit(currentArticle)}
+                          className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                          title="Edit materi ini"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                          <span>Edit</span>
+                        </button>
 
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteArticle(currentArticle.id)}
-                        className="p-2 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-                        title="Hapus materi ini"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </>
+                        <button
+                          type="button"
+                          onClick={() => setPendingDeleteId(currentArticle.id)}
+                          className="p-2 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                          title="Hapus materi ini"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    )
                   )}
                 </div>
               </div>
@@ -615,6 +666,11 @@ export const EducationalModules: React.FC<EducationalModulesProps> = ({
 
             {/* Modal Form Body */}
             <form onSubmit={handleSubmitForm} className="p-6 overflow-y-auto space-y-4">
+              {formError && (
+                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs font-semibold text-rose-700 dark:text-rose-300">
+                  {formError}
+                </div>
+              )}
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                   Judul Materi / Poster *

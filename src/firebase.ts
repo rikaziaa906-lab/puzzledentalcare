@@ -9,15 +9,20 @@ import {
   collection,
   doc,
   getDoc,
+  getDocs,
   getDocFromServer,
   getCountFromServer,
   setDoc,
   updateDoc,
+  deleteDoc,
+  query,
+  where,
+  limit,
   serverTimestamp,
   Timestamp,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
-import { UserProfile } from './types';
+import { UserProfile, CustomQuizQuestion, EducationalArticle } from './types';
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
@@ -402,5 +407,185 @@ export async function fetchOperatorAccessStats(): Promise<OperatorAccessStats> {
     };
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, 'users');
+  }
+}
+
+function sanitizeDocId(rawId: string): string {
+  const cleaned = rawId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
+  return cleaned || `item_${Date.now()}`;
+}
+
+export async function fetchSharedQuizzesFromCloud(): Promise<CustomQuizQuestion[]> {
+  try {
+    const q = query(
+      collection(db, 'shared_quizzes'),
+      where('isPublished', '==', true),
+      limit(100)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data() as Record<string, unknown>;
+      return {
+        id: String(data.id || d.id),
+        question: String(data.question || ''),
+        options: Array.isArray(data.options) ? data.options.map(String) : ['', '', '', ''],
+        correctIndex: Number(data.correctIndex ?? 0),
+        explanation: String(data.explanation || ''),
+        hint: String(data.hint || ''),
+        category: String(data.category || 'Umum'),
+        author: String(data.author || 'Operator'),
+        createdAt: new Date().toISOString().split('T')[0],
+        rewardPoints: Number(data.rewardPoints ?? 100),
+        relatedMaterialTopic: String(data.relatedMaterialTopic || ''),
+        materialSummary: String(data.materialSummary || ''),
+        audioNarrationUrl: typeof data.audioNarrationUrl === 'string' ? data.audioNarrationUrl : undefined,
+        audioNarrationType:
+          data.audioNarrationType === 'recorded' ||
+          data.audioNarrationType === 'uploaded' ||
+          data.audioNarrationType === 'tts'
+            ? data.audioNarrationType
+            : undefined,
+      };
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'shared_quizzes');
+  }
+}
+
+export async function upsertSharedQuizToCloud(quiz: CustomQuizQuestion): Promise<void> {
+  const id = sanitizeDocId(quiz.id);
+  const ref = doc(db, 'shared_quizzes', id);
+  const safeOptions = [
+    clampStr(quiz.options[0], 300, 'Pilihan A'),
+    clampStr(quiz.options[1], 300, 'Pilihan B'),
+    clampStr(quiz.options[2], 300, 'Pilihan C'),
+    clampStr(quiz.options[3], 300, 'Pilihan D'),
+  ];
+  const baseData: Record<string, unknown> = {
+    question: clampStr(quiz.question, 800, 'Pertanyaan'),
+    options: safeOptions,
+    correctIndex: Math.max(0, Math.min(3, Math.round(Number(quiz.correctIndex) || 0))),
+    explanation: clampStr(quiz.explanation, 1200, 'Pelajari materi kebersihan gigi dan mulut.'),
+    hint: clampStr(quiz.hint, 400, 'Ingat kebiasaan sikat gigi sehat.'),
+    category: clampStr(quiz.category, 100, 'Umum'),
+    author: clampStr(quiz.author, 100, 'Operator'),
+    rewardPoints: Math.max(10, Math.min(1000, Math.round(Number(quiz.rewardPoints) || 100))),
+    relatedMaterialTopic: clampStr(quiz.relatedMaterialTopic, 200, quiz.category || 'Umum'),
+    materialSummary: clampStr(quiz.materialSummary, 800, quiz.explanation || 'Kebersihan gigi remaja.'),
+    isPublished: true,
+    updatedAt: serverTimestamp(),
+  };
+  if (quiz.audioNarrationUrl && quiz.audioNarrationUrl.length <= 450000) {
+    baseData.audioNarrationUrl = quiz.audioNarrationUrl;
+    if (quiz.audioNarrationType) {
+      baseData.audioNarrationType = quiz.audioNarrationType;
+    }
+  }
+
+  try {
+    const existingSnap = await getDoc(ref);
+    if (existingSnap.exists()) {
+      await updateDoc(ref, baseData);
+    } else {
+      await setDoc(ref, {
+        id,
+        ...baseData,
+        createdAt: serverTimestamp(),
+      });
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `shared_quizzes/${id}`);
+  }
+}
+
+export async function deleteSharedQuizFromCloud(quizId: string): Promise<void> {
+  const id = sanitizeDocId(quizId);
+  try {
+    await deleteDoc(doc(db, 'shared_quizzes', id));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `shared_quizzes/${id}`);
+  }
+}
+
+export async function fetchSharedArticlesFromCloud(): Promise<EducationalArticle[]> {
+  try {
+    const q = query(
+      collection(db, 'shared_articles'),
+      where('isPublished', '==', true),
+      limit(100)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data() as Record<string, unknown>;
+      const validCategories = ['teknik', 'alat', 'makanan', 'kebiasaan', 'poster', 'infografis', 'umum'];
+      const rawCat = String(data.category || 'poster');
+      const category = (validCategories.includes(rawCat) ? rawCat : 'poster') as EducationalArticle['category'];
+      return {
+        id: String(data.id || d.id),
+        title: String(data.title || ''),
+        category,
+        summary: String(data.summary || ''),
+        content: String(data.content || ''),
+        readTime: String(data.readTime || '2 menit'),
+        audioDurationSec: 120,
+        author: String(data.author || 'Operator'),
+        posterUrl: typeof data.posterUrl === 'string' ? data.posterUrl : undefined,
+        keyTakeaways: Array.isArray(data.keyTakeaways)
+          ? data.keyTakeaways.map(String).slice(0, 5)
+          : ['Rawat kebersihan gigi setiap hari.'],
+        isCustom: true,
+      };
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'shared_articles');
+  }
+}
+
+export async function upsertSharedArticleToCloud(article: EducationalArticle): Promise<void> {
+  const id = sanitizeDocId(article.id);
+  const ref = doc(db, 'shared_articles', id);
+  const takeaways = (article.keyTakeaways || [])
+    .map((t) => clampStr(t, 300, ''))
+    .filter(Boolean)
+    .slice(0, 5);
+  const safeTakeaways = takeaways.length > 0 ? takeaways : ['Rawat kebersihan gigi dan mulut setiap hari.'];
+
+  const baseData: Record<string, unknown> = {
+    title: clampStr(article.title, 200, 'Materi Edukasi Gigi'),
+    category: article.category || 'poster',
+    summary: clampStr(article.summary, 400, article.title || 'Materi edukasi'),
+    content: clampStr(article.content, 8000, article.title || 'Materi kesehatan gigi.'),
+    readTime: clampStr(article.readTime, 40, '2 menit'),
+    author: clampStr(article.author, 100, 'Operator'),
+    keyTakeaways: safeTakeaways,
+    isPublished: true,
+    updatedAt: serverTimestamp(),
+  };
+  if (article.posterUrl && article.posterUrl.length <= 450000) {
+    baseData.posterUrl = article.posterUrl;
+  }
+
+  try {
+    const existingSnap = await getDoc(ref);
+    if (existingSnap.exists()) {
+      await updateDoc(ref, baseData);
+    } else {
+      await setDoc(ref, {
+        id,
+        ...baseData,
+        createdAt: serverTimestamp(),
+      });
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `shared_articles/${id}`);
+  }
+}
+
+export async function deleteSharedArticleFromCloud(articleId: string): Promise<void> {
+  const id = sanitizeDocId(articleId);
+  try {
+    await deleteDoc(doc(db, 'shared_articles', id));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `shared_articles/${id}`);
   }
 }

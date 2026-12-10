@@ -114,6 +114,64 @@ service cloud.firestore {
       && data.updatedAt == request.time;
     }
 
+    function isValidSharedQuiz(data) {
+      return data.keys().hasAll([
+        'id', 'question', 'options', 'correctIndex', 'explanation', 'hint',
+        'category', 'author', 'rewardPoints', 'relatedMaterialTopic',
+        'materialSummary', 'isPublished', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'question', 'options', 'correctIndex', 'explanation', 'hint',
+        'category', 'author', 'rewardPoints', 'relatedMaterialTopic',
+        'materialSummary', 'audioNarrationUrl', 'audioNarrationType',
+        'isPublished', 'createdAt', 'updatedAt'
+      ])
+      && data.id is string && isValidId(data.id)
+      && data.question is string && data.question.size() >= 1 && data.question.size() <= 800
+      && data.options is list && data.options.size() == 4
+      && data.options[0] is string && data.options[0].size() <= 300
+      && data.options[1] is string && data.options[1].size() <= 300
+      && data.options[2] is string && data.options[2].size() <= 300
+      && data.options[3] is string && data.options[3].size() <= 300
+      && data.correctIndex is number && data.correctIndex >= 0 && data.correctIndex <= 3
+      && data.explanation is string && data.explanation.size() <= 1200
+      && data.hint is string && data.hint.size() <= 400
+      && data.category is string && data.category.size() >= 1 && data.category.size() <= 100
+      && data.author is string && data.author.size() >= 1 && data.author.size() <= 100
+      && data.rewardPoints is number && data.rewardPoints >= 10 && data.rewardPoints <= 1000
+      && data.relatedMaterialTopic is string && data.relatedMaterialTopic.size() <= 200
+      && data.materialSummary is string && data.materialSummary.size() <= 800
+      && (!('audioNarrationUrl' in data) || (data.audioNarrationUrl is string && data.audioNarrationUrl.size() <= 450000))
+      && (!('audioNarrationType' in data) || (data.audioNarrationType is string && data.audioNarrationType.size() <= 20 && data.audioNarrationType in ['recorded', 'uploaded', 'tts']))
+      && data.isPublished is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidSharedArticle(data) {
+      return data.keys().hasAll([
+        'id', 'title', 'category', 'summary', 'content', 'readTime',
+        'author', 'keyTakeaways', 'isPublished', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'title', 'category', 'summary', 'content', 'readTime',
+        'author', 'posterUrl', 'keyTakeaways', 'isPublished', 'createdAt', 'updatedAt'
+      ])
+      && data.id is string && isValidId(data.id)
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+      && data.category is string && data.category.size() <= 30 && data.category in ['teknik', 'alat', 'makanan', 'kebiasaan', 'poster', 'infografis', 'umum']
+      && data.summary is string && data.summary.size() <= 400
+      && data.content is string && data.content.size() >= 1 && data.content.size() <= 8000
+      && data.readTime is string && data.readTime.size() <= 40
+      && data.author is string && data.author.size() >= 1 && data.author.size() <= 100
+      && (!('posterUrl' in data) || (data.posterUrl is string && data.posterUrl.size() <= 450000))
+      && data.keyTakeaways is list && data.keyTakeaways.size() >= 1 && data.keyTakeaways.size() <= 5
+      && data.keyTakeaways[0] is string && data.keyTakeaways[0].size() <= 300
+      && data.isPublished is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
     // =====================================================================
     // Collection Rules
     // =====================================================================
@@ -192,6 +250,60 @@ service cloud.firestore {
         ]);
 
       allow delete: if false;
+    }
+
+    // Shared Custom Quizzes published by Operator
+    match /shared_quizzes/{quizId} {
+      allow get: if isValidId(quizId) && (isAdmin() || (isVerified() && resource != null && existing().isPublished == true));
+      allow list: if isVerifiedAdminEmail() || (isVerified() && resource.data.isPublished == true);
+
+      allow create: if isValidId(quizId)
+        && isAdmin()
+        && isValidSharedQuiz(incoming())
+        && incoming().id == quizId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(quizId)
+        && isAdmin()
+        && isValidSharedQuiz(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'question', 'options', 'correctIndex', 'explanation', 'hint',
+          'category', 'author', 'rewardPoints', 'relatedMaterialTopic',
+          'materialSummary', 'audioNarrationUrl', 'audioNarrationType',
+          'isPublished', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(quizId) && isAdmin();
+    }
+
+    // Shared Educational Articles & Posters published by Operator
+    match /shared_articles/{articleId} {
+      allow get: if isValidId(articleId) && (isAdmin() || (isVerified() && resource != null && existing().isPublished == true));
+      allow list: if isVerifiedAdminEmail() || (isVerified() && resource.data.isPublished == true);
+
+      allow create: if isValidId(articleId)
+        && isAdmin()
+        && isValidSharedArticle(incoming())
+        && incoming().id == articleId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(articleId)
+        && isAdmin()
+        && isValidSharedArticle(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'summary', 'content', 'readTime',
+          'author', 'posterUrl', 'keyTakeaways', 'isPublished', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(articleId) && isAdmin();
     }
 
     // Admin Allowlist (Read-only for self-check)

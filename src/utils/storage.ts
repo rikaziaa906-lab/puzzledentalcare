@@ -108,26 +108,33 @@ export function saveResearchAnswers(answers: Record<number, 'Ya' | 'Tidak'>): vo
   }
 }
 
+export function getLocalDateString(date: Date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 export const DEFAULT_PROFILE: UserProfile = {
-  name: 'Arya Pratama',
-  grade: 'Kelas 9 SMP',
-  age: 15,
+  name: 'Siswa SMP',
+  grade: 'Kelas 9A SMP',
+  age: 14,
   school: 'SMPN 1 Purwasari',
   gender: 'Laki-laki',
   avatarId: 'tooth-hero',
   avatarLevel: 1,
-  totalScore: 150,
-  stars: 15,
-  streakDays: 4,
-  lastBrushedDate: new Date().toISOString().split('T')[0],
-  morningCheckedToday: true,
+  totalScore: 0,
+  stars: 0,
+  streakDays: 0,
+  lastBrushedDate: getLocalDateString(),
+  morningCheckedToday: false,
   nightCheckedToday: false,
 };
 
 // Calculate 6 months from now for dentist appointment
 const next6Months = new Date();
 next6Months.setMonth(next6Months.getMonth() + 6);
-const defaultNextDentistDate = next6Months.toISOString().split('T')[0];
+const defaultNextDentistDate = getLocalDateString(next6Months);
 
 export const DEFAULT_SETTINGS: BrushingScheduleSettings = {
   morningReminderTime: '06:30',
@@ -142,12 +149,25 @@ export const DEFAULT_SETTINGS: BrushingScheduleSettings = {
 export function loadUserProfile(): UserProfile {
   if (typeof window === 'undefined') return DEFAULT_PROFILE;
   try {
+    const todayLocal = getLocalDateString();
     const raw = localStorage.getItem(PROFILE_KEY);
     if (!raw) {
-      saveUserProfile(DEFAULT_PROFILE);
-      return DEFAULT_PROFILE;
+      const fresh = { ...DEFAULT_PROFILE, lastBrushedDate: todayLocal };
+      saveUserProfile(fresh);
+      return fresh;
     }
-    return { ...DEFAULT_PROFILE, ...JSON.parse(raw) };
+    const parsed = { ...DEFAULT_PROFILE, ...JSON.parse(raw) } as UserProfile;
+    if (parsed.lastBrushedDate !== todayLocal) {
+      const resetForNewDay: UserProfile = {
+        ...parsed,
+        lastBrushedDate: todayLocal,
+        morningCheckedToday: false,
+        nightCheckedToday: false,
+      };
+      saveUserProfile(resetForNewDay);
+      return resetForNewDay;
+    }
+    return parsed;
   } catch {
     return DEFAULT_PROFILE;
   }
@@ -168,21 +188,7 @@ export function loadBrushingLogs(): BrushingLog[] {
   try {
     const raw = localStorage.getItem(LOGS_KEY);
     if (!raw) {
-      // Seed initial 3 logs for realistic weekly tracker
-      const today = new Date();
-      const logs: BrushingLog[] = [
-        {
-          id: 'log-1',
-          date: today.toISOString().split('T')[0],
-          time: '06:45',
-          sessionType: 'morning',
-          durationSeconds: 125,
-          techniqueUsed: 'combination',
-          completedQuadrantCount: 4,
-        },
-      ];
-      saveBrushingLogs(logs);
-      return logs;
+      return [];
     }
     return JSON.parse(raw);
   } catch {

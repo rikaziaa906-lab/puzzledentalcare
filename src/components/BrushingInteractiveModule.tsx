@@ -67,10 +67,10 @@ const TECHNIQUE_TUTORIALS: Record<'vertical' | 'horizontal' | 'combination', Tec
       },
     ],
     cautionText: 'Jangan menyikat dari arah gigi ke gusi karena dapat mendorong plak masuk ke dalam kantung gusi!',
-    videoTitle: 'Tutorial Gerakan Sikat Gigi Vertikal & Bagian Dalam (Kemenkes RI)',
-    videoChannel: 'Direktorat Promosi Kesehatan Kemenkes RI',
-    embedUrl: 'https://www.youtube-nocookie.com/embed/0k1WcWf4pP4',
-    youtubeUrl: 'https://www.youtube.com/watch?v=0k1WcWf4pP4',
+    videoTitle: 'Langkah Menyikat Gigi yang Tepat (BKGN PDGI)',
+    videoChannel: 'PDGI Cabang Jakarta Selatan',
+    embedUrl: 'https://www.youtube-nocookie.com/embed/xFB5gK6q1nY',
+    youtubeUrl: 'https://www.youtube.com/watch?v=xFB5gK6q1nY',
   },
   horizontal: {
     id: 'horizontal',
@@ -95,10 +95,10 @@ const TECHNIQUE_TUTORIALS: Record<'vertical' | 'horizontal' | 'combination', Tec
       },
     ],
     cautionText: 'Jangan gunakan gerakan horizontal keras pada leher gigi depan karena bisa mengikis enamel (abrasi gigi) dan membuat ngilu!',
-    videoTitle: 'Cara Membersihkan Permukaan Kunyah & Geraham Belakang',
-    videoChannel: 'Edukasi Kesehatan Gigi Remaja (IDGAI)',
-    embedUrl: 'https://www.youtube-nocookie.com/embed/0k1WcWf4pP4',
-    youtubeUrl: 'https://www.youtube.com/watch?v=0k1WcWf4pP4',
+    videoTitle: 'Tips Gosok Gigi yang Benar (Permukaan Kunyah & Depan)',
+    videoChannel: 'Klinik Baitul Hikmah · drg. Anggita',
+    embedUrl: 'https://www.youtube-nocookie.com/embed/0l2E_YLDK-o',
+    youtubeUrl: 'https://www.youtube.com/watch?v=0l2E_YLDK-o',
   },
   combination: {
     id: 'combination',
@@ -123,10 +123,10 @@ const TECHNIQUE_TUTORIALS: Record<'vertical' | 'horizontal' | 'combination', Tec
       },
     ],
     cautionText: 'Pilih bulu sikat bertipe Soft dan cukup tekan sekuat memegang pensil agar gusi tetap sehat dan tidak berdarah.',
-    videoTitle: 'Demonstrasi Lengkap Teknik Sikat Gigi 2 Menit (Modified Bass)',
-    videoChannel: 'Kementerian Kesehatan RI & Dokter Gigi',
-    embedUrl: 'https://www.youtube-nocookie.com/embed/0k1WcWf4pP4',
-    youtubeUrl: 'https://www.youtube.com/watch?v=0k1WcWf4pP4',
+    videoTitle: 'Video Edukasi Cara Menyikat Gigi yang Baik dan Benar (2 Menit)',
+    videoChannel: 'IKGM FKG UNPAD Media',
+    embedUrl: 'https://www.youtube-nocookie.com/embed/d1wToQ1rugg',
+    youtubeUrl: 'https://www.youtube.com/watch?v=d1wToQ1rugg',
   },
 };
 
@@ -626,15 +626,16 @@ export const BrushingInteractiveModule: React.FC<BrushingInteractiveModuleProps>
                     </h4>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => window.open(currentTutorial.youtubeUrl, '_blank', 'noopener,noreferrer')}
+                  <a
+                    href={currentTutorial.youtubeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition-colors"
                   >
                     <Youtube className="w-4 h-4" />
                     <span>Tonton di YouTube</span>
                     <ExternalLink className="w-3 h-3" />
-                  </button>
+                  </a>
                 </div>
               </div>
             )}

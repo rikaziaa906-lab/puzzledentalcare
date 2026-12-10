@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { UserProfile, BrushingLog, BrushingScheduleSettings, AchievementBadge } from '../types';
+import { getLocalDateString } from '../utils/storage';
 import { sounds } from '../utils/soundEffects';
 import { triggerConfetti } from '../utils/confetti';
 import {
@@ -10,11 +11,9 @@ import {
   Flame,
   AlertTriangle,
   Award,
-  Sparkles,
   Settings,
   ShieldCheck,
   Play,
-  RotateCcw,
 } from 'lucide-react';
 
 interface RoutineTrackerAndNotificationsProps {
@@ -41,22 +40,37 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
   const [checkupDate, setCheckupDate] = useState(settings.nextDentistCheckup);
   const [testNotificationMessage, setTestNotificationMessage] = useState<string | null>(null);
 
-  // Calculate 7-day weekly tracker data
+  useEffect(() => {
+    setMorningTime(settings.morningReminderTime);
+    setNightTime(settings.nightReminderTime);
+    setCheckupDate(settings.nextDentistCheckup);
+  }, [settings]);
+
+  // Calculate real 7-day weekly tracker data (Monday -> Sunday) from brushingLogs + today's check-ins
   const daysOfWeek = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
   const today = new Date();
   const currentDayIndex = (today.getDay() + 6) % 7; // 0 = Mon, ..., 6 = Sun
+  const mondayDate = new Date(today);
+  mondayDate.setDate(today.getDate() - currentDayIndex);
 
   const weeklySchedule = daysOfWeek.map((dayName, idx) => {
+    const slotDate = new Date(mondayDate);
+    slotDate.setDate(mondayDate.getDate() + idx);
+    const dateStr = getLocalDateString(slotDate);
     const isPast = idx < currentDayIndex;
     const isToday = idx === currentDayIndex;
     const isFuture = idx > currentDayIndex;
 
-    // Check if logs exist for this simulated day
-    const morningDone = isPast || (isToday && user.morningCheckedToday);
-    const nightDone = (isPast && idx < currentDayIndex - 1) || (isToday && user.nightCheckedToday);
+    const morningDone =
+      brushingLogs.some((log) => log.date === dateStr && log.sessionType === 'morning') ||
+      (isToday && user.morningCheckedToday);
+    const nightDone =
+      brushingLogs.some((log) => log.date === dateStr && log.sessionType === 'night') ||
+      (isToday && user.nightCheckedToday);
 
     return {
       dayName,
+      dateStr,
       isToday,
       isPast,
       isFuture,
@@ -65,9 +79,18 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
     };
   });
 
+  // Real discipline percentage across completed sessions in this week up to today
+  const daysElapsed = currentDayIndex + 1;
+  const possibleSessions = Math.max(1, daysElapsed * 2);
+  const completedSessions = weeklySchedule
+    .slice(0, daysElapsed)
+    .reduce((acc, item) => acc + (item.morningDone ? 1 : 0) + (item.nightDone ? 1 : 0), 0);
+  const disciplinePercent = Math.min(100, Math.round((completedSessions / possibleSessions) * 100));
+
   // Calculate days left to dentist checkup
-  const checkupTarget = new Date(checkupDate);
-  const diffTime = checkupTarget.getTime() - today.getTime();
+  const checkupTarget = new Date(`${checkupDate}T00:00:00`);
+  const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const diffTime = Number.isNaN(checkupTarget.getTime()) ? 0 : checkupTarget.getTime() - todayStart.getTime();
   const daysLeftCheckup = Math.max(0, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
 
   const handleSaveSchedule = () => {
@@ -87,7 +110,6 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
       if (permission === 'granted') {
         new Notification('GigiSehat Edu-Puzzle', {
           body: 'Notifikasi pengingat sikat gigi aktif! Kami akan mengingatkanmu pagi usai sarapan & malam sebelum tidur.',
-          icon: '/favicon.ico',
         });
         onUpdateSettings({ ...settings, browserNotifications: true });
         setTestNotificationMessage('Notifikasi browser aktif dan berhasil diuji!');
@@ -101,7 +123,7 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
 
   const triggerTestInAppReminder = () => {
     sounds.playQuadrantChangeSound();
-    setTestNotificationMessage(`🔔 [Simulasi Pengingat]: Waktunya sikat gigi malam (minimal 2 menit)! Rawat senyum sehatmu sebelum tidur.`);
+    setTestNotificationMessage('🔔 [Pengingat]: Waktunya sikat gigi malam (minimal 2 menit)! Rawat senyum sehatmu sebelum tidur.');
     setTimeout(() => {
       setTestNotificationMessage(null);
     }, 6000);
@@ -254,7 +276,7 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
             </div>
 
             <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1 rounded-full">
-              Kedisiplinan: 92%
+              Kedisiplinan: {disciplinePercent}%
             </span>
           </div>
 
@@ -296,7 +318,15 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
                 </div>
 
                 <span className="text-[10px] text-slate-400 dark:text-slate-500">
-                  {item.isToday ? 'Hari Ini' : item.isPast ? 'Selesai' : 'Mendatang'}
+                  {item.isToday
+                    ? 'Hari Ini'
+                    : item.isPast
+                    ? item.morningDone && item.nightDone
+                      ? 'Lengkap'
+                      : item.morningDone || item.nightDone
+                      ? 'Sebagian'
+                      : 'Terlewat'
+                    : 'Mendatang'}
                 </span>
               </div>
             ))}

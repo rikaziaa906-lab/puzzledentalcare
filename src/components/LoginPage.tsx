@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { signInWithPopup } from 'firebase/auth';
+import { signInWithPopup, signInWithRedirect } from 'firebase/auth';
 import { auth, googleProvider, detectDeviceInfo } from '../firebase';
 import { UserProfile } from '../types';
 import {
@@ -40,11 +40,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [gender, setGender] = useState<'Laki-laki' | 'Perempuan'>(initialProfile.gender || 'Laki-laki');
   const [isSigningIn, setIsSigningIn] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [showRedirectFallback, setShowRedirectFallback] = useState<boolean>(false);
 
   const deviceInfo = detectDeviceInfo();
 
   const handleGoogleLogin = async () => {
     setErrorMsg(null);
+    setShowRedirectFallback(false);
     setIsSigningIn(true);
     onUpdatePreLoginBiodata(grade, age, gender);
 
@@ -53,8 +55,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code || '';
       if (code === 'auth/popup-blocked') {
+        setShowRedirectFallback(true);
         setErrorMsg(
-          'Jendela login Google diblokir oleh browser HP. Izinkan pop-up atau buka link media ini melalui Chrome/Safari langsung.'
+          'Jendela pop-up Google diblokir oleh browser HP. Izinkan pop-up atau gunakan tombol Pengalihan Halaman di bawah ini.'
         );
       } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         setErrorMsg('Login dibatalkan. Silakan tekan tombol Masuk dengan Akun Google untuk melanjutkan.');
@@ -63,6 +66,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       } else {
         setErrorMsg('Gagal masuk dengan Google. Pastikan akun Google di perangkat aktif dan coba ulang.');
       }
+      setIsSigningIn(false);
+    }
+  };
+
+  const handleRedirectLogin = async () => {
+    setErrorMsg(null);
+    setIsSigningIn(true);
+    onUpdatePreLoginBiodata(grade, age, gender);
+    try {
+      await signInWithRedirect(auth, googleProvider);
+    } catch {
+      setErrorMsg('Gagal mengalihkan ke halaman login Google. Pastikan akses dari Chrome atau Safari.');
       setIsSigningIn(false);
     }
   };
@@ -234,6 +249,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               </>
             )}
           </button>
+
+          {showRedirectFallback && (
+            <button
+              type="button"
+              onClick={handleRedirectLogin}
+              disabled={isSigningIn}
+              className="w-full py-2.5 px-4 rounded-xl border border-sky-300 dark:border-sky-700 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 font-bold text-xs hover:bg-sky-100 transition-colors cursor-pointer"
+            >
+              Lanjutkan dengan Pengalihan Halaman (Mode HP)
+            </button>
+          )}
 
           {/* Device & Security Transparency Footer */}
           <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5 text-[11px] text-slate-500 dark:text-slate-400">

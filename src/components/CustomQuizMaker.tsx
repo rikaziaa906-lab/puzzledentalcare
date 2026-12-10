@@ -103,6 +103,11 @@ export const CustomQuizMaker: React.FC<CustomQuizMakerProps> = ({
   const [totalEarnedPoints, setTotalEarnedPoints] = useState<number>(0);
   const [isQuizCompleted, setIsQuizCompleted] = useState<boolean>(false);
 
+  // Inline feedback & delete confirmation (replaces alert/confirm)
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [statusNotice, setStatusNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+
   // Categories list
   const categoryOptions = [
     'Kebiasaan Sikat Gigi',
@@ -226,8 +231,13 @@ export const CustomQuizMaker: React.FC<CustomQuizMakerProps> = ({
   const handleAudioFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 380 * 1024) {
+      setRecordingError('Ukuran file audio maksimal 380 KB agar dapat disinkronkan ke seluruh siswa.');
+      return;
+    }
     const reader = new FileReader();
     reader.onload = (event) => {
+      setRecordingError(null);
       setFormAudioNarrationUrl(event.target?.result as string);
       setFormAudioType('uploaded');
       sounds.playMoveSound();
@@ -280,23 +290,25 @@ export const CustomQuizMaker: React.FC<CustomQuizMakerProps> = ({
     setFormAudioNarrationUrl(quiz.audioNarrationUrl || '');
     setFormAudioType(quiz.audioNarrationType || (quiz.audioNarrationUrl ? 'recorded' : 'tts'));
     setRecordingError(null);
+    setFormError(null);
     setActiveTab('create');
   };
 
-  const handleDelete = (id: string) => {
-    if (confirm('Yakin ingin menghapus soal kuis ini?')) {
-      const updated = customQuizzes.filter((q) => q.id !== id);
-      onSaveQuizzes(updated);
-      sounds.playMoveSound();
-    }
+  const handleConfirmDelete = (id: string) => {
+    const updated = customQuizzes.filter((q) => q.id !== id);
+    onSaveQuizzes(updated);
+    setPendingDeleteId(null);
+    setStatusNotice({ type: 'success', text: 'Soal kuis berhasil dihapus.' });
+    sounds.playMoveSound();
   };
 
   const handleSubmitForm = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formQuestion.trim() || !formOptionA.trim() || !formOptionB.trim() || !formOptionC.trim() || !formOptionD.trim()) {
-      alert('Mohon lengkapi pertanyaan dan seluruh 4 pilihan jawaban.');
+      setFormError('Mohon lengkapi pertanyaan dan seluruh 4 pilihan jawaban.');
       return;
     }
+    setFormError(null);
 
     const newQuiz: CustomQuizQuestion = {
       id: editingQuizId || `cq-${Date.now()}`,
@@ -327,6 +339,10 @@ export const CustomQuizMaker: React.FC<CustomQuizMakerProps> = ({
     sounds.playCorrectSound();
     triggerConfetti();
     onUnlockAchievement('ach-quiz-master');
+    setStatusNotice({
+      type: 'success',
+      text: editingQuizId ? 'Perubahan soal berhasil disimpan.' : 'Soal kuis baru berhasil ditambahkan ke bank soal.',
+    });
     setActiveTab('list');
   };
 
@@ -400,12 +416,12 @@ export const CustomQuizMaker: React.FC<CustomQuizMakerProps> = ({
           onSaveQuizzes(parsed);
           sounds.playCorrectSound();
           triggerConfetti();
-          alert(`Berhasil menambahkan ${parsed.length} soal kuis!`);
+          setStatusNotice({ type: 'success', text: `Berhasil mengimpor ${parsed.length} soal kuis!` });
         } else {
-          alert('Format file kuis tidak sesuai.');
+          setStatusNotice({ type: 'error', text: 'Format file kuis JSON tidak sesuai.' });
         }
       } catch {
-        alert('File tidak valid.');
+        setStatusNotice({ type: 'error', text: 'File JSON tidak valid atau rusak.' });
       }
     };
     reader.readAsText(file);
@@ -542,6 +558,26 @@ export const CustomQuizMaker: React.FC<CustomQuizMakerProps> = ({
               />
             </label>
           </div>
+        </div>
+      )}
+
+      {/* Inline Status Notice (replaces window.alert) */}
+      {statusNotice && (
+        <div
+          className={`p-3.5 rounded-2xl border text-xs font-semibold flex items-center justify-between gap-2 ${
+            statusNotice.type === 'success'
+              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
+              : 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-200'
+          }`}
+        >
+          <span>{statusNotice.text}</span>
+          <button
+            type="button"
+            onClick={() => setStatusNotice(null)}
+            className="p-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
@@ -707,24 +743,46 @@ export const CustomQuizMaker: React.FC<CustomQuizMakerProps> = ({
                       </span>
 
                       <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => handleStartEdit(quiz)}
-                          className="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-sky-50 dark:hover:bg-slate-800 hover:text-sky-600 transition-colors flex items-center gap-1 font-semibold"
-                          title="Edit soal ini"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                          <span>Edit</span>
-                        </button>
+                        {pendingDeleteId === quiz.id ? (
+                          <div className="flex items-center gap-1.5 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 px-2 py-1 rounded-xl">
+                            <span className="text-[11px] font-bold text-rose-700 dark:text-rose-300">Hapus?</span>
+                            <button
+                              type="button"
+                              onClick={() => handleConfirmDelete(quiz.id)}
+                              className="px-2 py-0.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold hover:bg-rose-700 cursor-pointer"
+                            >
+                              Ya
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPendingDeleteId(null)}
+                              className="px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-semibold cursor-pointer"
+                            >
+                              Batal
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleStartEdit(quiz)}
+                              className="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-sky-50 dark:hover:bg-slate-800 hover:text-sky-600 transition-colors flex items-center gap-1 font-semibold cursor-pointer"
+                              title="Edit soal ini"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                              <span>Edit</span>
+                            </button>
 
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(quiz.id)}
-                          className="p-2 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-                          title="Hapus soal ini"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                            <button
+                              type="button"
+                              onClick={() => setPendingDeleteId(quiz.id)}
+                              className="p-2 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                              title="Hapus soal ini"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -763,6 +821,12 @@ export const CustomQuizMaker: React.FC<CustomQuizMakerProps> = ({
           </div>
 
           <form onSubmit={handleSubmitForm} className="space-y-5">
+            {formError && (
+              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs font-semibold text-rose-700 dark:text-rose-300 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{formError}</span>
+              </div>
+            )}
             {/* Question Text */}
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">

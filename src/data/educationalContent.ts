@@ -6,8 +6,13 @@ import {
   AchievementBadge,
   LeaderboardEntry,
 } from '../types';
+import mascotChampionImg from '../assets/images/mascot_tooth_champion_1792925489190.jpg';
+import puzzleGigiSuperImg from '../assets/images/puzzle_animasi_gigi_super_1792926410590.jpg';
+import puzzleSikatCeriaImg from '../assets/images/puzzle_animasi_sikat_ceria_1792926411025.jpg';
+import puzzleSahabatGigiImg from '../assets/images/puzzle_animasi_sahabat_gigi_1792926410749.jpg';
+import posterInfografisImg from '../assets/images/poster_infografis_gigi_sehat_1792930456839.jpg';
 
-export const MASCOT_IMAGE_URL = '/src/assets/images/mascot_tooth_champion_1792925489190.jpg';
+export const MASCOT_IMAGE_URL = mascotChampionImg;
 
 export const PUZZLE_LEVELS: PuzzleLevelData[] = [
   {
@@ -16,7 +21,7 @@ export const PUZZLE_LEVELS: PuzzleLevelData[] = [
     levelName: 'Level 1: Pemula (3x3)',
     difficulty: 'Pemula (3x3)',
     gridSize: 3,
-    imageSrc: '/src/assets/images/puzzle_animasi_gigi_super_1792926410590.jpg',
+    imageSrc: puzzleGigiSuperImg,
     description: 'Susun gambar Si Gigi Super berjubah merah yang ceria menjaga kebersihan mulutmu!',
     rewardPoints: 100,
     quizQuestion: {
@@ -41,7 +46,7 @@ export const PUZZLE_LEVELS: PuzzleLevelData[] = [
     levelName: 'Level 2: Menengah (4x4)',
     difficulty: 'Menengah (4x4)',
     gridSize: 4,
-    imageSrc: '/src/assets/images/puzzle_animasi_sikat_ceria_1792926411025.jpg',
+    imageSrc: puzzleSikatCeriaImg,
     description: 'Susun gambar siswa yang asyik menyikat gigi dengan busa lembut dan air segar!',
     rewardPoints: 200,
     quizQuestion: {
@@ -66,7 +71,7 @@ export const PUZZLE_LEVELS: PuzzleLevelData[] = [
     levelName: 'Level 3: Mahir (5x5)',
     difficulty: 'Mahir (5x5)',
     gridSize: 5,
-    imageSrc: '/src/assets/images/puzzle_animasi_sahabat_gigi_1792926410749.jpg',
+    imageSrc: puzzleSahabatGigiImg,
     description: 'Tantangan 25 keping animasi! Sahabat gigi yang bergembira makan apel renyah dan minum susu.',
     rewardPoints: 350,
     quizQuestion: {
@@ -95,7 +100,7 @@ export const EDUCATIONAL_ARTICLES: EducationalArticle[] = [
     summary: 'Infografis lengkap tentang sikat gigi 2 menit, bulu sikat lembut, makanan bergizi, benang gigi, dan periksa rutin 6 bulan.',
     readTime: '1 menit',
     audioDurationSec: 80,
-    posterUrl: '/src/assets/images/poster_infografis_gigi_sehat_1792930456839.jpg',
+    posterUrl: posterInfografisImg,
     author: 'Kemenkes & Tim UKS SMP',
     createdAt: '2026-10-25',
     content: `Poster Edukasi Kesehatan Gigi Remaja:
