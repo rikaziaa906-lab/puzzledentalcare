@@ -817,7 +817,7 @@ export default function App() {
                         01 · PERMAINAN KOGNITIF
                       </span>
                       <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
-                        Puzzle Digital & Kuis 20 Soal
+                        Puzzle Digital & Kuis 23 Soal
                       </h2>
                     </div>
                   </div>
@@ -1009,7 +1009,7 @@ export default function App() {
                       : 'text-slate-600 dark:text-slate-300 hover:bg-sky-50 dark:hover:bg-slate-800'
                   }`}
                 >
-                  {isOperator ? '✏️ Bank Soal & Kunci Jawaban (Operator)' : '🎯 Kuis 20 Soal Penelitian'}
+                  {isOperator ? '✏️ Bank Soal & Kunci Jawaban (Operator)' : '🎯 Kuis 23 Soal Penelitian'}
                 </button>
               </div>
               <button

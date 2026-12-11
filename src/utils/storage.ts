@@ -1,4 +1,12 @@
-import { UserProfile, BrushingLog, BrushingScheduleSettings, AchievementBadge, CustomQuizQuestion, EducationalArticle } from '../types';
+import {
+  UserProfile,
+  BrushingLog,
+  BrushingScheduleSettings,
+  AchievementBadge,
+  CustomQuizQuestion,
+  EducationalArticle,
+  PuzzleAttemptRecord,
+} from '../types';
 import { DEFAULT_ACHIEVEMENTS, EDUCATIONAL_ARTICLES } from '../data/educationalContent';
 import { RESEARCH_MULTIPLE_CHOICE_QUIZZES } from '../data/researchQuestionnaire';
 
@@ -9,6 +17,8 @@ const ACHIEVEMENTS_KEY = 'gigisehat_achievements_v1';
 const LAST_SYNC_KEY = 'gigisehat_last_cloud_sync_v1';
 const CUSTOM_QUIZZES_KEY = 'gigisehat_custom_quizzes_v1';
 const ARTICLES_KEY = 'gigisehat_articles_v1';
+const PUZZLE_ATTEMPTS_KEY = 'gigisehat_puzzle_attempts_v1';
+const ACTIVE_PUZZLE_SESSION_KEY = 'gigisehat_active_puzzle_session_v1';
 
 const TGM_MODE_KEY = 'gigisehat_tgm_mode_v1';
 
@@ -19,8 +29,8 @@ export const INITIAL_CUSTOM_QUIZZES: CustomQuizQuestion[] = [
     author: 'Ibu Guru IPA',
     category: 'Kebiasaan Sikat Gigi',
     createdAt: '2026-10-25',
-    rewardPoints: 100,
-    linkedLevelId: 1,
+    rewardPoints: 125,
+    linkedLevelId: 2,
     question: 'Setelah selesai menyikat gigi dengan pasta berfluoride, mengapa kita tidak disarankan berkumur air terlalu banyak?',
     options: [
       'Agar sisa mineral Fluoride tetap menempel melindungi gigi',
@@ -40,7 +50,7 @@ export const INITIAL_CUSTOM_QUIZZES: CustomQuizQuestion[] = [
     category: 'Alat Kesehatan Gigi',
     createdAt: '2026-10-25',
     rewardPoints: 100,
-    linkedLevelId: 2,
+    linkedLevelId: 1,
     question: 'Apa tanda paling jelas bahwa sikat gigimu sudah harus segera diganti dengan yang baru?',
     options: [
       'Gagang sikatnya sudah bosan warnanya',
@@ -59,7 +69,7 @@ export const INITIAL_CUSTOM_QUIZZES: CustomQuizQuestion[] = [
     author: 'Kak Pembina UKS',
     category: 'Nutrisi & Makanan',
     createdAt: '2026-10-25',
-    rewardPoints: 120,
+    rewardPoints: 150,
     linkedLevelId: 3,
     question: 'Jika kamu baru saja minum jus jeruk yang asam atau soda, kapan waktu terbaik untuk menyikat gigi?',
     options: [
@@ -280,9 +290,21 @@ export function loadCustomQuizzes(): CustomQuizQuestion[] {
       return INITIAL_CUSTOM_QUIZZES;
     }
     const parsed = JSON.parse(raw) as CustomQuizQuestion[];
-    const existingIds = new Set(parsed.map((q) => q.id));
-    const missingResearch = RESEARCH_MULTIPLE_CHOICE_QUIZZES.filter((rq) => !existingIds.has(rq.id));
-    return [...parsed, ...missingResearch];
+    const builtinMap = new Map(INITIAL_CUSTOM_QUIZZES.map((q) => [q.id, q]));
+    const synced = parsed.map((item) => {
+      const canonical = builtinMap.get(item.id);
+      if (canonical) {
+        return {
+          ...item,
+          linkedLevelId: canonical.linkedLevelId,
+          rewardPoints: canonical.rewardPoints,
+        };
+      }
+      return item;
+    });
+    const existingIds = new Set(synced.map((q) => q.id));
+    const missingBuiltin = INITIAL_CUSTOM_QUIZZES.filter((rq) => !existingIds.has(rq.id));
+    return [...synced, ...missingBuiltin];
   } catch {
     return INITIAL_CUSTOM_QUIZZES;
   }
@@ -393,4 +415,52 @@ export function clearGuestSession(): void {
     console.error('Failed to clear guest session', err);
   }
 }
+
+export function loadPuzzleAttempts(): PuzzleAttemptRecord[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(PUZZLE_ATTEMPTS_KEY);
+    return raw ? (JSON.parse(raw) as PuzzleAttemptRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function savePuzzleAttempts(attempts: PuzzleAttemptRecord[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(PUZZLE_ATTEMPTS_KEY, JSON.stringify(attempts.slice(0, 100)));
+    setLastCloudSync();
+  } catch (err) {
+    console.error('Failed to save puzzle attempts', err);
+  }
+}
+
+export function getActivePuzzleSessionId(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return sessionStorage.getItem(ACTIVE_PUZZLE_SESSION_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setActivePuzzleSessionId(id: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.setItem(ACTIVE_PUZZLE_SESSION_KEY, id);
+  } catch {
+    // Ignore sessionStorage restrictions
+  }
+}
+
+export function clearActivePuzzleSessionId(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.removeItem(ACTIVE_PUZZLE_SESSION_KEY);
+  } catch {
+    // Ignore sessionStorage restrictions
+  }
+}
+
 

@@ -6,7 +6,7 @@ export const RESEARCH_METADATA = {
   targetGrade: 'Kelas 9 SMP',
   targetAge: '14–15 Tahun',
   year: '2026',
-  totalQuestions: 20,
+  totalQuestions: 23,
 };
 
 // 20 Research Questionnaire Items in Official Yes/No format for historical reference
@@ -323,8 +323,8 @@ export const RESEARCH_MULTIPLE_CHOICE_QUIZZES: CustomQuizQuestion[] = [
     author: 'Tim Peneliti SMPN 1 Purwasari',
     category: 'Alat Kesehatan Gigi',
     createdAt: '2026-11-01',
-    rewardPoints: 100,
-    linkedLevelId: 1,
+    rewardPoints: 150,
+    linkedLevelId: 3,
     question: 'Apa fungsi utama mineral Fluoride yang terkandung di dalam pasta gigi?',
     options: [
       'Memberi rasa manis buah dan membuat busa berlimpah',
@@ -343,8 +343,8 @@ export const RESEARCH_MULTIPLE_CHOICE_QUIZZES: CustomQuizQuestion[] = [
     author: 'Tim Peneliti SMPN 1 Purwasari',
     category: 'Alat Kesehatan Gigi',
     createdAt: '2026-11-01',
-    rewardPoints: 100,
-    linkedLevelId: 1,
+    rewardPoints: 125,
+    linkedLevelId: 2,
     question: 'Mengapa penggunaan sikat gigi berukuran kepala besar tidak dianjurkan untuk remaja?',
     options: [
       'Karena sikat gigi kepala besar sulit menjangkau sudut sempit dan gigi geraham paling belakang',
@@ -363,7 +363,7 @@ export const RESEARCH_MULTIPLE_CHOICE_QUIZZES: CustomQuizQuestion[] = [
     author: 'Tim Peneliti SMPN 1 Purwasari',
     category: 'Alat Kesehatan Gigi',
     createdAt: '2026-11-01',
-    rewardPoints: 100,
+    rewardPoints: 125,
     linkedLevelId: 2,
     question: 'Mengapa dokter gigi sangat menyarankan kita memilih sikat gigi berbulu halus dan lembut (soft)?',
     options: [
@@ -383,7 +383,7 @@ export const RESEARCH_MULTIPLE_CHOICE_QUIZZES: CustomQuizQuestion[] = [
     author: 'Tim Peneliti SMPN 1 Purwasari',
     category: 'Alat Kesehatan Gigi',
     createdAt: '2026-11-01',
-    rewardPoints: 100,
+    rewardPoints: 125,
     linkedLevelId: 2,
     question: 'Di bawah ini, manakah kombinasi paket alat dan bahan menyikat gigi yang paling lengkap dan higienis?',
     options: [
@@ -404,7 +404,7 @@ export const RESEARCH_MULTIPLE_CHOICE_QUIZZES: CustomQuizQuestion[] = [
     category: 'Kebiasaan Sikat Gigi',
     createdAt: '2026-11-01',
     rewardPoints: 100,
-    linkedLevelId: 2,
+    linkedLevelId: 1,
     question: 'Berapa durasi ideal menyikat gigi yang terbukti klinis efektif membersihkan seluruh 4 kuadran rongga mulut?',
     options: [
       'Cukup 20 detik agar tidak terlambat berangkat sekolah',
@@ -424,7 +424,7 @@ export const RESEARCH_MULTIPLE_CHOICE_QUIZZES: CustomQuizQuestion[] = [
     category: 'Pemeriksaan Rutin',
     createdAt: '2026-11-01',
     rewardPoints: 100,
-    linkedLevelId: 2,
+    linkedLevelId: 1,
     question: 'Berapa bulan sekali kita sebaiknya memeriksakan kesehatan gigi ke dokter gigi atau Terapis Gigi (TGM)?',
     options: [
       'Setiap 6 bulan sekali secara rutin meskipun tidak merasakan sakit sama sekali',
@@ -443,7 +443,7 @@ export const RESEARCH_MULTIPLE_CHOICE_QUIZZES: CustomQuizQuestion[] = [
     author: 'Tim Peneliti SMPN 1 Purwasari',
     category: 'Teknik Sikat Gigi',
     createdAt: '2026-11-01',
-    rewardPoints: 100,
+    rewardPoints: 125,
     linkedLevelId: 2,
     question: 'Bagaimana cara melakukan gerakan sikat gigi yang benar pada permukaan kunyah (oklusal) gigi geraham?',
     options: [
@@ -463,7 +463,7 @@ export const RESEARCH_MULTIPLE_CHOICE_QUIZZES: CustomQuizQuestion[] = [
     author: 'Tim Peneliti SMPN 1 Purwasari',
     category: 'Kebiasaan Sikat Gigi',
     createdAt: '2026-11-01',
-    rewardPoints: 100,
+    rewardPoints: 125,
     linkedLevelId: 2,
     question: 'Mengapa kita sangat disarankan membiasakan diri berkumur air putih setelah selesai makan makanan berat atau camilan?',
     options: [
@@ -483,7 +483,7 @@ export const RESEARCH_MULTIPLE_CHOICE_QUIZZES: CustomQuizQuestion[] = [
     author: 'Tim Peneliti SMPN 1 Purwasari',
     category: 'Alat Kesehatan Gigi',
     createdAt: '2026-11-01',
-    rewardPoints: 100,
+    rewardPoints: 150,
     linkedLevelId: 3,
     question: 'Apa fungsi utama benang gigi (dental floss) yang tidak dapat digantikan oleh sikat gigi biasa?',
     options: [
@@ -503,8 +503,8 @@ export const RESEARCH_MULTIPLE_CHOICE_QUIZZES: CustomQuizQuestion[] = [
     author: 'Tim Peneliti SMPN 1 Purwasari',
     category: 'Teknik Sikat Gigi',
     createdAt: '2026-11-01',
-    rewardPoints: 100,
-    linkedLevelId: 3,
+    rewardPoints: 125,
+    linkedLevelId: 2,
     question: 'Bagaimana arah gerakan menyikat gigi yang benar pada bagian depan luar (arah senyum)?',
     options: [
       'Dari arah merah ke putih (dari gusi menyapu ke ujung mahkota gigi)',
@@ -523,7 +523,7 @@ export const RESEARCH_MULTIPLE_CHOICE_QUIZZES: CustomQuizQuestion[] = [
     author: 'Tim Peneliti SMPN 1 Purwasari',
     category: 'Teknik Sikat Gigi',
     createdAt: '2026-11-01',
-    rewardPoints: 100,
+    rewardPoints: 150,
     linkedLevelId: 3,
     question: 'Bagaimana cara menyikat permukaan bagian dalam gigi yang menghadap ke lidah atau langit-langit?',
     options: [
@@ -543,7 +543,7 @@ export const RESEARCH_MULTIPLE_CHOICE_QUIZZES: CustomQuizQuestion[] = [
     author: 'Tim Peneliti SMPN 1 Purwasari',
     category: 'Nutrisi Gigi',
     createdAt: '2026-11-01',
-    rewardPoints: 100,
+    rewardPoints: 150,
     linkedLevelId: 3,
     question: 'Mengapa minuman bersoda (soft drink) sangat berbahaya jika sering dikonsumsi bagi kesehatan gigi remaja?',
     options: [
@@ -563,7 +563,7 @@ export const RESEARCH_MULTIPLE_CHOICE_QUIZZES: CustomQuizQuestion[] = [
     author: 'Tim Peneliti SMPN 1 Purwasari',
     category: 'Nutrisi Gigi',
     createdAt: '2026-11-01',
-    rewardPoints: 100,
+    rewardPoints: 150,
     linkedLevelId: 3,
     question: 'Mengapa coklat manis, permen lengket, dan karamel menjadi pemicu utama gigi cepat berlubang?',
     options: [
@@ -583,7 +583,7 @@ export const RESEARCH_MULTIPLE_CHOICE_QUIZZES: CustomQuizQuestion[] = [
     author: 'Tim Peneliti SMPN 1 Purwasari',
     category: 'Nutrisi Gigi',
     createdAt: '2026-11-01',
-    rewardPoints: 100,
+    rewardPoints: 150,
     linkedLevelId: 3,
     question: 'Mengapa mengonsumsi sayuran segar dan buah kaya serat (seperti apel, wortel, dan brokoli) sangat menyehatkan gigi?',
     options: [
@@ -603,8 +603,8 @@ export const RESEARCH_MULTIPLE_CHOICE_QUIZZES: CustomQuizQuestion[] = [
     author: 'Tim Peneliti SMPN 1 Purwasari',
     category: 'Alat Kesehatan Gigi',
     createdAt: '2026-11-01',
-    rewardPoints: 100,
-    linkedLevelId: 3,
+    rewardPoints: 125,
+    linkedLevelId: 2,
     question: 'Apa keunggulan sikat gigi dengan desain kepala membulat (rounded head) saat membersihkan gigi remaja?',
     options: [
       'Lebih mudah berputar dan menjangkau gigi geraham paling belakang tanpa menggores dinding mukosa pipi',
@@ -623,7 +623,7 @@ export const RESEARCH_MULTIPLE_CHOICE_QUIZZES: CustomQuizQuestion[] = [
     author: 'Tim Peneliti SMPN 1 Purwasari',
     category: 'Alat Kesehatan Gigi',
     createdAt: '2026-11-01',
-    rewardPoints: 100,
+    rewardPoints: 150,
     linkedLevelId: 3,
     question: 'Mengapa dokter gigi sangat melarang kebiasaan membersihkan sela gigi menggunakan tusuk gigi kayu?',
     options: [

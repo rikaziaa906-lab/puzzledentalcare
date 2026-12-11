@@ -11,6 +11,7 @@ import {
   db,
   CloudUserAccount,
   CloudAccessLog,
+  CloudPuzzleAttempt,
   OperationType,
   handleFirestoreError,
   fetchOperatorAccessStats,
@@ -27,6 +28,7 @@ import {
   ShieldCheck,
   Activity,
   Mail,
+  Trophy,
 } from 'lucide-react';
 
 interface AccessMonitorModalProps {
@@ -57,7 +59,8 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
 }) => {
   const [usersList, setUsersList] = useState<CloudUserAccount[]>([]);
   const [logsList, setLogsList] = useState<CloudAccessLog[]>([]);
-  const [activeView, setActiveView] = useState<'users' | 'logs'>('users');
+  const [attemptsList, setAttemptsList] = useState<CloudPuzzleAttempt[]>([]);
+  const [activeView, setActiveView] = useState<'users' | 'logs' | 'attempts'>('users');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [deviceFilter, setDeviceFilter] = useState<string>('all');
   const [loading, setLoading] = useState<boolean>(true);
@@ -74,7 +77,7 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
         setExactTotalLogs(stats.totalAccessLogs);
       })
       .catch(() => {
-        // Error already handled or fallback to snapshot counts
+        // Fallback to snapshot counts
       });
 
     const usersQ = query(
@@ -85,6 +88,11 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
     const logsQ = query(
       collection(db, 'access_logs'),
       orderBy('accessedAt', 'desc'),
+      limit(200)
+    );
+    const attemptsQ = query(
+      collection(db, 'puzzle_attempts'),
+      orderBy('updatedAt', 'desc'),
       limit(200)
     );
 
@@ -114,9 +122,24 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
       }
     );
 
+    const unsubAttempts = onSnapshot(
+      attemptsQ,
+      (snap) => {
+        const items: CloudPuzzleAttempt[] = snap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<CloudPuzzleAttempt, 'id'>),
+        }));
+        setAttemptsList(items);
+      },
+      (err) => {
+        handleFirestoreError(err, OperationType.LIST, 'puzzle_attempts');
+      }
+    );
+
     return () => {
       unsubUsers();
       unsubLogs();
+      unsubAttempts();
     };
   }, [isOpen, isOwnerAdmin]);
 
@@ -148,25 +171,84 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
     return matchDevice && matchText;
   });
 
+  const filteredAttempts = attemptsList.filter((a) => {
+    const q = searchQuery.toLowerCase();
+    return (
+      !q ||
+      a.displayName.toLowerCase().includes(q) ||
+      a.email.toLowerCase().includes(q) ||
+      a.grade.toLowerCase().includes(q)
+    );
+  });
+
   const handleExportCsv = () => {
-    const headers = ['Nama', 'Email Google', 'Kelas', 'Umur', 'Perangkat', 'Browser/OS', 'Total Login', 'Poin', 'Terakhir Akses'];
-    const rows = usersList.map((u) => [
-      `"${(u.displayName || '').replace(/"/g, '""')}"`,
-      `"${(u.email || '').replace(/"/g, '""')}"`,
-      `"${(u.grade || '').replace(/"/g, '""')}"`,
-      u.age,
-      `"${u.deviceType}"`,
-      `"${(u.userAgentSummary || '').replace(/"/g, '""')}"`,
-      u.loginCount,
-      u.totalScore,
-      `"${formatFirestoreDate(u.lastLoginAt)}"`,
-    ]);
-    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    let csv = '';
+    let filename = `daftar_akses_gigisehat_${new Date().toISOString().split('T')[0]}.csv`;
+
+    if (activeView === 'attempts') {
+      const headers = [
+        'Nama Siswa',
+        'Email Google',
+        'Kelas',
+        'Akses Puzzle Ke',
+        'Level Dimainkan',
+        'Soal Dikerjakan',
+        'Jawaban Benar',
+        'Total Soal',
+        'Nilai (0-100)',
+        'Poin Akhir',
+        'Terakhir Diperbarui',
+      ];
+      const rows = attemptsList.map((a) => [
+        `"${(a.displayName || '').replace(/"/g, '""')}"`,
+        `"${(a.email || '').replace(/"/g, '""')}"`,
+        `"${(a.grade || '').replace(/"/g, '""')}"`,
+        a.accessNumber,
+        `"Lv ${(a.levelsPlayed || []).join(', ')}"`,
+        a.questionsAnswered,
+        a.correctAnswers,
+        a.totalQuestions,
+        a.finalScorePercent,
+        a.earnedPoints,
+        `"${formatFirestoreDate(a.updatedAt)}"`,
+      ]);
+      csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+      filename = `poin_akses_puzzle_gigisehat_${new Date().toISOString().split('T')[0]}.csv`;
+    } else {
+      const headers = [
+        'Nama',
+        'Email Google',
+        'Kelas',
+        'Umur',
+        'Perangkat',
+        'Browser/OS',
+        'Total Login',
+        'Akses Puzzle',
+        'Poin Puzzle Terakhir',
+        'Total Poin',
+        'Terakhir Akses',
+      ];
+      const rows = usersList.map((u) => [
+        `"${(u.displayName || '').replace(/"/g, '""')}"`,
+        `"${(u.email || '').replace(/"/g, '""')}"`,
+        `"${(u.grade || '').replace(/"/g, '""')}"`,
+        u.age,
+        `"${u.deviceType}"`,
+        `"${(u.userAgentSummary || '').replace(/"/g, '""')}"`,
+        u.loginCount,
+        u.puzzleAccessCount ?? 0,
+        u.lastPuzzlePoints ?? 0,
+        u.totalScore,
+        `"${formatFirestoreDate(u.lastLoginAt)}"`,
+      ]);
+      csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    }
+
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `daftar_akses_gigisehat_${new Date().toISOString().split('T')[0]}.csv`;
+    a.download = filename;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -188,10 +270,10 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
             </div>
             <div className="min-w-0">
               <h3 className="text-base sm:text-lg font-extrabold truncate">
-                Pemantauan Akses Pengguna (Google Login)
+                Pemantauan Akses & Poin Siswa (Operator)
               </h3>
               <p className="text-[11px] text-sky-100 truncate">
-                Daftar siswa & pengunjung yang login menggunakan akun Google dari HP maupun desktop
+                Rekap akun Google siswa, riwayat login, jumlah akses puzzle, dan poin kuis 23 soal
               </p>
             </div>
           </div>
@@ -206,7 +288,7 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
         </div>
 
         {/* Summary KPI Strip */}
-        <div className="grid grid-cols-3 gap-3 p-4 sm:px-6 bg-sky-50/60 dark:bg-slate-800/50 border-b border-sky-100 dark:border-slate-800">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 sm:px-6 bg-sky-50/60 dark:bg-slate-800/50 border-b border-sky-100 dark:border-slate-800">
           <div className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-sky-200 dark:border-slate-800">
             <span className="text-[10px] font-bold uppercase text-slate-500 block">Jumlah Pengakses</span>
             <span className="text-lg font-black text-slate-900 dark:text-white font-mono">
@@ -225,11 +307,17 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
               {totalSessionsCount}
             </span>
           </div>
+          <div className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-sky-200 dark:border-slate-800">
+            <span className="text-[10px] font-bold uppercase text-slate-500 block">Akses Puzzle Tercatat</span>
+            <span className="text-lg font-black text-amber-600 dark:text-amber-400 font-mono">
+              {attemptsList.length}x
+            </span>
+          </div>
         </div>
 
         {/* Controls Bar */}
-        <div className="p-4 sm:px-6 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-bold">
+        <div className="p-4 sm:px-6 border-b border-slate-100 dark:border-slate-800 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-bold">
             <button
               type="button"
               onClick={() => setActiveView('users')}
@@ -244,6 +332,18 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
             </button>
             <button
               type="button"
+              onClick={() => setActiveView('attempts')}
+              className={`px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ${
+                activeView === 'attempts'
+                  ? 'bg-white dark:bg-slate-700 text-sky-600 dark:text-sky-300 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400'
+              }`}
+            >
+              <Trophy className="w-3.5 h-3.5" />
+              <span>Poin & Akses Puzzle ({attemptsList.length})</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveView('logs')}
               className={`px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ${
                 activeView === 'logs'
@@ -252,12 +352,12 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
               }`}
             >
               <Activity className="w-3.5 h-3.5" />
-              <span>Riwayat Waktu Akses ({logsList.length})</span>
+              <span>Waktu Akses ({logsList.length})</span>
             </button>
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="relative flex-1 sm:w-48">
+            <div className="relative flex-1 sm:w-44">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
@@ -268,22 +368,24 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
               />
             </div>
 
-            <select
-              value={deviceFilter}
-              onChange={(e) => setDeviceFilter(e.target.value)}
-              className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200"
-            >
-              <option value="all">Semua Perangkat</option>
-              <option value="Mobile (HP)">HP (Mobile)</option>
-              <option value="Tablet">Tablet</option>
-              <option value="Desktop">Laptop / PC</option>
-            </select>
+            {activeView !== 'attempts' && (
+              <select
+                value={deviceFilter}
+                onChange={(e) => setDeviceFilter(e.target.value)}
+                className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200"
+              >
+                <option value="all">Semua Perangkat</option>
+                <option value="Mobile (HP)">HP (Mobile)</option>
+                <option value="Tablet">Tablet</option>
+                <option value="Desktop">Laptop / PC</option>
+              </select>
+            )}
 
             <button
               type="button"
               onClick={handleExportCsv}
               className="px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer"
-              title="Unduh rekap data pengunjung sebagai CSV"
+              title="Unduh rekap data sebagai CSV"
             >
               <Download className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Unduh CSV</span>
@@ -329,6 +431,11 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
                         <span className="text-[11px] font-semibold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/60 px-2 py-0.5 rounded-md">
                           {u.grade} · {u.age} Thn
                         </span>
+                        {(u.puzzleAccessCount ?? 0) > 0 && (
+                          <span className="text-[10px] font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 px-2 py-0.5 rounded-md">
+                            Puzzle: {u.puzzleAccessCount}x Akses · {u.lastPuzzlePoints ?? 0} Pts ({u.lastPuzzleAnsweredCount ?? 0}/23 soal)
+                          </span>
+                        )}
                       </div>
                       <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                         <Mail className="w-3 h-3 shrink-0" />
@@ -349,6 +456,58 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
                       <span className="flex items-center gap-1 sm:justify-end">
                         <Clock className="w-3 h-3" />
                         {formatFirestoreDate(u.lastLoginAt)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )
+          ) : activeView === 'attempts' ? (
+            filteredAttempts.length === 0 ? (
+              <div className="py-12 text-center text-xs text-slate-500">
+                Belum ada riwayat poin akses puzzle siswa yang tercatat.
+              </div>
+            ) : (
+              filteredAttempts.map((att) => (
+                <div
+                  key={att.id}
+                  className="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-[11px] font-black bg-sky-500 text-white px-2 py-0.5 rounded-md font-mono">
+                        Akses #{att.accessNumber}
+                      </span>
+                      <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+                        {att.displayName}
+                      </span>
+                      <span className="text-[11px] font-semibold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/60 px-2 py-0.5 rounded-md">
+                        {att.grade}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                      <span>{att.email}</span>
+                      <span>·</span>
+                      <span>Level dimainkan: {(att.levelsPlayed || [1]).map((l) => `Lv.${l}`).join(', ')}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 sm:text-right shrink-0">
+                    <div className="px-2.5 py-1.5 rounded-xl bg-sky-50 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-[11px]">
+                      <span className="font-bold text-slate-800 dark:text-slate-200 block font-mono">
+                        {att.questionsAnswered}/{att.totalQuestions} Soal
+                      </span>
+                      <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                        Benar: {att.correctAnswers} · Nilai {att.finalScorePercent}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-sm font-black text-emerald-600 dark:text-emerald-400 font-mono block">
+                        +{att.earnedPoints} Poin
+                      </span>
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-1 sm:justify-end">
+                        <Clock className="w-3 h-3" />
+                        {formatFirestoreDate(att.updatedAt)}
                       </span>
                     </div>
                   </div>

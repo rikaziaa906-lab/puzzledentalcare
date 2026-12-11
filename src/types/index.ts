@@ -184,3 +184,30 @@ export interface EBookChapter {
   youtubeVideoUrl?: string;
   sourceCitation?: string;
 }
+
+export interface PuzzleQuizAnswerRecord {
+  questionId: string;
+  levelId: number;
+  selectedIndex: number;
+  isCorrect: boolean;
+  earnedPoints: number;
+  answeredAt: string;
+}
+
+export interface PuzzleAttemptRecord {
+  id: string;
+  accessNumber: number;
+  studentName: string;
+  studentGrade: string;
+  levelsPlayed: number[];
+  questionsAnswered: number;
+  correctAnswers: number;
+  totalQuestions: number;
+  earnedPoints: number;
+  puzzleBonusPoints: number;
+  finalScorePercent: number;
+  answersByQuestionId: Record<string, PuzzleQuizAnswerRecord>;
+  startedAt: string;
+  updatedAt: string;
+}
+

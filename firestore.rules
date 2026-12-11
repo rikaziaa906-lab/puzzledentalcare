@@ -56,6 +56,7 @@ service cloud.firestore {
         'uid', 'email', 'displayName', 'photoURL', 'grade', 'age',
         'school', 'gender', 'totalScore', 'stars', 'streakDays', 'avatarLevel',
         'deviceType', 'userAgentSummary', 'loginCount',
+        'puzzleAccessCount', 'lastPuzzlePoints', 'lastPuzzleAnsweredCount',
         'createdAt', 'updatedAt', 'lastLoginAt'
       ])
       && data.uid is string && isValidId(data.uid) && data.uid == request.auth.uid
@@ -73,6 +74,9 @@ service cloud.firestore {
       && data.deviceType is string && data.deviceType.size() <= 30 && data.deviceType in ['Mobile (HP)', 'Tablet', 'Desktop']
       && (!('userAgentSummary' in data) || (data.userAgentSummary is string && data.userAgentSummary.size() <= 160))
       && data.loginCount is number && data.loginCount >= 1
+      && (!('puzzleAccessCount' in data) || (data.puzzleAccessCount is number && data.puzzleAccessCount >= 0))
+      && (!('lastPuzzlePoints' in data) || (data.lastPuzzlePoints is number && data.lastPuzzlePoints >= 0))
+      && (!('lastPuzzleAnsweredCount' in data) || (data.lastPuzzleAnsweredCount is number && data.lastPuzzleAnsweredCount >= 0))
       && data.createdAt is timestamp
       && data.updatedAt is timestamp
       && data.lastLoginAt is timestamp;
@@ -172,6 +176,36 @@ service cloud.firestore {
       && data.updatedAt is timestamp;
     }
 
+    function isValidPuzzleAttempt(data) {
+      return data.keys().hasAll([
+        'id', 'uid', 'email', 'displayName', 'grade', 'accessNumber',
+        'levelsPlayed', 'questionsAnswered', 'correctAnswers',
+        'totalQuestions', 'earnedPoints', 'finalScorePercent',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'uid', 'email', 'displayName', 'grade', 'accessNumber',
+        'levelsPlayed', 'questionsAnswered', 'correctAnswers',
+        'totalQuestions', 'earnedPoints', 'finalScorePercent',
+        'createdAt', 'updatedAt'
+      ])
+      && data.id is string && isValidId(data.id)
+      && data.uid is string && isValidId(data.uid) && data.uid == request.auth.uid
+      && data.email is string && data.email.size() >= 3 && data.email.size() <= 160 && data.email == request.auth.token.email
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+      && data.grade is string && data.grade.size() >= 1 && data.grade.size() <= 60
+      && data.accessNumber is number && data.accessNumber >= 1
+      && data.levelsPlayed is list && data.levelsPlayed.size() >= 1 && data.levelsPlayed.size() <= 3
+      && data.levelsPlayed[0] is number
+      && data.questionsAnswered is number && data.questionsAnswered >= 0 && data.questionsAnswered <= 200
+      && data.correctAnswers is number && data.correctAnswers >= 0 && data.correctAnswers <= 200
+      && data.totalQuestions is number && data.totalQuestions >= 1 && data.totalQuestions <= 200
+      && data.earnedPoints is number && data.earnedPoints >= 0 && data.earnedPoints <= 100000
+      && data.finalScorePercent is number && data.finalScorePercent >= 0 && data.finalScorePercent <= 100
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
     // =====================================================================
     // Collection Rules
     // =====================================================================
@@ -205,11 +239,12 @@ service cloud.firestore {
             && incoming().loginCount >= existing().loginCount
           )
           ||
-          // Action 2: Update student biodata and learning progress
+          // Action 2: Update student biodata, learning progress & puzzle access counters
           (
             incoming().diff(existing()).affectedKeys().hasOnly([
               'displayName', 'grade', 'age', 'school', 'gender',
-              'totalScore', 'stars', 'streakDays', 'avatarLevel', 'updatedAt'
+              'totalScore', 'stars', 'streakDays', 'avatarLevel',
+              'puzzleAccessCount', 'lastPuzzlePoints', 'lastPuzzleAnsweredCount', 'updatedAt'
             ])
             && incoming().lastLoginAt == existing().lastLoginAt
             && incoming().loginCount == existing().loginCount
@@ -304,6 +339,37 @@ service cloud.firestore {
         ]);
 
       allow delete: if isValidId(articleId) && isAdmin();
+    }
+
+    // Puzzle Access & Point Attempts (Owner creates/updates own sessions, Admin reads all)
+    match /puzzle_attempts/{attemptId} {
+      allow get: if isValidId(attemptId) && (isAdmin() || (isVerified() && resource != null && resource.data.uid == request.auth.uid));
+      allow list: if isVerifiedAdminEmail() || (isVerified() && resource.data.uid == request.auth.uid);
+
+      allow create: if isValidId(attemptId)
+        && isVerified()
+        && isValidPuzzleAttempt(incoming())
+        && incoming().id == attemptId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(attemptId)
+        && isVerified()
+        && resource != null
+        && existing().uid == request.auth.uid
+        && isValidPuzzleAttempt(incoming())
+        && incoming().id == existing().id
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().accessNumber == existing().accessNumber
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'grade', 'levelsPlayed', 'questionsAnswered',
+          'correctAnswers', 'totalQuestions', 'earnedPoints', 'finalScorePercent', 'updatedAt'
+        ]);
+
+      allow delete: if false;
     }
 
     // Admin Allowlist (Read-only for self-check)

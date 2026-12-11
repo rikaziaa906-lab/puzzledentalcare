@@ -22,7 +22,12 @@ import {
   Timestamp,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
-import { UserProfile, CustomQuizQuestion, EducationalArticle } from './types';
+import {
+  UserProfile,
+  CustomQuizQuestion,
+  EducationalArticle,
+  PuzzleAttemptRecord,
+} from './types';
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
@@ -151,9 +156,29 @@ export interface CloudUserAccount {
   deviceType: 'Mobile (HP)' | 'Tablet' | 'Desktop';
   userAgentSummary?: string;
   loginCount: number;
+  puzzleAccessCount?: number;
+  lastPuzzlePoints?: number;
+  lastPuzzleAnsweredCount?: number;
   createdAt?: Timestamp | null;
   updatedAt?: Timestamp | null;
   lastLoginAt?: Timestamp | null;
+}
+
+export interface CloudPuzzleAttempt {
+  id: string;
+  uid: string;
+  email: string;
+  displayName: string;
+  grade: string;
+  accessNumber: number;
+  levelsPlayed: number[];
+  questionsAnswered: number;
+  correctAnswers: number;
+  totalQuestions: number;
+  earnedPoints: number;
+  finalScorePercent: number;
+  createdAt?: Timestamp | null;
+  updatedAt?: Timestamp | null;
 }
 
 export interface CloudAccessLog {
@@ -590,3 +615,72 @@ export async function deleteSharedArticleFromCloud(articleId: string): Promise<v
     handleFirestoreError(err, OperationType.DELETE, `shared_articles/${id}`);
   }
 }
+
+/**
+ * Saves or updates each puzzle access session (access number, answered count, earned points)
+ * to /puzzle_attempts/{attemptId} and updates summary counters on /users/{uid}.
+ */
+export async function syncPuzzleAttemptToCloud(
+  attempt: PuzzleAttemptRecord,
+  totalPuzzleAccesses: number
+): Promise<void> {
+  const fbUser = auth.currentUser;
+  if (!fbUser || !fbUser.emailVerified || !fbUser.email) return;
+
+  const uid = fbUser.uid;
+  const email = fbUser.email.slice(0, 160);
+  const safeId = sanitizeDocId(`${uid.slice(0, 20)}_${attempt.id}`);
+  const ref = doc(db, 'puzzle_attempts', safeId);
+
+  const safeLevels = (attempt.levelsPlayed || [1])
+    .filter((n) => typeof n === 'number' && n >= 1 && n <= 3)
+    .slice(0, 3);
+  if (safeLevels.length === 0) safeLevels.push(1);
+
+  const totalEarned = Math.max(
+    0,
+    Math.min(100000, Math.round((attempt.earnedPoints || 0) + (attempt.puzzleBonusPoints || 0)))
+  );
+
+  const sharedPayload = {
+    displayName: clampStr(attempt.studentName || fbUser.displayName, 100, 'Siswa SMP'),
+    grade: clampStr(attempt.studentGrade, 60, 'Kelas 9 SMP'),
+    levelsPlayed: safeLevels,
+    questionsAnswered: Math.max(0, Math.min(200, Math.round(attempt.questionsAnswered || 0))),
+    correctAnswers: Math.max(0, Math.min(200, Math.round(attempt.correctAnswers || 0))),
+    totalQuestions: Math.max(1, Math.min(200, Math.round(attempt.totalQuestions || 23))),
+    earnedPoints: totalEarned,
+    finalScorePercent: Math.max(0, Math.min(100, Math.round(attempt.finalScorePercent || 0))),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    const existingSnap = await getDoc(ref);
+    if (existingSnap.exists()) {
+      await updateDoc(ref, sharedPayload);
+    } else {
+      await setDoc(ref, {
+        id: safeId,
+        uid,
+        email,
+        accessNumber: Math.max(1, Math.round(attempt.accessNumber || 1)),
+        ...sharedPayload,
+        createdAt: serverTimestamp(),
+      });
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `puzzle_attempts/${safeId}`);
+  }
+
+  try {
+    await updateDoc(doc(db, 'users', uid), {
+      puzzleAccessCount: Math.max(1, Math.round(totalPuzzleAccesses)),
+      lastPuzzlePoints: totalEarned,
+      lastPuzzleAnsweredCount: Math.max(0, Math.round(attempt.questionsAnswered || 0)),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (userErr) {
+    handleFirestoreError(userErr, OperationType.UPDATE, `users/${uid}`);
+  }
+}
+

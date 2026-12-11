@@ -63,6 +63,15 @@
         "loginCount": {
           "type": "number"
         },
+        "puzzleAccessCount": {
+          "type": "number"
+        },
+        "lastPuzzlePoints": {
+          "type": "number"
+        },
+        "lastPuzzleAnsweredCount": {
+          "type": "number"
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
@@ -368,6 +377,83 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "PuzzleAttempt": {
+      "title": "PuzzleAttempt",
+      "description": "Riwayat jumlah poin dan jumlah akses permainan puzzle serta jawaban kuis per siswa.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "grade": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "accessNumber": {
+          "type": "number"
+        },
+        "levelsPlayed": {
+          "type": "array"
+        },
+        "questionsAnswered": {
+          "type": "number"
+        },
+        "correctAnswers": {
+          "type": "number"
+        },
+        "totalQuestions": {
+          "type": "number"
+        },
+        "earnedPoints": {
+          "type": "number"
+        },
+        "finalScorePercent": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "uid",
+        "email",
+        "displayName",
+        "grade",
+        "accessNumber",
+        "levelsPlayed",
+        "questionsAnswered",
+        "correctAnswers",
+        "totalQuestions",
+        "earnedPoints",
+        "finalScorePercent",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -394,6 +480,10 @@
     "/shared_articles/{articleId}": {
       "schema": { "$ref": "#/entities/SharedArticle" },
       "description": "Materi dan poster edukasi tambahan yang dipublikasikan Operator."
+    },
+    "/puzzle_attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/PuzzleAttempt" },
+      "description": "Riwayat jumlah poin dan jumlah akses permainan puzzle per siswa."
     }
   }
 }
