@@ -12,6 +12,7 @@ import {
   User,
   HelpCircle,
 } from 'lucide-react';
+import dentistLogoImg from '../assets/images/icon_dental_dentist_1796960934522.jpg';
 
 export const DentistConsultation: React.FC = () => {
   const [selectedDentist, setSelectedDentist] = useState(DENTIST_PROFILES[0]);
@@ -111,21 +112,31 @@ Kuncinya adalah:
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-sky-500 via-sky-600 to-blue-600 rounded-3xl p-6 text-white shadow-md">
+      <div className="bg-gradient-to-r from-sky-600 via-sky-700 to-teal-600 rounded-3xl p-6 text-white shadow-md">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full backdrop-blur-xs">
-              Konsultasi Medis Tersertifikasi
-            </span>
-            <h2 className="text-xl sm:text-2xl font-extrabold mt-1">
-              Tanya Dokter Gigi Ahli Remaja
-            </h2>
-            <p className="text-xs sm:text-sm text-sky-100 mt-1 max-w-xl">
-              Konsultasikan keluhan seputar gigi ngilu, kawat behel, gusi berdarah, dan tips senyum percaya diri langsung di aplikasi.
-            </p>
+          <div className="flex items-start sm:items-center gap-4">
+            <div className="w-16 h-16 rounded-2xl overflow-hidden border-2 border-white/40 bg-teal-900 shadow-md shrink-0">
+              <img
+                src={dentistLogoImg}
+                alt="Logo Konsultasi Dokter Gigi"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div>
+              <span className="text-xs font-extrabold uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full backdrop-blur-xs">
+                Konsultasi Medis Tersertifikasi
+              </span>
+              <h2 className="text-xl sm:text-2xl font-black mt-1.5">
+                Tanya Dokter Gigi Ahli Remaja
+              </h2>
+              <p className="text-xs sm:text-sm text-sky-100 mt-1 max-w-xl">
+                Konsultasikan keluhan seputar gigi ngilu, kawat behel, gusi berdarah, dan tips senyum percaya diri langsung di aplikasi.
+              </p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 bg-white/10 backdrop-blur-xs px-3 py-2 rounded-2xl border border-white/20 text-xs">
+          <div className="flex items-center gap-2 bg-white/10 backdrop-blur-xs px-3 py-2 rounded-2xl border border-white/20 text-xs shrink-0">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
             <span className="font-semibold">Dokter Siaga Online</span>
           </div>
@@ -136,8 +147,8 @@ Kuncinya adalah:
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Doctor Selection Card */}
         <div className="lg:col-span-4 space-y-3">
-          <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-            Pilih Dokter Gigi Spesialis:
+          <h4 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
+            01. Pilih Dokter Gigi Spesialis:
           </h4>
           {DENTIST_PROFILES.map((doc) => {
             const isSelected = selectedDentist.id === doc.id;
@@ -145,15 +156,20 @@ Kuncinya adalah:
               <button
                 key={doc.id}
                 onClick={() => setSelectedDentist(doc)}
-                className={`w-full text-left p-4 rounded-2xl border transition-all ${
+                className={`w-full text-left p-4 rounded-2xl border transition-all cursor-pointer ${
                   isSelected
                     ? 'border-sky-500 bg-sky-50 dark:bg-sky-950/40 shadow-xs ring-1 ring-sky-500'
                     : 'border-slate-200 dark:border-slate-800 hover:border-sky-300 bg-white dark:bg-slate-900'
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-xl bg-sky-100 dark:bg-slate-800 flex items-center justify-center text-2xl shrink-0 border border-sky-200 dark:border-slate-700">
-                    {doc.avatar}
+                  <div className="w-12 h-12 rounded-xl overflow-hidden bg-teal-900 shrink-0 border border-sky-200 dark:border-slate-700 shadow-2xs">
+                    <img
+                      src={dentistLogoImg}
+                      alt={doc.name}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
                   </div>
                   <div className="min-w-0">
                     <h5 className="text-xs font-bold text-slate-900 dark:text-white truncate">
@@ -172,19 +188,19 @@ Kuncinya adalah:
           })}
 
           {/* Quick FAQ Questions */}
-          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-sky-200 dark:border-slate-800 space-y-2">
-            <h5 className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-              <HelpCircle className="w-3.5 h-3.5 text-sky-500" />
-              Pertanyaan Sering Ditanyakan:
+          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-sky-200 dark:border-slate-800 space-y-2.5">
+            <h5 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+              <HelpCircle className="w-4 h-4 text-sky-600 shrink-0" />
+              02. Pertanyaan Sering Ditanyakan:
             </h5>
             <div className="space-y-1.5">
               {quickQuestions.map((q, idx) => (
                 <button
                   key={idx}
                   onClick={() => handleSendMessage(q)}
-                  className="w-full text-left p-2 rounded-lg text-[11px] font-medium text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 hover:bg-sky-50 hover:text-sky-600 dark:hover:bg-slate-700 transition-colors"
+                  className="w-full text-left p-2.5 rounded-xl text-[11px] font-medium text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 hover:bg-sky-50 hover:text-sky-600 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                 >
-                  💬 {q}
+                  {q}
                 </button>
               ))}
             </div>
@@ -196,8 +212,13 @@ Kuncinya adalah:
           {/* Active Doctor Header */}
           <div className="p-4 border-b border-sky-100 dark:border-slate-800 bg-sky-50/50 dark:bg-slate-800/50 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-700 flex items-center justify-center text-xl shadow-xs">
-                {selectedDentist.avatar}
+              <div className="w-11 h-11 rounded-xl overflow-hidden bg-teal-900 border border-sky-200 dark:border-slate-700 shadow-xs shrink-0">
+                <img
+                  src={dentistLogoImg}
+                  alt={selectedDentist.name}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
               </div>
               <div>
                 <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
@@ -266,7 +287,7 @@ Kuncinya adalah:
             <button
               type="submit"
               disabled={!inputText.trim()}
-              className="py-2.5 px-4 bg-sky-500 hover:bg-sky-600 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5"
+              className="py-2.5 px-4 bg-gradient-to-r from-sky-600 to-teal-600 hover:from-sky-700 hover:to-teal-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
             >
               <Send className="w-3.5 h-3.5" />
               Kirim

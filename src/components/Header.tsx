@@ -1,6 +1,7 @@
 import React from 'react';
 import { UserProfile } from '../types';
-import { Sparkles, Moon, Sun, Shield, Users } from 'lucide-react';
+import { Moon, Sun, Shield, Users } from 'lucide-react';
+import brandLogoImg from '../assets/images/logo_gigisehat_brand_1796960473246.jpg';
 
 interface HeaderProps {
   currentTab: string;
@@ -36,25 +37,30 @@ export const Header: React.FC<HeaderProps> = ({
   ];
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b backdrop-blur-md transition-colors duration-200 border-sky-200/80 bg-white/90 dark:border-slate-800 dark:bg-slate-900/90 shadow-xs">
+    <header className="sticky top-0 z-40 w-full border-b backdrop-blur-md transition-colors duration-200 border-slate-200/90 bg-white/95 dark:border-slate-800 dark:bg-[#0B1220]/95 shadow-xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 gap-4">
-          {/* Zone 1: Brand Wordmark */}
+          {/* Zone 1: Brand Wordmark + Custom Dental Emblem */}
           <div className="flex items-center shrink-0">
             <button
               type="button"
               onClick={() => setCurrentTab('home')}
-              className="flex items-center gap-2.5 text-left group focus:outline-hidden cursor-pointer"
+              className="flex items-center gap-3 text-left group focus:outline-hidden cursor-pointer"
               title="Kembali ke Beranda"
             >
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-500 to-blue-600 flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
-                <Sparkles className="w-4 h-4" />
+              <div className="w-10 h-10 rounded-xl overflow-hidden bg-gradient-to-tr from-sky-600 to-teal-500 flex items-center justify-center shadow-sm ring-1 ring-teal-500/30 group-hover:scale-105 transition-transform shrink-0">
+                <img
+                  src={brandLogoImg}
+                  alt="Logo GigiSehat Edu-Puzzle"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
               </div>
               <div>
                 <span className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white whitespace-nowrap block">
                   GigiSehat
                 </span>
-                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block -mt-1 whitespace-nowrap">
+                <span className="text-[11px] font-semibold text-teal-700 dark:text-teal-400 block -mt-0.5 whitespace-nowrap">
                   SMPN 1 Purwasari
                 </span>
               </div>
@@ -72,8 +78,8 @@ export const Header: React.FC<HeaderProps> = ({
                   onClick={() => setCurrentTab(item.id)}
                   className={`px-3.5 py-2 text-xs font-bold rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                     active
-                      ? 'bg-sky-500 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-sky-600 hover:bg-sky-50 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'
+                      ? 'bg-gradient-to-r from-sky-600 to-teal-600 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-sky-700 hover:bg-sky-50 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'
                   }`}
                 >
                   {item.label}
@@ -151,7 +157,7 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Mobile 5-Tab Bar */}
-        <div className="flex md:hidden overflow-x-auto py-2 gap-1.5 border-t border-sky-100 dark:border-slate-800/60 scrollbar-none">
+        <div className="flex md:hidden overflow-x-auto py-2 gap-1.5 border-t border-slate-100 dark:border-slate-800/60 scrollbar-none">
           {navItems.map((item) => {
             const active = currentTab === item.id;
             return (
@@ -161,8 +167,8 @@ export const Header: React.FC<HeaderProps> = ({
                 onClick={() => setCurrentTab(item.id)}
                 className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                   active
-                    ? 'bg-sky-500 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-sky-600 bg-sky-50/60 dark:text-slate-300 dark:bg-slate-800'
+                    ? 'bg-gradient-to-r from-sky-600 to-teal-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-sky-700 bg-slate-100/80 dark:text-slate-300 dark:bg-slate-800'
                 }`}
               >
                 {item.label}

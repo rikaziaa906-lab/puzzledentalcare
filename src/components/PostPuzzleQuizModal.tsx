@@ -16,6 +16,8 @@ import {
   BarChart3,
 } from 'lucide-react';
 import { sounds, TextToSpeechReader } from '../utils/soundEffects';
+import quizLogoImg from '../assets/images/icon_dental_quiz_1796960933213.jpg';
+import mascotChampionImg from '../assets/images/mascot_tooth_champion_1792925489190.jpg';
 
 interface PostPuzzleQuizModalProps {
   isOpen: boolean;
@@ -170,38 +172,49 @@ export const PostPuzzleQuizModal: React.FC<PostPuzzleQuizModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
       <div className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl border border-sky-300 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col">
         {/* Banner */}
-        <div className="p-5 sm:p-6 bg-gradient-to-br from-sky-500 via-sky-600 to-blue-600 text-white relative">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-bold tracking-wider uppercase bg-white/20 px-2.5 py-0.5 rounded-full backdrop-blur-xs">
-                {levelName} · {difficultyLabel}
-              </span>
-              <span className="text-[11px] font-bold bg-amber-400 text-slate-900 px-2.5 py-0.5 rounded-full">
-                Soal {questionIndex + 1} / {totalQuestions}
-              </span>
+        <div className="p-5 sm:p-6 bg-gradient-to-br from-sky-600 via-sky-700 to-teal-600 text-white relative">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-white/40 bg-teal-900 shrink-0 shadow-sm">
+                <img
+                  src={quizLogoImg}
+                  alt="Logo Kuis Gigi"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover scale-[1.16]"
+                />
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs sm:text-sm font-extrabold bg-white/20 px-3 py-0.5 rounded-full backdrop-blur-xs">
+                    {levelName} · {difficultyLabel}
+                  </span>
+                  <span className="text-xs font-extrabold bg-amber-400 text-slate-900 px-2.5 py-0.5 rounded-full">
+                    Soal {questionIndex + 1} / {totalQuestions}
+                  </span>
+                </div>
+                <h3 className="mt-1.5 text-lg sm:text-xl font-extrabold leading-snug">
+                  {showSummaryCard ? 'Rekap Nilai & Poin Akhir Jawaban' : `Kuis Puzzle: ${levelTitle}`}
+                </h3>
+              </div>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="text-white/80 hover:text-white p-1 rounded-full hover:bg-white/10 transition-colors cursor-pointer"
+              className="text-white/80 hover:text-white p-1.5 rounded-full hover:bg-white/15 transition-colors cursor-pointer shrink-0"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
-          <h3 className="mt-2.5 text-base sm:text-lg font-extrabold leading-snug">
-            {showSummaryCard ? 'Rekap Nilai & Poin Akhir Jawaban' : `Kuis Puzzle: ${levelTitle}`}
-          </h3>
-
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-sky-100">
-            <span className="bg-white/15 px-2.5 py-0.5 rounded-lg font-semibold">
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-sky-100">
+            <span className="bg-white/15 px-2.5 py-1 rounded-lg font-bold">
               Dikerjakan: {answeredInAttemptCount} / {totalPoolCount} Soal
             </span>
-            <span className="bg-white/15 px-2.5 py-0.5 rounded-lg font-semibold text-amber-200">
+            <span className="bg-white/15 px-2.5 py-1 rounded-lg font-bold text-amber-200">
               Poin Jawaban: +{earnedQuizPointsTotal} Pts
             </span>
             {!showSummaryCard && (
-              <span className="bg-white/15 px-2.5 py-0.5 rounded-lg font-semibold">
+              <span className="bg-white/15 px-2.5 py-1 rounded-lg font-bold">
                 Hadiah Soal Ini: +{rewardPoints} Pts
               </span>
             )}
@@ -212,15 +225,20 @@ export const PostPuzzleQuizModal: React.FC<PostPuzzleQuizModalProps> = ({
         {showSummaryCard ? (
           <div className="p-6 space-y-4 overflow-y-auto max-h-[70vh]">
             <div className="text-center space-y-2">
-              <div className="w-14 h-14 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center mx-auto shadow-lg">
-                <Trophy className="w-7 h-7" />
+              <div className="w-16 h-16 rounded-2xl overflow-hidden border-2 border-amber-400 mx-auto shadow-lg bg-white">
+                <img
+                  src={mascotChampionImg}
+                  alt="Maskot Gigi Juara Kuis"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
               </div>
-              <h4 className="text-lg font-black text-slate-900 dark:text-white">
+              <h4 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
                 {answeredInAttemptCount >= totalPoolCount
                   ? 'Semua 23 Soal Selesai Dikerjakan!'
                   : `Sesi ${levelName} Selesai!`}
               </h4>
-              <p className="text-xs text-slate-600 dark:text-slate-300">
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
                 Berikut hasil penilaian sementara dari jawaban yang sudah kamu kerjakan pada akses ini:
               </p>
             </div>

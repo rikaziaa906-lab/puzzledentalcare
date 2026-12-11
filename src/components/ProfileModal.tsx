@@ -3,6 +3,7 @@ import { UserProfile } from '../types';
 import { X, Check, Flame, Star, User, Download, Upload, LogOut, Mail } from 'lucide-react';
 import { exportBackupData, importBackupData } from '../utils/storage';
 import { MASCOT_IMAGE_URL } from '../data/educationalContent';
+import brandLogoImg from '../assets/images/logo_gigisehat_brand_1796960473246.jpg';
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -96,9 +97,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
       <div className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl border border-sky-200 dark:border-slate-800 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-sky-100 dark:border-slate-800 bg-sky-500/10 dark:bg-slate-800/60">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-sky-500 text-white flex items-center justify-center font-bold text-sm">
-              <User className="w-4 h-4" />
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl overflow-hidden border border-sky-200 dark:border-slate-700 bg-white shadow-xs shrink-0">
+              <img
+                src={brandLogoImg}
+                alt="Logo GigiSehat"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
@@ -245,7 +251,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             <div className="pt-2">
               <button
                 type="submit"
-                className="w-full py-2.5 px-4 bg-sky-500 hover:bg-sky-600 text-white font-semibold text-sm rounded-xl shadow-md shadow-sky-500/25 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-2.5 px-4 bg-gradient-to-r from-sky-600 to-teal-600 hover:from-sky-700 hover:to-teal-700 text-white font-semibold text-sm rounded-xl shadow-md shadow-sky-500/25 transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Check className="w-4 h-4" />
                 Simpan Perubahan Profil

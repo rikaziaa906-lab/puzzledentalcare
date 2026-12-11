@@ -14,7 +14,12 @@ import {
   Settings,
   ShieldCheck,
   Play,
+  Lock,
 } from 'lucide-react';
+import cardBrushingImg from '../assets/images/icon_card_brushing_1796960475450.jpg';
+import dentistLogoImg from '../assets/images/icon_dental_dentist_1796960934522.jpg';
+import mascotChampionImg from '../assets/images/mascot_tooth_champion_1792925489190.jpg';
+import brandLogoImg from '../assets/images/logo_gigisehat_brand_1796960473246.jpg';
 
 interface RoutineTrackerAndNotificationsProps {
   user: UserProfile;
@@ -179,14 +184,21 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Today's Checklist */}
         <div className="lg:col-span-4 bg-white dark:bg-slate-900 rounded-3xl p-6 border border-sky-200 dark:border-slate-800 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-sky-100 dark:border-slate-800">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Clock className="w-4 h-4 text-sky-500" />
-              Rutinitas Hari Ini
+          <div className="flex items-center justify-between pb-3 border-b border-sky-100 dark:border-slate-800 gap-2">
+            <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl overflow-hidden border border-sky-200 dark:border-slate-700 shrink-0">
+                <img
+                  src={cardBrushingImg}
+                  alt="Rutinitas Sikat Gigi"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <span>01. Rutinitas Hari Ini</span>
             </h3>
-            <span className="flex items-center gap-1 text-xs font-bold text-rose-500 bg-rose-50 dark:bg-rose-950/40 px-2 py-0.5 rounded-md">
+            <span className="flex items-center gap-1 text-xs font-bold text-rose-500 bg-rose-50 dark:bg-rose-950/40 px-2.5 py-0.5 rounded-md shrink-0">
               <Flame className="w-3.5 h-3.5 fill-rose-500" />
-              {user.streakDays} Hari Streak
+              {user.streakDays} Hari
             </span>
           </div>
 
@@ -264,15 +276,24 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
 
         {/* Weekly 7-Day Calendar Tracker */}
         <div className="lg:col-span-8 bg-white dark:bg-slate-900 rounded-3xl p-6 border border-sky-200 dark:border-slate-800 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-sky-100 dark:border-slate-800">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-sky-500" />
-                Pelacak Progres Mingguan (Kedisiplinan 7 Hari)
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Pantau keteraturan menyikat gigi 2x sehari secara konsisten.
-              </p>
+          <div className="flex items-center justify-between pb-3 border-b border-sky-100 dark:border-slate-800 gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl overflow-hidden border border-sky-200 dark:border-slate-700 shrink-0">
+                <img
+                  src={brandLogoImg}
+                  alt="Progres Mingguan"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div>
+                <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
+                  02. Pelacak Progres Mingguan (Kedisiplinan 7 Hari)
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Pantau keteraturan menyikat gigi 2x sehari secara konsisten.
+                </p>
+              </div>
             </div>
 
             <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1 rounded-full">
@@ -337,17 +358,24 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
       {/* Section 2: Automated Schedule Settings & 6-Month Dentist Countdown */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Automatic 6-Month Dental Checkup Reminder Box */}
-        <div className="lg:col-span-6 bg-gradient-to-br from-sky-500 to-blue-600 rounded-3xl p-6 text-white shadow-md space-y-4">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full backdrop-blur-xs">
+        <div className="lg:col-span-6 bg-gradient-to-br from-sky-600 via-sky-700 to-teal-600 rounded-3xl p-6 text-white shadow-md space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs font-extrabold uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full backdrop-blur-xs">
               Rekomendasi Rutin 6 Bulan Sekali
             </span>
-            <ShieldCheck className="w-5 h-5 text-white/90" />
+            <div className="w-11 h-11 rounded-xl overflow-hidden border border-white/40 bg-teal-900 shadow-sm shrink-0">
+              <img
+                src={dentistLogoImg}
+                alt="Kontrol Dokter Gigi"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
+            </div>
           </div>
 
           <div>
-            <h3 className="text-lg font-extrabold">
-              Pemeriksaan Rutin ke Dokter Gigi
+            <h3 className="text-lg sm:text-xl font-black">
+              03. Pemeriksaan Rutin ke Dokter Gigi
             </h3>
             <p className="text-xs text-sky-100 mt-1">
               Pembersihan karang gigi (scaling) dan deteksi dini lubang tersembunyi.
@@ -393,9 +421,9 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
         {/* Daily Notification Scheduler Form */}
         <div className="lg:col-span-6 bg-white dark:bg-slate-900 rounded-3xl p-6 border border-sky-200 dark:border-slate-800 shadow-xs space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-sky-100 dark:border-slate-800">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Settings className="w-4 h-4 text-sky-500" />
-              Pengaturan Jam Pengingat Otomatis
+            <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+              <Settings className="w-4 h-4 text-teal-600 shrink-0" />
+              04. Pengaturan Jam Pengingat Otomatis
             </h3>
             <Bell className="w-4 h-4 text-slate-400" />
           </div>
@@ -456,17 +484,26 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
 
       {/* Section 3: Lencana Pencapaian (Badges Showcase) */}
       <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-sky-200 dark:border-slate-800 shadow-xs space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-sky-100 dark:border-slate-800">
-          <div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Award className="w-4 h-4 text-amber-500" />
-              Lencana Pencapaian Pelajar Rajin
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Kumpulkan seluruh lencana untuk menumbuhkan avatar gigimu hingga level maksimal!
-            </p>
+        <div className="flex items-center justify-between pb-3 border-b border-sky-100 dark:border-slate-800 gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl overflow-hidden border border-amber-300 dark:border-amber-700 bg-white shrink-0">
+              <img
+                src={mascotChampionImg}
+                alt="Lencana Gigi Juara"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div>
+              <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
+                05. Lencana Pencapaian Pelajar Rajin
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Kumpulkan seluruh lencana untuk menumbuhkan avatar gigimu hingga level maksimal!
+              </p>
+            </div>
           </div>
-          <span className="text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-3 py-1 rounded-full border border-amber-200 dark:border-amber-800">
+          <span className="text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-3 py-1 rounded-full border border-amber-200 dark:border-amber-800 shrink-0">
             {achievements.filter((a) => a.isUnlocked).length} / {achievements.length} Terbuka
           </span>
         </div>
@@ -482,13 +519,22 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
               }`}
             >
               <div
-                className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg mb-2 ${
+                className={`w-12 h-12 rounded-xl overflow-hidden flex items-center justify-center mb-2 ${
                   badge.isUnlocked
-                    ? 'bg-amber-400 text-slate-900 shadow-md shadow-amber-400/30'
+                    ? 'border-2 border-amber-400 bg-white shadow-md shadow-amber-400/30'
                     : 'bg-slate-200 dark:bg-slate-700 text-slate-400'
                 }`}
               >
-                {badge.isUnlocked ? '🏆' : '🔒'}
+                {badge.isUnlocked ? (
+                  <img
+                    src={mascotChampionImg}
+                    alt={badge.title}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <Lock className="w-5 h-5" />
+                )}
               </div>
 
               <div>

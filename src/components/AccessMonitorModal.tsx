@@ -30,6 +30,7 @@ import {
   Mail,
   Trophy,
 } from 'lucide-react';
+import brandLogoImg from '../assets/images/logo_gigisehat_brand_1796960473246.jpg';
 
 interface AccessMonitorModalProps {
   isOpen: boolean;
@@ -263,14 +264,19 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
       <div className="relative w-full max-w-4xl bg-white dark:bg-slate-900 rounded-3xl border border-sky-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="px-6 py-4 bg-gradient-to-r from-sky-600 to-blue-600 text-white flex items-center justify-between gap-3">
+        <div className="px-6 py-4 bg-gradient-to-r from-sky-600 via-sky-700 to-teal-600 text-white flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-5 h-5" />
+            <div className="w-11 h-11 rounded-xl overflow-hidden border-2 border-white/40 bg-white shadow-sm shrink-0">
+              <img
+                src={brandLogoImg}
+                alt="Logo GigiSehat Operator"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
             </div>
             <div className="min-w-0">
-              <h3 className="text-base sm:text-lg font-extrabold truncate">
-                Pemantauan Akses & Poin Siswa (Operator)
+              <h3 className="text-base sm:text-lg font-black truncate">
+                Pemantauan Akses &amp; Poin Siswa (Operator)
               </h3>
               <p className="text-[11px] text-sky-100 truncate">
                 Rekap akun Google siswa, riwayat login, jumlah akses puzzle, dan poin kuis 23 soal

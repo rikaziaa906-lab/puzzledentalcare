@@ -3,18 +3,18 @@ import { signInWithPopup, signInWithRedirect } from 'firebase/auth';
 import { auth, googleProvider, detectDeviceInfo } from '../firebase';
 import { UserProfile } from '../types';
 import {
-  Sparkles,
   Smartphone,
   ShieldCheck,
-  Puzzle,
-  Clock,
-  BookOpen,
   AlertCircle,
   Loader2,
   UserCheck,
   GraduationCap,
   ArrowRight,
 } from 'lucide-react';
+import brandLogoImg from '../assets/images/logo_gigisehat_brand_1796960473246.jpg';
+import cardPuzzleImg from '../assets/images/icon_card_puzzle_1796960472695.jpg';
+import cardBrushingImg from '../assets/images/icon_card_brushing_1796960475450.jpg';
+import cardEducationImg from '../assets/images/icon_card_education_1796960473934.jpg';
 
 interface LoginPageProps {
   initialProfile: UserProfile;
@@ -121,15 +121,20 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-sky-50 via-white to-sky-100/70 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex flex-col items-center justify-center p-4 sm:p-6">
+    <div className="min-h-screen bg-gradient-to-br from-[#EEF6FF] via-[#F4F8FC] to-[#E6FBF7] dark:from-[#0B1220] dark:via-slate-900 dark:to-[#0A1929] flex flex-col items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-md space-y-5">
         {/* Compact Brand Header */}
-        <div className="text-center space-y-2">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-sky-500 to-blue-600 text-white flex items-center justify-center mx-auto shadow-lg shadow-sky-500/25">
-            <Sparkles className="w-7 h-7" />
+        <div className="text-center space-y-2.5">
+          <div className="w-18 h-18 rounded-2xl overflow-hidden bg-gradient-to-tr from-sky-600 to-teal-500 flex items-center justify-center mx-auto shadow-lg shadow-teal-600/20 ring-2 ring-teal-500/40">
+            <img
+              src={brandLogoImg}
+              alt="Logo GigiSehat Edu-Puzzle"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover"
+            />
           </div>
           <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">
-            GigiSehat <span className="text-sky-500">Edu-Puzzle</span>
+            GigiSehat <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-600 to-teal-600 dark:from-sky-400 dark:to-teal-400">Edu-Puzzle</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-sm mx-auto">
             Media belajar interaktif kesehatan gigi & mulut untuk siswa SMP kelas 9 (usia 14–15 tahun).
@@ -137,11 +142,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         </div>
 
         {/* Main Student Access Card (Only Student Access shown on front screen) */}
-        <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-7 border border-sky-200 dark:border-slate-800 shadow-xl shadow-sky-900/5 space-y-5">
+        <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-7 border border-slate-200/90 dark:border-slate-800 shadow-xl shadow-slate-900/5 space-y-5">
           {/* Student Portal Label */}
           <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-sky-500 text-white flex items-center justify-center shrink-0">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-600 to-teal-500 text-white flex items-center justify-center shrink-0 shadow-xs">
                 <GraduationCap className="w-4 h-4" />
               </div>
               <div>
@@ -153,28 +158,49 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 </p>
               </div>
             </div>
-            <span className="text-[11px] font-bold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 px-2.5 py-1 rounded-lg border border-sky-200 dark:border-sky-800">
+            <span className="text-[11px] font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 px-2.5 py-1 rounded-lg border border-teal-200 dark:border-teal-800">
               Siswa SMP
             </span>
           </div>
 
-          {/* Quick 3 Feature Highlights */}
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="p-2.5 rounded-2xl bg-sky-50/80 dark:bg-slate-800/70 border border-sky-100 dark:border-slate-700">
-              <Puzzle className="w-4 h-4 text-sky-600 dark:text-sky-400 mx-auto mb-1" />
-              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block">
+          {/* Quick 3 Feature Highlights with Dental Illustrations */}
+          <div className="grid grid-cols-3 gap-2.5 text-center">
+            <div className="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 flex flex-col items-center">
+              <div className="w-10 h-10 rounded-xl overflow-hidden mb-1.5 border border-sky-200 dark:border-slate-600 shadow-2xs bg-sky-50">
+                <img
+                  src={cardPuzzleImg}
+                  alt="Puzzle dan Kuis Gigi"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 block">
                 Puzzle & Kuis
               </span>
             </div>
-            <div className="p-2.5 rounded-2xl bg-sky-50/80 dark:bg-slate-800/70 border border-sky-100 dark:border-slate-700">
-              <Clock className="w-4 h-4 text-sky-600 dark:text-sky-400 mx-auto mb-1" />
-              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block">
+            <div className="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 flex flex-col items-center">
+              <div className="w-10 h-10 rounded-xl overflow-hidden mb-1.5 border border-teal-200 dark:border-slate-600 shadow-2xs bg-teal-50">
+                <img
+                  src={cardBrushingImg}
+                  alt="Sikat Gigi 2 Menit"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 block">
                 Sikat 2 Menit
               </span>
             </div>
-            <div className="p-2.5 rounded-2xl bg-sky-50/80 dark:bg-slate-800/70 border border-sky-100 dark:border-slate-700">
-              <BookOpen className="w-4 h-4 text-sky-600 dark:text-sky-400 mx-auto mb-1" />
-              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block">
+            <div className="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 flex flex-col items-center">
+              <div className="w-10 h-10 rounded-xl overflow-hidden mb-1.5 border border-sky-200 dark:border-slate-600 shadow-2xs bg-sky-50">
+                <img
+                  src={cardEducationImg}
+                  alt="E-Book dan Video Gigi"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 block">
                 E-Book & Video
               </span>
             </div>
@@ -268,7 +294,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <button
               type="submit"
               disabled={isSigningIn || authLoading}
-              className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-bold text-sm shadow-md shadow-sky-500/25 transition-all flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+              className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-sky-600 to-teal-600 hover:from-sky-700 hover:to-teal-700 text-white font-bold text-sm shadow-md shadow-teal-600/20 transition-all flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
             >
               <span>Masuk Siswa Sekarang</span>
               <ArrowRight className="w-4 h-4" />

@@ -22,19 +22,18 @@ import {
   RotateCcw,
   Eye,
   Hash,
-  Trophy,
   Timer,
   Footprints,
   Sparkles,
   CheckCircle2,
-  HelpCircle,
-  Smile,
   ArrowRight,
   History,
   RefreshCw,
-  Award,
-  ClipboardList,
 } from 'lucide-react';
+import cardPuzzleImg from '../assets/images/icon_card_puzzle_1796960472695.jpg';
+import quizLogoImg from '../assets/images/icon_dental_quiz_1796960933213.jpg';
+import brandLogoImg from '../assets/images/logo_gigisehat_brand_1796960473246.jpg';
+import mascotChampionImg from '../assets/images/mascot_tooth_champion_1792925489190.jpg';
 
 interface PuzzleSectionProps {
   user: UserProfile;
@@ -396,33 +395,42 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Level Selection Pill Deck */}
-      <div className="bg-white/90 dark:bg-slate-900/90 rounded-3xl p-5 border border-sky-200 dark:border-slate-800 shadow-xs">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
-          <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400 bg-sky-100 dark:bg-sky-950/60 px-2.5 py-0.5 rounded-full">
-              Pilihan Level Gambar & Soal Bertingkat (23 Soal)
-            </span>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 mt-1">
-              <Smile className="w-5 h-5 text-sky-500" />
-              Pilih Level Puzzle (Termudah ke Tersulit):
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Setiap level memiliki soal kuis berbeda! Level 1 termudah (7 soal), Level 2 menengah (8 soal), dan Level 3 tersulit (8 soal).
-            </p>
+      {/* Level Selection Deck */}
+      <div className="bg-white/95 dark:bg-slate-900/95 rounded-3xl p-5 sm:p-6 border border-slate-200/90 dark:border-slate-800 shadow-xs">
+        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 mb-5">
+          <div className="flex items-start sm:items-center gap-4 min-w-0">
+            <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl overflow-hidden border border-sky-200 dark:border-slate-700 bg-sky-50 shadow-xs shrink-0">
+              <img
+                src={cardPuzzleImg}
+                alt="Logo Permainan Puzzle Gigi"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div className="min-w-0 space-y-0.5">
+              <span className="text-base sm:text-lg font-extrabold text-teal-600 dark:text-teal-400 block leading-snug">
+                01. Pilihan Level Gambar &amp; Soal Bertingkat (23 Soal)
+              </span>
+              <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-snug">
+                Pilih Level Puzzle (Termudah ke Tersulit)
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 pt-0.5">
+                Setiap level memiliki soal kuis berbeda! Level 1 termudah (7 soal), Level 2 menengah (8 soal), dan Level 3 tersulit (8 soal).
+              </p>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 px-3 py-1.5 rounded-xl border border-amber-200 dark:border-amber-800">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <span className="text-xs sm:text-sm font-extrabold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 px-3.5 py-1.5 rounded-xl border border-amber-200 dark:border-amber-800">
               Akses Ke-#{activeAttempt.accessNumber} · Total {attempts.length}x Akses
             </span>
-            <span className="text-xs font-bold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-sky-200 dark:border-slate-700">
+            <span className="text-xs sm:text-sm font-extrabold text-sky-800 dark:text-sky-300 bg-sky-50 dark:bg-slate-800 px-3.5 py-1.5 rounded-xl border border-sky-200 dark:border-slate-700">
               Keping Cocok: <span className="font-mono text-emerald-600 dark:text-emerald-400">{completedCount}</span> / {totalTiles}
             </span>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           {PUZZLE_LEVELS.map((level) => {
             const isSelected = selectedLevelId === level.id;
             const qInLevel = levelBuckets[level.id] || [];
@@ -437,13 +445,13 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
                 key={level.id}
                 type="button"
                 onClick={() => handleSelectLevel(level.id)}
-                className={`p-3.5 rounded-2xl border text-left transition-all relative overflow-hidden group flex items-center gap-3 cursor-pointer ${
+                className={`p-4 rounded-2xl border text-left transition-all relative overflow-hidden group flex items-center gap-3.5 cursor-pointer ${
                   isSelected
-                    ? 'border-sky-500 bg-sky-50 dark:bg-sky-950/50 shadow-xs ring-2 ring-sky-400/40'
-                    : 'border-slate-200 dark:border-slate-800 hover:border-sky-300 bg-white dark:bg-slate-800/60'
+                    ? 'border-teal-500 bg-gradient-to-br from-sky-50 to-teal-50/70 dark:from-sky-950/50 dark:to-teal-950/40 shadow-xs ring-2 ring-teal-400/40'
+                    : 'border-slate-200 dark:border-slate-800 hover:border-teal-300 bg-white dark:bg-slate-800/60'
                 }`}
               >
-                <div className="w-14 h-14 rounded-xl overflow-hidden shrink-0 bg-slate-100 border border-sky-200 shadow-2xs">
+                <div className="w-16 h-16 rounded-xl overflow-hidden shrink-0 bg-slate-100 border border-sky-200 shadow-2xs">
                   <img
                     src={level.imageSrc}
                     alt={level.title}
@@ -453,23 +461,23 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-1 mb-0.5">
-                    <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                    <span className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white truncate">
                       {level.levelName}
                     </span>
-                    <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 px-1.5 py-0.5 rounded-md shrink-0">
+                    <span className="text-[11px] font-extrabold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 px-2 py-0.5 rounded-md shrink-0">
                       +{level.rewardPoints} Pts/soal
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">
+                  <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 line-clamp-1">
                     {level.title}
                   </p>
-                  <div className="mt-1 flex items-center justify-between text-[10px] font-bold">
-                    <span className="text-sky-600 dark:text-sky-400">{tierLabel}</span>
+                  <div className="mt-1.5 flex items-center justify-between text-xs font-extrabold">
+                    <span className="text-teal-600 dark:text-teal-400">{tierLabel}</span>
                     <span
                       className={
                         answeredInLevel >= qInLevel.length && qInLevel.length > 0
                           ? 'text-emerald-600 dark:text-emerald-400'
-                          : 'text-slate-500 dark:text-slate-400'
+                          : 'text-slate-600 dark:text-slate-400'
                       }
                     >
                       Soal: {answeredInLevel}/{qInLevel.length}
@@ -629,12 +637,17 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
 
             {/* Solved Overlay */}
             {isSolved && (
-              <div className="absolute inset-0 bg-slate-900/65 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center text-white animate-in zoom-in-95 duration-300">
-                <div className="w-16 h-16 rounded-3xl bg-amber-400 text-slate-900 flex items-center justify-center mb-3 shadow-xl shadow-amber-400/40">
-                  <Trophy className="w-9 h-9" />
+              <div className="absolute inset-0 bg-slate-900/70 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center text-white animate-in zoom-in-95 duration-300">
+                <div className="w-20 h-20 rounded-3xl overflow-hidden border-2 border-amber-300 mb-3 shadow-xl shadow-amber-400/30 bg-white">
+                  <img
+                    src={mascotChampionImg}
+                    alt="Maskot Gigi Juara Puzzle"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
                 </div>
-                <h4 className="text-xl font-black text-white">Hore! Puzzle Selesai! 🎉</h4>
-                <p className="text-xs text-sky-100 mt-1 max-w-xs">
+                <h4 className="text-2xl font-black text-white">Hore! Puzzle Selesai! 🎉</h4>
+                <p className="text-xs sm:text-sm text-sky-100 mt-1 max-w-xs">
                   Kamu berhasil menyusun {currentLevel.levelName} dalam waktu{' '}
                   <span className="font-bold text-amber-300">{formatTime(seconds)}</span> dengan{' '}
                   <span className="font-bold text-amber-300">{moves} kali tukar</span>!
@@ -642,7 +655,7 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
                 <button
                   type="button"
                   onClick={() => setQuizModalOpen(true)}
-                  className="mt-4 py-3 px-6 bg-sky-500 hover:bg-sky-400 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-sky-500/40 transition-all flex items-center gap-2 cursor-pointer"
+                  className="mt-4 py-3 px-6 bg-gradient-to-r from-sky-600 to-teal-600 hover:from-sky-500 hover:to-teal-500 text-white font-extrabold text-sm rounded-xl shadow-lg transition-all flex items-center gap-2 cursor-pointer"
                 >
                   <Sparkles className="w-4 h-4 text-amber-300" />
                   Jawab Soal {currentLevel.levelName} ({levelQuestions.length} Soal)
@@ -651,8 +664,8 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
             )}
           </div>
 
-          <div className="mt-4 p-3 rounded-2xl bg-sky-50 dark:bg-slate-800/60 border border-sky-200 dark:border-slate-700 w-full max-w-[460px] text-center">
-            <p className="text-xs text-slate-700 dark:text-slate-300">
+          <div className="mt-4 p-3.5 rounded-2xl bg-sky-50 dark:bg-slate-800/60 border border-sky-200 dark:border-slate-700 w-full max-w-[460px] text-center">
+            <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300">
               💡 <strong>Cara Main Mudah:</strong> Klik keping gambar pertama yang ingin kamu pindahkan, lalu klik keping kedua untuk saling menukar posisi. Ulangi sampai semua keping rapi!
             </p>
           </div>
@@ -661,17 +674,22 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
         {/* Right Zone: Progress Scorecard, Level Quiz Info, Tips (with 23-Question Guide) & Access History */}
         <div className="lg:col-span-5 space-y-4">
           {/* Student 23-Question Scorecard & Access Counter */}
-          <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-sky-200 dark:border-slate-800 shadow-xs space-y-3.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-sky-500 text-white flex items-center justify-center shrink-0">
-                  <Award className="w-4 h-4" />
+          <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/90 dark:border-slate-800 shadow-xs space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-teal-400/70 bg-teal-900 shrink-0 shadow-xs">
+                  <img
+                    src={quizLogoImg}
+                    alt="Logo Penilaian Kuis Gigi"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover scale-[1.16]"
+                  />
                 </div>
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400 block">
-                    Penilaian & Poin Akhir Siswa
+                <div className="min-w-0">
+                  <span className="text-base sm:text-lg font-extrabold text-teal-600 dark:text-teal-400 block leading-snug">
+                    02. Penilaian &amp; Poin Akhir
                   </span>
-                  <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                  <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-snug">
                     Akses Puzzle Ke-#{activeAttempt.accessNumber}
                   </h3>
                 </div>
@@ -680,10 +698,10 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
               <button
                 type="button"
                 onClick={handleStartNewAccessSession}
-                className="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-slate-700 text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                className="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-slate-700 text-xs font-extrabold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
                 title="Simpan nilai saat ini dan mulai akses ulang dari 0/23 soal"
               >
-                <RefreshCw className="w-3 h-3" />
+                <RefreshCw className="w-3.5 h-3.5" />
                 <span>Akses Baru</span>
               </button>
             </div>
@@ -795,13 +813,22 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
           </div>
 
           {/* Quiz Preview Card for Active Level */}
-          <div className="bg-gradient-to-br from-sky-50 to-blue-50 dark:from-slate-800/60 dark:to-slate-800 p-5 rounded-3xl border border-sky-200 dark:border-slate-700 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sky-700 dark:text-sky-300 font-bold text-xs">
-                <HelpCircle className="w-4 h-4 text-sky-500" />
-                <span>Soal {currentLevel.levelName} ({levelQuestions.length} Soal):</span>
+          <div className="bg-gradient-to-br from-sky-50 to-teal-50/70 dark:from-slate-800/70 dark:to-slate-900 p-5 rounded-3xl border border-slate-200/90 dark:border-slate-700 space-y-3.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-11 h-11 rounded-full overflow-hidden border border-sky-300 dark:border-slate-600 bg-teal-900 shrink-0 shadow-2xs">
+                  <img
+                    src={quizLogoImg}
+                    alt="Ikon Soal Level Puzzle"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover scale-[1.16]"
+                  />
+                </div>
+                <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-snug">
+                  03. Soal {currentLevel.levelName} ({levelQuestions.length} Soal)
+                </h3>
               </div>
-              <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/60 px-2 py-0.5 rounded-full">
+              <span className="text-xs font-extrabold text-amber-800 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/60 px-2.5 py-1 rounded-full shrink-0">
                 +{activeQuestionReward} Pts
               </span>
             </div>
@@ -816,14 +843,14 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
                     key={q.id}
                     type="button"
                     onClick={() => setCurrentQuestionIndex(idx)}
-                    className={`w-7 h-7 rounded-lg text-[11px] font-bold font-mono transition-all cursor-pointer border ${
+                    className={`w-8 h-8 rounded-lg text-xs font-extrabold font-mono transition-all cursor-pointer border ${
                       isActive
-                        ? 'bg-sky-500 text-white border-sky-600 shadow-xs scale-105'
+                        ? 'bg-gradient-to-r from-sky-600 to-teal-600 text-white border-teal-600 shadow-xs scale-105'
                         : ans
                         ? ans.isCorrect
                           ? 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700'
                           : 'bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-700'
-                        : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-sky-400'
+                        : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-teal-400'
                     }`}
                     title={`Soal ${idx + 1} (${currentLevel.levelName})`}
                   >
@@ -834,7 +861,7 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
             </div>
 
             <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-sky-200 dark:border-slate-700">
-              <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 italic">
+              <p className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 italic">
                 &ldquo;{activeQuizQuestion.question}&rdquo;
               </p>
             </div>
@@ -842,58 +869,67 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
             <button
               type="button"
               onClick={() => setQuizModalOpen(true)}
-              className="w-full py-2.5 px-3 text-xs font-bold text-white bg-sky-500 hover:bg-sky-600 rounded-xl transition-colors flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+              className="w-full py-3 px-4 text-xs sm:text-sm font-extrabold text-white bg-gradient-to-r from-sky-600 to-teal-600 hover:from-sky-700 hover:to-teal-700 rounded-xl transition-colors flex items-center justify-center gap-2 shadow-xs cursor-pointer"
             >
               <span>
                 {existingAnswerForCurrent
                   ? `Lihat Pembahasan Soal ${currentQuestionIndex + 1}`
                   : `Jawab Soal ${currentQuestionIndex + 1} (${currentLevel.levelName})`}
               </span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-4 h-4" />
             </button>
           </div>
 
           {/* Quick Tip Card + Detailed 23-Question Guide Underneath */}
-          <div className="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-sky-200 dark:border-slate-800 space-y-3">
-            <div className="flex items-start gap-3">
-              <div className="w-12 h-12 rounded-2xl overflow-hidden shrink-0 bg-sky-100 border border-sky-200">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/90 dark:border-slate-800 space-y-4">
+            <div className="flex items-start gap-3.5">
+              <div className="w-14 h-14 rounded-2xl overflow-hidden shrink-0 bg-sky-100 border border-sky-200 shadow-2xs">
                 <img
                   src={currentLevel.imageSrc}
-                  alt="Mini Preview"
+                  alt="Mini Preview Puzzle"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />
               </div>
-              <div className="text-xs">
-                <p className="font-bold text-slate-900 dark:text-white">
-                  Tips Mudah Menyusun:
-                </p>
-                <p className="text-slate-500 dark:text-slate-400 text-[11px] leading-relaxed mt-0.5">
+              <div className="space-y-0.5">
+                <h4 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-snug">
+                  04. Tips Mudah Menyusun:
+                </h4>
+                <p className="text-slate-600 dark:text-slate-300 text-xs sm:text-sm leading-relaxed">
                   Cari kepingan yang ada gambar wajah atau sikat gigi terlebih dahulu agar lebih cepat jadi!
                 </p>
               </div>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-sky-50/90 dark:bg-slate-800/80 border border-sky-200 dark:border-slate-700 space-y-1.5">
-              <div className="flex items-center gap-1.5 text-xs font-extrabold text-sky-800 dark:text-sky-300">
-                <ClipboardList className="w-4 h-4 text-sky-500 shrink-0" />
-                <span>Ketentuan 23 Soal Kuis Puzzle Siswa:</span>
+            <div className="p-4 rounded-2xl bg-sky-50/90 dark:bg-slate-800/80 border border-sky-200 dark:border-slate-700 space-y-2.5">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl overflow-hidden border border-teal-200 dark:border-slate-600 bg-white shrink-0">
+                  <img
+                    src={brandLogoImg}
+                    alt="Logo Ketentuan 23 Soal GigiSehat"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <h5 className="text-base sm:text-lg font-extrabold text-teal-800 dark:text-teal-300 leading-snug">
+                  Ketentuan 23 Soal Kuis Puzzle Siswa
+                </h5>
               </div>
-              <p className="text-[11px] text-slate-700 dark:text-slate-300 leading-relaxed">
+              <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
                 Ada total <strong>{totalPoolCount} soal</strong> yang wajib diakses dan diselesaikan oleh siswa dari Level 1 sampai Level 3 dengan susunan soal yang berbeda dan berurutan dari termudah hingga tersulit:
               </p>
-              <ul className="text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5 pl-3 list-disc">
+              <ul className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 space-y-1 pl-4 list-disc">
                 <li>
                   <strong>Level 1 (Termudah):</strong> {levelBuckets[1]?.length || 7} soal dasar kebersihan gigi (+100 Pts/soal).
                 </li>
                 <li>
-                  <strong>Level 2 (Menengah):</strong> {levelBuckets[2]?.length || 8} soal kebiasaan & alat sikat gigi (+125 Pts/soal).
+                  <strong>Level 2 (Menengah):</strong> {levelBuckets[2]?.length || 8} soal kebiasaan &amp; alat sikat gigi (+125 Pts/soal).
                 </li>
                 <li>
-                  <strong>Level 3 (Tersulit):</strong> {levelBuckets[3]?.length || 8} soal analisis plak, asam & pencegahan karies (+150 Pts/soal).
+                  <strong>Level 3 (Tersulit):</strong> {levelBuckets[3]?.length || 8} soal analisis plak, asam &amp; pencegahan karies (+150 Pts/soal).
                 </li>
               </ul>
-              <p className="text-[10px] text-sky-700 dark:text-sky-400 font-semibold pt-0.5">
+              <p className="text-xs text-teal-700 dark:text-teal-400 font-bold pt-0.5">
                 Setiap jawaban langsung dinilai otomatis dan jumlah poin akhirmu tersimpan pada riwayat akses permainan puzzle ini.
               </p>
             </div>

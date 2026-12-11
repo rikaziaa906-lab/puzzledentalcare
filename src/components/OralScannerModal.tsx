@@ -3,6 +3,7 @@ import { Camera, RefreshCw, CheckCircle2, ShieldCheck, Sparkles, AlertCircle, Up
 import { sounds } from '../utils/soundEffects';
 import { triggerConfetti } from '../utils/confetti';
 import sampleSmileImg from '../assets/images/puzzle_healthy_smile_1792925489077.jpg';
+import scannerLogoImg from '../assets/images/icon_dental_scanner_1796960934498.jpg';
 
 interface OralScannerModalProps {
   onUnlockAchievement: (badgeId: string) => void;
@@ -257,18 +258,28 @@ export const OralScannerModal: React.FC<OralScannerModalProps> = ({
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-sky-500 via-sky-600 to-blue-600 rounded-3xl p-6 text-white shadow-md">
+      <div className="bg-gradient-to-r from-sky-600 via-sky-700 to-teal-600 rounded-3xl p-6 text-white shadow-md">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full backdrop-blur-xs">
-              Smart Oral Health Check
-            </span>
-            <h2 className="text-xl sm:text-2xl font-extrabold mt-1">
-              Pemindaian Kondisi Gigi dengan Kamera
-            </h2>
-            <p className="text-xs sm:text-sm text-sky-100 mt-1 max-w-xl">
-              Pindai senyummu secara berkala untuk memantau kebersihan enamel, kondisi gusi, dan menjaga kesegaran mulut.
-            </p>
+          <div className="flex items-start sm:items-center gap-4">
+            <div className="w-16 h-16 rounded-2xl overflow-hidden border-2 border-white/40 bg-teal-900 shadow-md shrink-0">
+              <img
+                src={scannerLogoImg}
+                alt="Logo Pindai Kesehatan Gigi"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div>
+              <span className="text-xs font-extrabold uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full backdrop-blur-xs">
+                Smart Oral Health Check
+              </span>
+              <h2 className="text-xl sm:text-2xl font-black mt-1.5">
+                Pemindaian Kondisi Gigi dengan Kamera
+              </h2>
+              <p className="text-xs sm:text-sm text-sky-100 mt-1 max-w-xl">
+                Pindai senyummu secara berkala untuk memantau kebersihan enamel, kondisi gusi, dan menjaga kesegaran mulut.
+              </p>
+            </div>
           </div>
 
           <div className="flex items-center gap-2">
@@ -317,7 +328,14 @@ export const OralScannerModal: React.FC<OralScannerModalProps> = ({
               />
             ) : (
               <div className="p-6 text-center text-slate-400 space-y-3">
-                <Camera className="w-12 h-12 mx-auto text-sky-400 opacity-60" />
+                <div className="w-16 h-16 rounded-2xl overflow-hidden border-2 border-sky-400/50 shadow-md mx-auto bg-teal-900">
+                  <img
+                    src={scannerLogoImg}
+                    alt="Kamera Pemindai Gigi"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
                 <p className="text-xs text-slate-300">
                   Nyalakan kamera depan atau unggah foto senyum untuk memulai analisis kebersihan gigi.
                 </p>
@@ -368,7 +386,7 @@ export const OralScannerModal: React.FC<OralScannerModalProps> = ({
             className={`w-full max-w-[440px] mt-3 py-3 px-6 rounded-xl font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 ${
               (!cameraActive && !uploadedImage) || isScanning
                 ? 'bg-slate-200 text-slate-400 cursor-not-allowed dark:bg-slate-800 dark:text-slate-600'
-                : 'bg-sky-500 hover:bg-sky-600 text-white shadow-sky-500/25 active:scale-98 cursor-pointer'
+                : 'bg-gradient-to-r from-sky-600 to-teal-600 hover:from-sky-700 hover:to-teal-700 text-white shadow-sky-500/25 active:scale-98 cursor-pointer'
             }`}
           >
             {isScanning ? (
@@ -394,9 +412,16 @@ export const OralScannerModal: React.FC<OralScannerModalProps> = ({
         {/* Right Viewport: Clinical Scan Results & Analysis */}
         <div className="lg:col-span-5 space-y-4">
           <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-sky-200 dark:border-slate-800 shadow-xs">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2 pb-3 border-b border-sky-100 dark:border-slate-800">
-              <ShieldCheck className="w-5 h-5 text-emerald-500" />
-              Hasil Pemindaian Oral Health
+            <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2.5 pb-3 border-b border-sky-100 dark:border-slate-800">
+              <div className="w-8 h-8 rounded-xl overflow-hidden border border-emerald-300 dark:border-emerald-700 shrink-0">
+                <img
+                  src={scannerLogoImg}
+                  alt="Hasil Pindai"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <span>Hasil Pemindaian Oral Health</span>
             </h3>
 
             {scanResult ? (
@@ -417,7 +442,14 @@ export const OralScannerModal: React.FC<OralScannerModalProps> = ({
                       Dipindai pukul {scanResult.scannedAt}
                     </span>
                   </div>
-                  <span className="text-4xl">🦷✨</span>
+                  <div className="w-14 h-14 rounded-2xl overflow-hidden border-2 border-emerald-300 dark:border-emerald-700 shadow-sm shrink-0 bg-teal-900">
+                    <img
+                      src={scannerLogoImg}
+                      alt="Skor Kesehatan Gigi"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
                 </div>
 
                 {/* Metric list */}

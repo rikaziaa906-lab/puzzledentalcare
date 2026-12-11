@@ -6,9 +6,7 @@ import {
   Play,
   Pause,
   RotateCcw,
-  Sparkles,
   CheckCircle2,
-  Clock,
   Youtube,
   ExternalLink,
   BookOpen,
@@ -16,6 +14,8 @@ import {
   Square,
   AlertTriangle,
 } from 'lucide-react';
+import cardBrushingImg from '../assets/images/icon_card_brushing_1796960475450.jpg';
+import brandLogoImg from '../assets/images/logo_gigisehat_brand_1796960473246.jpg';
 
 interface BrushingInteractiveModuleProps {
   user: UserProfile;
@@ -255,27 +255,37 @@ export const BrushingInteractiveModule: React.FC<BrushingInteractiveModuleProps>
   return (
     <div className="space-y-6">
       {/* Top Banner */}
-      <div className="bg-gradient-to-r from-sky-500 to-blue-600 rounded-3xl p-5 sm:p-6 text-white shadow-md">
+      <div className="bg-gradient-to-r from-sky-600 via-sky-700 to-teal-600 rounded-3xl p-5 sm:p-6 text-white shadow-md">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full">
-              Timer 4 Kuadran · Panduan & Video
-            </span>
-            <h2 className="text-xl sm:text-2xl font-extrabold mt-2">
-              Sikat Gigi 2 Menit & Tutorial 3 Teknik
-            </h2>
-            <p className="text-xs sm:text-sm text-sky-100 mt-1 max-w-xl">
-              Ikuti timer 30 detik per kuadran dan pelajari gerakan yang benar lewat panduan langkah tertulis maupun video tutorial.
-            </p>
+          <div className="flex items-start sm:items-center gap-4 min-w-0">
+            <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl overflow-hidden border-2 border-white/30 bg-white/10 shadow-md shrink-0">
+              <img
+                src={cardBrushingImg}
+                alt="Logo Sikat Gigi 2 Menit"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div className="min-w-0">
+              <span className="text-sm sm:text-base font-extrabold text-teal-100 block leading-snug">
+                Timer 4 Kuadran · Panduan &amp; Video
+              </span>
+              <h2 className="text-xl sm:text-2xl font-black mt-0.5 leading-snug">
+                Sikat Gigi 2 Menit &amp; Tutorial 3 Teknik
+              </h2>
+              <p className="text-xs sm:text-sm text-sky-100 mt-1 max-w-xl">
+                Ikuti timer 30 detik per kuadran dan pelajari gerakan yang benar lewat panduan langkah tertulis maupun video tutorial.
+              </p>
+            </div>
           </div>
 
           <div className="flex items-center gap-1.5 bg-white/15 p-1.5 rounded-2xl border border-white/20 shrink-0">
             <button
               type="button"
               onClick={() => setSelectedSessionType('morning')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer ${
+              className={`px-3.5 py-2 text-xs sm:text-sm font-extrabold rounded-xl transition-all cursor-pointer ${
                 selectedSessionType === 'morning'
-                  ? 'bg-white text-sky-700 shadow-sm'
+                  ? 'bg-white text-teal-700 shadow-sm'
                   : 'text-white hover:bg-white/10'
               }`}
             >
@@ -284,9 +294,9 @@ export const BrushingInteractiveModule: React.FC<BrushingInteractiveModuleProps>
             <button
               type="button"
               onClick={() => setSelectedSessionType('night')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer ${
+              className={`px-3.5 py-2 text-xs sm:text-sm font-extrabold rounded-xl transition-all cursor-pointer ${
                 selectedSessionType === 'night'
-                  ? 'bg-white text-sky-700 shadow-sm'
+                  ? 'bg-white text-teal-700 shadow-sm'
                   : 'text-white hover:bg-white/10'
               }`}
             >
@@ -299,13 +309,22 @@ export const BrushingInteractiveModule: React.FC<BrushingInteractiveModuleProps>
       {/* Main Two-Zone Sandbox: Timer & Tutorial */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Zone: Live 2-Minute Timer & 4-Quadrant Mouth Visualizer */}
-        <div className="lg:col-span-6 bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-sky-200 dark:border-slate-800 shadow-xs flex flex-col items-center">
-          <div className="w-full flex items-center justify-between pb-3 border-b border-sky-100 dark:border-slate-800">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Clock className="w-4 h-4 text-sky-500" />
-              Sesi 4 Kuadran Mulut (120 Detik)
-            </h3>
-            <span className="text-xs font-semibold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-slate-800 px-2.5 py-1 rounded-lg">
+        <div className="lg:col-span-6 bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200/90 dark:border-slate-800 shadow-xs flex flex-col items-center">
+          <div className="w-full flex items-center justify-between gap-2 pb-3.5 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-11 h-11 rounded-xl overflow-hidden border border-teal-200 dark:border-slate-700 bg-teal-50 shrink-0">
+                <img
+                  src={cardBrushingImg}
+                  alt="Ikon Sesi 4 Kuadran"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-snug">
+                01. Sesi 4 Kuadran Mulut (120 Detik)
+              </h3>
+            </div>
+            <span className="text-xs sm:text-sm font-extrabold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-slate-800 px-3 py-1 rounded-lg shrink-0">
               Kuadran {currentQuadrantIndex + 1} / 4
             </span>
           </div>
@@ -388,10 +407,10 @@ export const BrushingInteractiveModule: React.FC<BrushingInteractiveModuleProps>
             <button
               type="button"
               onClick={toggleTimer}
-              className={`flex-1 py-3 px-5 rounded-xl font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer ${
+              className={`flex-1 py-3 px-5 rounded-xl font-extrabold text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer ${
                 isRunning
                   ? 'bg-amber-500 hover:bg-amber-600 text-white'
-                  : 'bg-sky-500 hover:bg-sky-600 text-white'
+                  : 'bg-gradient-to-r from-sky-600 to-teal-600 hover:from-sky-700 hover:to-teal-700 text-white'
               }`}
             >
               {isRunning ? (
@@ -421,7 +440,7 @@ export const BrushingInteractiveModule: React.FC<BrushingInteractiveModuleProps>
             <div className="mt-4 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-200 flex items-center gap-2 animate-in fade-in">
               <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
               <span>
-                Hebat! Sesi menyikat gigi 2 menitmu tercatat ke riwayat harian & streak bertambah!
+                Hebat! Sesi menyikat gigi 2 menitmu tercatat ke riwayat harian &amp; streak bertambah!
               </span>
             </div>
           )}
@@ -429,16 +448,25 @@ export const BrushingInteractiveModule: React.FC<BrushingInteractiveModuleProps>
 
         {/* Right Zone: 3 Techniques Tutorial (Video + Interactive Written Steps) */}
         <div className="lg:col-span-6">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-sky-200 dark:border-slate-800 shadow-xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-sky-500" />
-                  Tutorial 3 Teknik Menyikat Gigi
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Pilih teknik dan pelajari lewat panduan tertulis atau tonton videonya:
-                </p>
+          <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200/90 dark:border-slate-800 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-xl overflow-hidden border border-sky-200 dark:border-slate-700 bg-sky-50 shrink-0">
+                  <img
+                    src={brandLogoImg}
+                    alt="Logo Tutorial Teknik GigiSehat"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div>
+                  <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-snug">
+                    02. Tutorial 3 Teknik Menyikat Gigi
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                    Pilih teknik dan pelajari lewat panduan tertulis atau tonton videonya:
+                  </p>
+                </div>
               </div>
             </div>
 
@@ -518,37 +546,43 @@ export const BrushingInteractiveModule: React.FC<BrushingInteractiveModuleProps>
             {tutorialMode === 'written' && (
               <div className="space-y-3.5 animate-in fade-in">
                 {/* Visual Stage */}
-                <div className="rounded-2xl bg-gradient-to-b from-sky-50 to-blue-50/70 dark:from-slate-800 dark:to-slate-800/50 border border-sky-100 dark:border-slate-700 p-4 flex items-center justify-between gap-4">
+                <div className="rounded-2xl bg-gradient-to-b from-sky-50 to-teal-50/60 dark:from-slate-800 dark:to-slate-800/50 border border-sky-100 dark:border-slate-700 p-4 flex items-center justify-between gap-4">
                   <div className="space-y-1">
-                    <span className="text-[11px] font-bold text-sky-700 dark:text-sky-300 bg-white dark:bg-slate-900 px-2.5 py-0.5 rounded-md border border-sky-200 dark:border-slate-700 inline-block">
+                    <span className="text-xs font-extrabold text-teal-700 dark:text-teal-300 bg-white dark:bg-slate-900 px-2.5 py-0.5 rounded-md border border-teal-200 dark:border-slate-700 inline-block">
                       {currentTutorial.badge}
                     </span>
-                    <h4 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                    <h4 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-snug">
                       {currentTutorial.title}
                     </h4>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-slate-600 dark:text-slate-300">
                       {currentTutorial.visualHint}
                     </p>
                   </div>
 
-                  {/* Clean Mini Diagram */}
+                  {/* Clean Custom SVG Tooth Technique Diagram */}
                   <div className="shrink-0 flex flex-col items-center">
                     {activeTechnique === 'vertical' && (
-                      <div className="text-center animate-bounce">
-                        <div className="w-10 h-4 bg-rose-300 dark:bg-rose-800 rounded-t-md mx-auto"></div>
-                        <div className="w-10 h-8 bg-white border-2 border-slate-300 rounded-b-md flex items-center justify-center text-[10px] font-bold text-slate-700">
-                          ↕
-                        </div>
+                      <div className="w-16 h-16 rounded-2xl bg-white dark:bg-slate-900 border border-sky-200 dark:border-slate-700 flex flex-col items-center justify-center shadow-2xs p-1.5">
+                        <svg viewBox="0 0 48 48" className="w-11 h-11" aria-hidden="true">
+                          <path d="M12 10c0-3 4-5 12-5s12 2 12 5c0 4-3 12-4 22-1 5-4 6-5 2l-3-8-3 8c-1 4-4 3-5-2-1-10-4-18-4-22z" fill="#e0f2fe" stroke="#0284c7" strokeWidth="2.5" />
+                          <path d="M24 12v20m0-20l-4 4m4-4l4 4m-4 16l-4-4m4 4l4-4" stroke="#0d9488" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
                       </div>
                     )}
                     {activeTechnique === 'horizontal' && (
-                      <div className="w-14 h-10 bg-white border-2 border-sky-300 rounded-lg flex items-center justify-center text-xs font-extrabold text-sky-600 shadow-2xs">
-                        ↔
+                      <div className="w-16 h-16 rounded-2xl bg-white dark:bg-slate-900 border border-sky-200 dark:border-slate-700 flex flex-col items-center justify-center shadow-2xs p-1.5">
+                        <svg viewBox="0 0 48 48" className="w-11 h-11" aria-hidden="true">
+                          <rect x="8" y="12" width="32" height="22" rx="7" fill="#e0f2fe" stroke="#0284c7" strokeWidth="2.5" />
+                          <path d="M13 23h22m-22 0l4-4m-4 4l4 4m18-4l-4-4m4 4l-4 4" stroke="#0d9488" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
                       </div>
                     )}
                     {activeTechnique === 'combination' && (
-                      <div className="w-12 h-12 rounded-full bg-white border-2 border-sky-400 flex items-center justify-center text-xs font-black text-sky-600 shadow-xs">
-                        45°
+                      <div className="w-16 h-16 rounded-2xl bg-white dark:bg-slate-900 border border-teal-300 dark:border-slate-700 flex flex-col items-center justify-center shadow-2xs p-1.5">
+                        <svg viewBox="0 0 48 48" className="w-11 h-11" aria-hidden="true">
+                          <circle cx="24" cy="24" r="17" fill="#e0f2fe" stroke="#0d9488" strokeWidth="2.5" strokeDasharray="4 2" />
+                          <text x="24" y="28" textAnchor="middle" fill="#0369a1" fontSize="13" fontWeight="900">45°</text>
+                        </svg>
                       </div>
                     )}
                   </div>
@@ -565,25 +599,25 @@ export const BrushingInteractiveModule: React.FC<BrushingInteractiveModuleProps>
                         onClick={() => setActiveStepIndex(idx)}
                         className={`w-full text-left p-3.5 rounded-2xl border transition-all cursor-pointer ${
                           isActive
-                            ? 'border-sky-500 bg-sky-50/80 dark:bg-sky-950/40 ring-1 ring-sky-400/40'
-                            : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 hover:border-sky-300'
+                            ? 'border-teal-500 bg-sky-50/80 dark:bg-sky-950/40 ring-1 ring-teal-400/40'
+                            : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 hover:border-teal-300'
                         }`}
                       >
                         <div className="flex items-start gap-3">
                           <span
-                            className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5 ${
+                            className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5 ${
                               isActive
-                                ? 'bg-sky-500 text-white'
+                                ? 'bg-gradient-to-br from-sky-600 to-teal-600 text-white'
                                 : 'bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600'
                             }`}
                           >
                             {idx + 1}
                           </span>
                           <div className="space-y-1">
-                            <p className="text-xs font-bold text-slate-900 dark:text-white">
+                            <p className="text-sm font-extrabold text-slate-900 dark:text-white">
                               {step.title}
                             </p>
-                            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                               {step.detail}
                             </p>
                           </div>

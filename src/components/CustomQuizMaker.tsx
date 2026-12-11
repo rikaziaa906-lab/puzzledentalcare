@@ -31,6 +31,8 @@ import {
   Headphones,
   Radio,
 } from 'lucide-react';
+import quizLogoImg from '../assets/images/icon_dental_quiz_1796960933213.jpg';
+import mascotChampionImg from '../assets/images/mascot_tooth_champion_1792925489190.jpg';
 
 interface CustomQuizMakerProps {
   user: UserProfile;
@@ -430,42 +432,48 @@ export const CustomQuizMaker: React.FC<CustomQuizMakerProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Banner */}
-      <div className={`rounded-3xl p-6 text-white shadow-md ${
-        isOperator
-          ? 'bg-gradient-to-r from-sky-600 via-sky-700 to-indigo-700 border border-sky-400/40'
-          : 'bg-gradient-to-r from-sky-500 via-sky-600 to-blue-600'
-      }`}>
+      <div className="rounded-3xl p-6 text-white shadow-md bg-gradient-to-r from-sky-600 via-sky-700 to-teal-600 border border-sky-400/30">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full backdrop-blur-xs flex items-center gap-1.5">
-                {isOperator ? '🛡️ Mode Operator / TGM Aktif' : '🎮 Mode Siswa: Tantangan Kuis Gigi'}
-              </span>
-              {isOperator && (
-                <span className="text-[10px] font-bold bg-amber-400 text-slate-900 px-2.5 py-0.5 rounded-full">
-                  Akses Kunci Jawaban & Bank Soal
-                </span>
-              )}
+          <div className="flex items-start sm:items-center gap-4 min-w-0">
+            <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-full overflow-hidden border-2 border-white/40 bg-teal-900 shadow-md shrink-0">
+              <img
+                src={quizLogoImg}
+                alt="Logo Kuis GigiSehat"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover scale-[1.16]"
+              />
             </div>
-            <h2 className="text-xl sm:text-2xl font-extrabold">
-              {isOperator
-                ? 'Kelola Bank Soal, Kunci Jawaban & Narasi Audio'
-                : 'Tantangan Kuis Kebersihan Gigi & Mulut'}
-            </h2>
-            <p className="text-xs sm:text-sm text-sky-100 mt-1 max-w-xl">
-              {isOperator
-                ? 'Lihat seluruh kunci jawaban kuis, buat soal baru, rekam narasi lisan mikrofon, atau unggah audio rekaman untuk siswa.'
-                : 'Dengarkan narasi audio soal secara lisan, pilih jawaban yang paling tepat, dan pelajari materi terkaitnya!'}
-            </p>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                <span className="text-sm sm:text-base font-extrabold text-teal-100 leading-snug">
+                  {isOperator ? 'Mode Operator / TGM Aktif' : '01. Tantangan Kuis Kesehatan Gigi'}
+                </span>
+                {isOperator && (
+                  <span className="text-xs font-extrabold bg-amber-400 text-slate-900 px-3 py-0.5 rounded-full">
+                    Akses Kunci Jawaban &amp; Bank Soal
+                  </span>
+                )}
+              </div>
+              <h2 className="text-xl sm:text-2xl font-black leading-snug">
+                {isOperator
+                  ? 'Kelola Bank Soal, Kunci Jawaban & Narasi Audio'
+                  : 'Tantangan Kuis Kebersihan Gigi & Mulut'}
+              </h2>
+              <p className="text-xs sm:text-sm text-sky-100 mt-1 max-w-xl">
+                {isOperator
+                  ? 'Lihat seluruh kunci jawaban kuis, buat soal baru, rekam narasi lisan mikrofon, atau unggah audio rekaman untuk siswa.'
+                  : 'Dengarkan narasi audio soal secara lisan, pilih jawaban yang paling tepat, dan pelajari materi terkaitnya!'}
+              </p>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             {isOperator ? (
               <>
                 <button
                   type="button"
                   onClick={handleStartCreate}
-                  className="py-2.5 px-4 bg-white text-sky-700 hover:bg-sky-50 font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                  className="py-2.5 px-4 bg-white text-sky-700 hover:bg-sky-50 font-extrabold text-xs sm:text-sm rounded-xl shadow-xs transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                 >
                   <PlusCircle className="w-4 h-4 text-sky-600" />
                   Buat Soal Baru
@@ -475,7 +483,7 @@ export const CustomQuizMaker: React.FC<CustomQuizMakerProps> = ({
                   <button
                     type="button"
                     onClick={handleStartPlay}
-                    className="py-2.5 px-4 bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                    className="py-2.5 px-4 bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold text-xs sm:text-sm rounded-xl shadow-xs transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                   >
                     <Play className="w-4 h-4 fill-slate-900" />
                     Uji Coba Kuis ({customQuizzes.length})
@@ -487,7 +495,7 @@ export const CustomQuizMaker: React.FC<CustomQuizMakerProps> = ({
                 <button
                   type="button"
                   onClick={handleStartPlay}
-                  className="py-2.5 px-4 bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                  className="py-2.5 px-5 bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold text-xs sm:text-sm rounded-xl shadow-xs transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                 >
                   <Play className="w-4 h-4 fill-slate-900" />
                   Mulai Tantangan Kuis ({customQuizzes.length} Soal)
@@ -586,17 +594,24 @@ export const CustomQuizMaker: React.FC<CustomQuizMakerProps> = ({
         <div className="space-y-4">
           {customQuizzes.length === 0 ? (
             <div className="p-12 text-center bg-white dark:bg-slate-900 rounded-3xl border border-sky-200 dark:border-slate-800 space-y-3">
-              <HelpCircle className="w-12 h-12 mx-auto text-sky-400 opacity-60" />
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              <div className="w-16 h-16 mx-auto rounded-full overflow-hidden border-2 border-teal-300 bg-teal-900">
+                <img
+                  src={quizLogoImg}
+                  alt="Logo Buat Soal Gigi"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover scale-[1.16]"
+                />
+              </div>
+              <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
                 Belum Ada Soal Kuis Buatan Sendiri
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
                 Buatlah soal kuis pertamamu lengkap dengan rekaman narasi suara agar teman-temanmu dapat mendengarkan secara lisan!
               </p>
               <button
                 type="button"
                 onClick={handleStartCreate}
-                className="mt-2 py-2.5 px-5 bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs rounded-xl shadow-xs transition-all inline-flex items-center gap-1.5"
+                className="mt-2 py-2.5 px-5 bg-gradient-to-r from-sky-600 to-teal-600 hover:from-sky-700 hover:to-teal-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all inline-flex items-center gap-1.5"
               >
                 <PlusCircle className="w-4 h-4" />
                 Mulai Buat Soal Sekarang
@@ -605,12 +620,12 @@ export const CustomQuizMaker: React.FC<CustomQuizMakerProps> = ({
           ) : (
             <div className="space-y-4">
               {/* Rekap Kunci Jawaban Cepat (Khusus Operator) */}
-              <div className="p-4 rounded-2xl bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70 space-y-2">
+              <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold text-amber-900 dark:text-amber-200">
-                    🔑 Rekap Kunci Jawaban Kuis (Hanya Terlihat oleh Operator)
+                  <span className="text-sm sm:text-base font-extrabold text-amber-900 dark:text-amber-200">
+                    Rekap Kunci Jawaban Kuis (Hanya Terlihat oleh Operator)
                   </span>
-                  <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 font-mono">
+                  <span className="text-xs font-extrabold text-amber-700 dark:text-amber-300 font-mono">
                     {customQuizzes.length} Soal
                   </span>
                 </div>
@@ -1143,38 +1158,48 @@ export const CustomQuizMaker: React.FC<CustomQuizMakerProps> = ({
             <div className="space-y-6">
               {/* Header Progress */}
               <div className="flex items-center justify-between pb-3 border-b border-sky-100 dark:border-slate-800">
-                <span className="text-xs font-bold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 px-3 py-1 rounded-full border border-sky-200 dark:border-sky-800">
-                  Soal {playIndex + 1} dari {customQuizzes.length}
-                </span>
+                <div className="flex items-center gap-2.5">
+                  <div className="w-10 h-10 rounded-full overflow-hidden border border-teal-300 dark:border-slate-700 bg-teal-900 shrink-0">
+                    <img
+                      src={quizLogoImg}
+                      alt="Ikon Soal Kuis"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover scale-[1.16]"
+                    />
+                  </div>
+                  <span className="text-sm sm:text-base font-extrabold text-teal-700 dark:text-teal-300">
+                    Soal {playIndex + 1} dari {customQuizzes.length}
+                  </span>
+                </div>
 
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                <div className="flex items-center gap-3">
+                  <span className="text-xs sm:text-sm font-extrabold text-emerald-600 dark:text-emerald-400">
                     Benar: {correctCount}
                   </span>
-                  <span className="text-xs font-bold text-amber-500 flex items-center gap-1 font-mono">
-                    <Star className="w-3.5 h-3.5 fill-amber-400" />
+                  <span className="text-xs sm:text-sm font-extrabold text-amber-500 flex items-center gap-1 font-mono">
+                    <Star className="w-4 h-4 fill-amber-400" />
                     +{totalEarnedPoints} Pts
                   </span>
                 </div>
               </div>
 
               {/* Progress Bar */}
-              <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <div className="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                 <div
-                  className="h-full bg-sky-500 transition-all duration-300 rounded-full"
+                  className="h-full bg-gradient-to-r from-sky-600 to-teal-500 transition-all duration-300 rounded-full"
                   style={{ width: `${((playIndex + 1) / customQuizzes.length) * 100}%` }}
                 ></div>
               </div>
 
               {/* Current Question & Audio Narration Trigger */}
               <div className="p-5 rounded-2xl bg-sky-50/70 dark:bg-slate-800/60 border border-sky-200 dark:border-slate-700 space-y-3">
-                <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
                   <span>Kategori: {customQuizzes[playIndex].category}</span>
                   <span>Oleh: {customQuizzes[playIndex].author}</span>
                 </div>
 
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                  <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-relaxed flex-1">
+                  <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white leading-relaxed flex-1">
                     {customQuizzes[playIndex].question}
                   </h3>
 
@@ -1418,13 +1443,18 @@ export const CustomQuizMaker: React.FC<CustomQuizMakerProps> = ({
           ) : (
             /* Quiz Completed View */
             <div className="text-center py-6 space-y-4 animate-in zoom-in-95">
-              <div className="w-16 h-16 rounded-3xl bg-amber-400 text-slate-900 flex items-center justify-center mx-auto shadow-xl shadow-amber-400/30">
-                <Trophy className="w-9 h-9" />
+              <div className="w-20 h-20 rounded-3xl overflow-hidden border-2 border-amber-400 mx-auto shadow-xl shadow-amber-400/30 bg-white">
+                <img
+                  src={mascotChampionImg}
+                  alt="Maskot Gigi Juara Kuis"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
               </div>
-              <h3 className="text-xl font-black text-slate-900 dark:text-white">
+              <h3 className="text-2xl font-black text-slate-900 dark:text-white">
                 Tantangan Kuis Selesai! 🎉
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
                 Kamu menjawab <span className="font-bold text-emerald-600 dark:text-emerald-400">{correctCount}</span> dari <span className="font-bold">{customQuizzes.length}</span> soal dengan tepat.
               </p>
 
@@ -1439,9 +1469,9 @@ export const CustomQuizMaker: React.FC<CustomQuizMakerProps> = ({
                 <button
                   type="button"
                   onClick={handleStartPlay}
-                  className="py-2.5 px-4 bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="py-2.5 px-5 bg-gradient-to-r from-sky-600 to-teal-600 hover:from-sky-700 hover:to-teal-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
+                  <RotateCcw className="w-4 h-4" />
                   Ulangi Kuis
                 </button>
                 {isOperator && (
@@ -1450,7 +1480,7 @@ export const CustomQuizMaker: React.FC<CustomQuizMakerProps> = ({
                     onClick={() => setActiveTab('list')}
                     className="py-2.5 px-4 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                   >
-                    Kembali ke Bank Soal & Kunci
+                    Kembali ke Bank Soal &amp; Kunci
                   </button>
                 )}
               </div>

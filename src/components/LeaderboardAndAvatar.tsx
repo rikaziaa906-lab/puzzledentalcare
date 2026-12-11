@@ -13,6 +13,8 @@ import {
   Loader2,
   Users,
 } from 'lucide-react';
+import mascotChampionImg from '../assets/images/mascot_tooth_champion_1792925489190.jpg';
+import brandLogoImg from '../assets/images/logo_gigisehat_brand_1796960473246.jpg';
 
 interface LeaderboardAndAvatarProps {
   user: UserProfile;
@@ -161,24 +163,34 @@ export const LeaderboardAndAvatar: React.FC<LeaderboardAndAvatarProps> = ({ user
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-sky-500 via-sky-600 to-blue-600 rounded-3xl p-6 text-white shadow-md">
+      <div className="bg-gradient-to-r from-sky-600 via-sky-700 to-teal-600 rounded-3xl p-6 text-white shadow-md">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full backdrop-blur-xs">
-              Motivasi & Peringkat Kelas 9
-            </span>
-            <h2 className="text-xl sm:text-2xl font-extrabold mt-1">
-              Evolusi Avatar Gigi Juara & Papan Peringkat
-            </h2>
-            <p className="text-xs sm:text-sm text-sky-100 mt-1 max-w-xl">
-              Lihat perkembangan avatar gigimu dan bandingkan total skor secara langsung dengan teman-teman kelas 9!
-            </p>
+          <div className="flex items-start sm:items-center gap-4">
+            <div className="w-16 h-16 rounded-2xl overflow-hidden border-2 border-white/40 bg-white shadow-md shrink-0">
+              <img
+                src={mascotChampionImg}
+                alt="Logo Avatar Gigi Juara"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div>
+              <span className="text-xs font-extrabold uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full backdrop-blur-xs">
+                Motivasi &amp; Peringkat Kelas 9
+              </span>
+              <h2 className="text-xl sm:text-2xl font-black mt-1.5">
+                Evolusi Avatar Gigi Juara &amp; Papan Peringkat
+              </h2>
+              <p className="text-xs sm:text-sm text-sky-100 mt-1 max-w-xl">
+                Lihat perkembangan avatar gigimu dan bandingkan total skor secara langsung dengan teman-teman kelas 9!
+              </p>
+            </div>
           </div>
 
           <button
             type="button"
             onClick={handleCheerMascot}
-            className="py-2.5 px-4 bg-white text-sky-700 hover:bg-sky-50 font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+            className="py-2.5 px-4 bg-white text-sky-700 hover:bg-sky-50 font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer shrink-0"
           >
             <Sparkles className="w-4 h-4 text-amber-500" />
             Beri Semangat Avatar!
@@ -190,8 +202,8 @@ export const LeaderboardAndAvatar: React.FC<LeaderboardAndAvatarProps> = ({ user
         {/* Left Zone: Growing Avatar Mascot Visualizer */}
         <div className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-3xl p-6 border border-sky-200 dark:border-slate-800 shadow-xs flex flex-col items-center">
           <div className="w-full flex items-center justify-between pb-3 border-b border-sky-100 dark:border-slate-800 mb-4">
-            <span className="text-xs font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider">
-              Avatar Gigi Juara
+            <span className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
+              01. Avatar Gigi Juara
             </span>
             <span className="text-xs font-extrabold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-2.5 py-0.5 rounded-full border border-amber-200 dark:border-amber-800">
               Level {tier.level}
@@ -265,14 +277,23 @@ export const LeaderboardAndAvatar: React.FC<LeaderboardAndAvatarProps> = ({ user
         {/* Right Zone: Live Firestore Leaderboard */}
         <div className="lg:col-span-7 bg-white dark:bg-slate-900 rounded-3xl p-6 border border-sky-200 dark:border-slate-800 shadow-xs space-y-4">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-sky-100 dark:border-slate-800">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <Trophy className="w-4 h-4 text-amber-500" />
-                Papan Peringkat Sahabat Gigi Kelas 9
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Skor langsung tersinkronisasi dari seluruh siswa yang aktif belajar
-              </p>
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl overflow-hidden border border-sky-200 dark:border-slate-700 shrink-0">
+                <img
+                  src={brandLogoImg}
+                  alt="Papan Peringkat GigiSehat"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div>
+                <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
+                  02. Papan Peringkat Sahabat Gigi Kelas 9
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Skor langsung tersinkronisasi dari seluruh siswa yang aktif belajar
+                </p>
+              </div>
             </div>
 
             {/* Grade 9A - 9F Filter buttons */}

@@ -13,6 +13,9 @@ import {
   Apple,
   Award,
 } from 'lucide-react';
+import cardToolsImg from '../assets/images/icon_card_tools_1796960473394.jpg';
+import scannerLogoImg from '../assets/images/icon_dental_scanner_1796960934498.jpg';
+import brandLogoImg from '../assets/images/logo_gigisehat_brand_1796960473246.jpg';
 
 interface ToolsAndFoodGuideProps {
   onAddScore?: (points: number) => void;
@@ -59,47 +62,67 @@ export const ToolsAndFoodGuide: React.FC<ToolsAndFoodGuideProps> = ({ onAddScore
   return (
     <div className="space-y-6">
       {/* Navigation Segmented Control */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3 rounded-2xl border border-sky-200 dark:border-slate-800 shadow-xs">
-        <div>
-          <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-sky-500" />
-            Panduan Alat & Makanan Sahabat Gigi
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Pemilihan sikat & pasta gigi yang tepat, serta nutrisi pelindung enamel
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 rounded-3xl border border-sky-200 dark:border-slate-800 shadow-xs">
+        <div className="flex items-center gap-3.5">
+          <div className="w-12 h-12 rounded-2xl overflow-hidden border border-sky-200 dark:border-slate-700 bg-sky-50 shadow-xs shrink-0">
+            <img
+              src={cardToolsImg}
+              alt="Logo Alat & Makanan Gigi"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover"
+            />
+          </div>
+          <div>
+            <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-snug">
+              01. Panduan Alat &amp; Makanan Sahabat Gigi
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Pemilihan sikat &amp; pasta gigi yang tepat, serta nutrisi pelindung enamel
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
+        <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-slate-100 dark:bg-slate-800 rounded-2xl">
           <button
+            type="button"
             onClick={() => setActiveTab('tools')}
-            className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
+            className={`px-3.5 py-2 text-xs font-bold rounded-xl transition-all flex items-center gap-2 cursor-pointer ${
               activeTab === 'tools'
-                ? 'bg-white dark:bg-slate-900 text-sky-600 dark:text-sky-300 shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                ? 'bg-gradient-to-r from-sky-600 to-teal-600 text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            🪥 Rekomendasi Sikat & Pasta
+            <img
+              src={brandLogoImg}
+              alt="Ikon Sikat"
+              referrerPolicy="no-referrer"
+              className="w-4 h-4 rounded-sm object-cover shrink-0"
+            />
+            <span>Rekomendasi Sikat &amp; Pasta</span>
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab('food-sorter')}
-            className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
+            className={`px-3.5 py-2 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'food-sorter'
-                ? 'bg-white dark:bg-slate-900 text-sky-600 dark:text-sky-300 shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                ? 'bg-gradient-to-r from-sky-600 to-teal-600 text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            🎮 Kuis Pilah Makanan
+            <Award className="w-3.5 h-3.5 shrink-0" />
+            <span>Kuis Pilah Makanan</span>
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab('food-catalog')}
-            className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
+            className={`px-3.5 py-2 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'food-catalog'
-                ? 'bg-white dark:bg-slate-900 text-sky-600 dark:text-sky-300 shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                ? 'bg-gradient-to-r from-sky-600 to-teal-600 text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            🍎 Ensiklopedia Nutrisi
+            <Apple className="w-3.5 h-3.5 shrink-0" />
+            <span>Ensiklopedia Nutrisi</span>
           </button>
         </div>
       </div>
@@ -109,8 +132,8 @@ export const ToolsAndFoodGuide: React.FC<ToolsAndFoodGuideProps> = ({ onAddScore
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Condition Selector Deck */}
           <div className="lg:col-span-4 space-y-2.5">
-            <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
-              Pilih Kondisi Gigi Kamu:
+            <h4 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white mb-2">
+              02. Pilih Kondisi Gigi Kamu:
             </h4>
             {TOOL_RECOMMENDATIONS.map((item) => {
               const active = item.id === selectedConditionId;
@@ -148,9 +171,16 @@ export const ToolsAndFoodGuide: React.FC<ToolsAndFoodGuideProps> = ({ onAddScore
 
             {/* Toothbrush card */}
             <div className="p-5 rounded-2xl bg-sky-50/70 dark:bg-slate-800/60 border border-sky-200 dark:border-slate-700 space-y-3">
-              <div className="flex items-center gap-2">
-                <span className="text-xl">🪥</span>
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl overflow-hidden border border-sky-200 dark:border-slate-600 bg-white shrink-0">
+                  <img
+                    src={brandLogoImg}
+                    alt="Sikat Gigi"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <h4 className="text-base font-extrabold text-slate-900 dark:text-white">
                   Sikat Gigi yang Dianjurkan
                 </h4>
               </div>
@@ -178,14 +208,21 @@ export const ToolsAndFoodGuide: React.FC<ToolsAndFoodGuideProps> = ({ onAddScore
             </div>
 
             {/* Toothpaste card */}
-            <div className="p-5 rounded-2xl bg-blue-50/70 dark:bg-slate-800/60 border border-blue-200 dark:border-slate-700 space-y-3">
-              <div className="flex items-center gap-2">
-                <span className="text-xl">🧴</span>
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+            <div className="p-5 rounded-2xl bg-teal-50/60 dark:bg-slate-800/60 border border-teal-200 dark:border-slate-700 space-y-3">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl overflow-hidden border border-teal-200 dark:border-slate-600 bg-teal-900 shrink-0">
+                  <img
+                    src={scannerLogoImg}
+                    alt="Pasta Gigi"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <h4 className="text-base font-extrabold text-slate-900 dark:text-white">
                   Kandungan Pasta Gigi yang Tepat
                 </h4>
               </div>
-              <p className="text-xs font-semibold text-blue-700 dark:text-blue-300">
+              <p className="text-xs font-semibold text-teal-700 dark:text-teal-300">
                 {currentCondition.recommendedPaste.type}
               </p>
               <p className="text-xs text-slate-700 dark:text-slate-300">
@@ -221,13 +258,23 @@ export const ToolsAndFoodGuide: React.FC<ToolsAndFoodGuideProps> = ({ onAddScore
       {activeTab === 'food-sorter' && (
         <div className="max-w-2xl mx-auto bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-sky-200 dark:border-slate-800 shadow-sm flex flex-col items-center">
           <div className="w-full flex items-center justify-between pb-4 border-b border-sky-100 dark:border-slate-800 mb-6">
-            <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">
-                Tantangan Edukasi Interaktif
-              </span>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Pilah: Sahabat Gigi 🍏 vs Perusak Gigi 🍬
-              </h3>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl overflow-hidden border border-sky-200 dark:border-slate-700 shrink-0">
+                <img
+                  src={cardToolsImg}
+                  alt="Kuis Pilah Makanan"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">
+                  Tantangan Edukasi Interaktif
+                </span>
+                <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
+                  Pilah Makanan: Sahabat Gigi vs Perusak Gigi
+                </h3>
+              </div>
             </div>
             <div className="flex items-center gap-3">
               <span className="text-xs font-bold text-amber-500 bg-amber-50 dark:bg-amber-950/40 px-3 py-1 rounded-lg border border-amber-200 dark:border-amber-800">
@@ -325,9 +372,9 @@ export const ToolsAndFoodGuide: React.FC<ToolsAndFoodGuideProps> = ({ onAddScore
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Healthy section */}
             <div className="space-y-3">
-              <div className="flex items-center gap-2 pb-2 border-b border-emerald-200 dark:border-emerald-800">
-                <ShieldCheck className="w-5 h-5 text-emerald-500" />
-                <h3 className="text-sm font-bold text-emerald-700 dark:text-emerald-400">
+              <div className="flex items-center gap-2.5 pb-2 border-b border-emerald-200 dark:border-emerald-800">
+                <ShieldCheck className="w-5 h-5 text-emerald-500 shrink-0" />
+                <h3 className="text-base font-extrabold text-emerald-700 dark:text-emerald-400">
                   Makanan Sahabat Gigi (Penguat Enamel)
                 </h3>
               </div>
@@ -361,10 +408,10 @@ export const ToolsAndFoodGuide: React.FC<ToolsAndFoodGuideProps> = ({ onAddScore
 
             {/* Harmful section */}
             <div className="space-y-3">
-              <div className="flex items-center gap-2 pb-2 border-b border-rose-200 dark:border-rose-800">
-                <ShieldAlert className="w-5 h-5 text-rose-500" />
-                <h3 className="text-sm font-bold text-rose-700 dark:text-rose-400">
-                  Makanan & Minuman Perusak Gigi (Asam & Gula)
+              <div className="flex items-center gap-2.5 pb-2 border-b border-rose-200 dark:border-rose-800">
+                <ShieldAlert className="w-5 h-5 text-rose-500 shrink-0" />
+                <h3 className="text-base font-extrabold text-rose-700 dark:text-rose-400">
+                  Makanan &amp; Minuman Perusak Gigi (Asam &amp; Gula)
                 </h3>
               </div>
               <div className="space-y-3">

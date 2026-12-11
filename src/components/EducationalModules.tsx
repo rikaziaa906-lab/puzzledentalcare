@@ -9,8 +9,6 @@ import {
   Pause,
   Square,
   CheckCircle2,
-  Sparkles,
-  Headphones,
   Clock,
   PlusCircle,
   Image as ImageIcon,
@@ -18,14 +16,13 @@ import {
   Edit2,
   Trash2,
   X,
-  User,
-  Download,
-  Eye,
   BookOpen,
   Maximize2,
-  Youtube,
-  Film,
 } from 'lucide-react';
+import cardEducationImg from '../assets/images/icon_card_education_1796960473934.jpg';
+import videoLogoImg from '../assets/images/icon_dental_video_1796960934527.jpg';
+import brandLogoImg from '../assets/images/logo_gigisehat_brand_1796960473246.jpg';
+import posterSampleImg from '../assets/images/poster_infografis_gigi_sehat_1792930456839.jpg';
 
 interface EducationalModulesProps {
   articles: EducationalArticle[];
@@ -256,44 +253,61 @@ export const EducationalModules: React.FC<EducationalModulesProps> = ({
   return (
     <div className="space-y-6">
       {/* Sub-tab Navigation: Poster & Infografis, Buku Saku (E-Book), Video YouTube */}
-      <div className="flex items-center gap-2 p-1.5 bg-white dark:bg-slate-900 rounded-2xl border border-sky-200 dark:border-slate-800 shadow-2xs overflow-x-auto scrollbar-none">
+      <div className="flex items-center gap-2 p-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-x-auto scrollbar-none">
         <button
           type="button"
           onClick={() => setActiveSubTab('posters')}
-          className={`py-2.5 px-4 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+          className={`py-2 px-4 rounded-xl text-xs sm:text-sm font-extrabold transition-all flex items-center gap-2.5 whitespace-nowrap cursor-pointer ${
             activeSubTab === 'posters'
-              ? 'bg-sky-500 text-white shadow-xs'
+              ? 'bg-gradient-to-r from-sky-600 to-teal-600 text-white shadow-xs'
               : 'text-slate-600 dark:text-slate-300 hover:bg-sky-50 dark:hover:bg-slate-800'
           }`}
         >
-          <ImageIcon className="w-4 h-4" />
-          <span>🖼️ Infografis & Poster Edukasi</span>
+          <img
+            src={posterSampleImg}
+            alt="Ikon Poster Gigi"
+            referrerPolicy="no-referrer"
+            className="w-6 h-6 rounded-md object-cover border border-white/30 shrink-0"
+          />
+          <span>Infografis &amp; Poster Edukasi</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveSubTab('ebook')}
-          className={`py-2.5 px-4 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+          className={`py-2 px-4 rounded-xl text-xs sm:text-sm font-extrabold transition-all flex items-center gap-2.5 whitespace-nowrap cursor-pointer ${
             activeSubTab === 'ebook'
-              ? 'bg-sky-500 text-white shadow-xs'
+              ? 'bg-gradient-to-r from-sky-600 to-teal-600 text-white shadow-xs'
               : 'text-slate-600 dark:text-slate-300 hover:bg-sky-50 dark:hover:bg-slate-800'
           }`}
         >
-          <BookOpen className="w-4 h-4" />
-          <span>📖 Buku Saku Digital (E-Book 6 Bab)</span>
+          <img
+            src={cardEducationImg}
+            alt="Ikon Buku Saku Gigi"
+            referrerPolicy="no-referrer"
+            className="w-6 h-6 rounded-md object-cover border border-white/30 shrink-0"
+          />
+          <span>Buku Saku Digital (E-Book 6 Bab)</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveSubTab('videos')}
-          className={`py-2.5 px-4 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+          className={`py-2 px-4 rounded-xl text-xs sm:text-sm font-extrabold transition-all flex items-center gap-2.5 whitespace-nowrap cursor-pointer ${
             activeSubTab === 'videos'
-              ? 'bg-sky-500 text-white shadow-xs'
+              ? 'bg-gradient-to-r from-sky-600 to-teal-600 text-white shadow-xs'
               : 'text-slate-600 dark:text-slate-300 hover:bg-sky-50 dark:hover:bg-slate-800'
           }`}
         >
-          <Youtube className="w-4 h-4 text-rose-500" />
-          <span>▶️ Video YouTube Edukasi</span>
+          <div className="w-6 h-6 rounded-md overflow-hidden border border-white/30 shrink-0">
+            <img
+              src={videoLogoImg}
+              alt="Ikon Video Gigi"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover scale-[1.22]"
+            />
+          </div>
+          <span>Video YouTube Edukasi</span>
         </button>
       </div>
 
@@ -312,20 +326,25 @@ export const EducationalModules: React.FC<EducationalModulesProps> = ({
       {activeSubTab === 'posters' && (
         <>
           {/* Audio Reader Sticky Bar with Add Material Action */}
-          <div className="bg-gradient-to-r from-sky-500 via-sky-600 to-blue-600 rounded-3xl p-5 text-white shadow-md">
+          <div className="bg-gradient-to-r from-sky-600 via-sky-700 to-teal-600 rounded-3xl p-5 sm:p-6 text-white shadow-md">
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center shrink-0">
-              <Headphones className="w-6 h-6 text-white" />
+              <div className="flex items-center gap-4">
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl overflow-hidden border-2 border-white/30 bg-white/10 shadow-md shrink-0">
+              <img
+                src={cardEducationImg}
+                alt="Logo Narator Materi Gigi"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
             </div>
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">
+              <span className="text-sm sm:text-base font-extrabold text-teal-100 block leading-snug">
                 Audio Narator Edukasi (Bahasa Indonesia)
               </span>
-              <h3 className="text-base sm:text-lg font-extrabold mt-0.5">
+              <h3 className="text-lg sm:text-2xl font-black mt-0.5 leading-snug">
                 Dengarkan Materi Sambil Beraktivitas
               </h3>
-              <p className="text-xs text-sky-100 line-clamp-1">
+              <p className="text-xs sm:text-sm text-sky-100 line-clamp-1 mt-0.5">
                 Sedang memutar: {currentArticle?.title}
               </p>
             </div>
@@ -383,10 +402,10 @@ export const EducationalModules: React.FC<EducationalModulesProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Zone: Article Selector & Category Filter */}
         <div className="lg:col-span-4 space-y-3">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 border border-sky-200 dark:border-slate-800 shadow-xs space-y-3">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 border border-slate-200/90 dark:border-slate-800 shadow-xs space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                Daftar Materi & Poster ({articles.length})
+              <h4 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
+                01. Daftar Materi &amp; Poster ({articles.length})
               </h4>
               {isOperator && (
                 <button
@@ -476,8 +495,13 @@ export const EducationalModules: React.FC<EducationalModulesProps> = ({
                         />
                       </div>
                     ) : (
-                      <div className="w-10 h-10 rounded-xl bg-sky-100 dark:bg-slate-700 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
-                        <BookOpen className="w-4 h-4" />
+                      <div className="w-12 h-12 rounded-xl overflow-hidden shrink-0 border border-teal-200 dark:border-slate-700 bg-sky-50">
+                        <img
+                          src={cardEducationImg}
+                          alt="Ikon Artikel Gigi"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
                       </div>
                     )}
 
@@ -617,14 +641,23 @@ export const EducationalModules: React.FC<EducationalModulesProps> = ({
 
               {/* Key Takeaways Box */}
               {currentArticle.keyTakeaways?.length > 0 && (
-                <div className="p-5 rounded-2xl bg-gradient-to-br from-sky-50 to-blue-50 dark:from-slate-800/80 dark:to-slate-800 border border-sky-200 dark:border-slate-700 space-y-3">
-                  <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-sky-500" />
-                    Poin Penting untuk Diingat Remaja:
-                  </h4>
+                <div className="p-5 rounded-2xl bg-gradient-to-br from-sky-50 to-teal-50/80 dark:from-slate-800/80 dark:to-slate-800 border border-sky-200 dark:border-slate-700 space-y-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl overflow-hidden border border-teal-200 dark:border-slate-600 bg-white shrink-0">
+                      <img
+                        src={brandLogoImg}
+                        alt="Logo Poin Penting GigiSehat"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <h4 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-snug">
+                      02. Poin Penting untuk Diingat Remaja
+                    </h4>
+                  </div>
                   <div className="space-y-2">
                     {currentArticle.keyTakeaways.map((takeaway, idx) => (
-                      <div key={idx} className="flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-300">
+                      <div key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
                         <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                         <span>{takeaway}</span>
                       </div>

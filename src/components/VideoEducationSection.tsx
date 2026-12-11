@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { EducationalVideo } from '../types';
 import { EDUCATIONAL_VIDEOS } from '../data/researchQuestionnaire';
-import { Play, ExternalLink, Youtube, Clock, CheckCircle2, Sparkles, Film, ArrowRight } from 'lucide-react';
+import { Play, ExternalLink, Youtube, CheckCircle2 } from 'lucide-react';
+import videoLogoImg from '../assets/images/icon_dental_video_1796960934527.jpg';
+import brandLogoImg from '../assets/images/logo_gigisehat_brand_1796960473246.jpg';
 
 interface VideoEducationSectionProps {
   onAddScore?: (points: number) => void;
@@ -27,24 +29,33 @@ export const VideoEducationSection: React.FC<VideoEducationSectionProps> = ({ on
   return (
     <div className="space-y-6">
       {/* Banner */}
-      <div className="bg-gradient-to-r from-sky-500 via-sky-600 to-blue-600 rounded-3xl p-6 text-white shadow-md">
+      <div className="bg-gradient-to-r from-sky-600 via-sky-700 to-teal-600 rounded-3xl p-6 text-white shadow-md">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full backdrop-blur-xs flex items-center gap-1.5">
-                <Youtube className="w-3.5 h-3.5 text-rose-300" />
-                Video Pembelajaran Interaktif
-              </span>
-              <span className="text-[10px] font-bold bg-amber-400 text-slate-900 px-2.5 py-0.5 rounded-full">
-                {watchedVideos.size} / {EDUCATIONAL_VIDEOS.length} Ditonton
-              </span>
+          <div className="flex items-start sm:items-center gap-4 min-w-0">
+            <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl overflow-hidden border-2 border-white/30 bg-teal-900 shadow-md shrink-0">
+              <img
+                src={videoLogoImg}
+                alt="Logo Pusat Video Edukasi Gigi"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover scale-[1.22]"
+              />
             </div>
-            <h2 className="text-xl sm:text-2xl font-black">
-              Pusat Video Edukasi YouTube Sikat Gigi
-            </h2>
-            <p className="text-xs sm:text-sm text-sky-100 mt-1 max-w-xl">
-              Tonton panduan visual cara menyikat gigi yang benar dari dokter gigi dan pakar kesehatan. Klik untuk memutar langsung di sini atau terhubung ke YouTube!
-            </p>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2 mb-1">
+                <span className="text-sm sm:text-base font-extrabold text-teal-100 leading-snug">
+                  Video Pembelajaran Interaktif
+                </span>
+                <span className="text-xs font-extrabold bg-amber-400 text-slate-900 px-3 py-0.5 rounded-full">
+                  {watchedVideos.size} / {EDUCATIONAL_VIDEOS.length} Ditonton
+                </span>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-black leading-snug">
+                Pusat Video Edukasi YouTube Sikat Gigi
+              </h2>
+              <p className="text-xs sm:text-sm text-sky-100 mt-1 max-w-xl">
+                Tonton panduan visual cara menyikat gigi yang benar dari dokter gigi dan pakar kesehatan. Klik untuk memutar langsung di sini atau terhubung ke YouTube!
+              </p>
+            </div>
           </div>
 
           <a
@@ -52,7 +63,7 @@ export const VideoEducationSection: React.FC<VideoEducationSectionProps> = ({ on
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => markAsWatched(currentVideo.id)}
-            className="py-2.5 px-4 bg-white text-rose-600 hover:bg-rose-50 font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer"
+            className="py-2.5 px-4 bg-white text-rose-600 hover:bg-rose-50 font-extrabold text-xs sm:text-sm rounded-xl shadow-xs transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer shrink-0"
           >
             <Youtube className="w-4 h-4 fill-rose-600 text-white" />
             <span>Buka Langsung di YouTube</span>
@@ -109,15 +120,24 @@ export const VideoEducationSection: React.FC<VideoEducationSectionProps> = ({ on
               </p>
 
               {/* Key takeaways from video */}
-              <div className="p-3.5 rounded-2xl bg-sky-50/70 dark:bg-slate-800/60 border border-sky-200/80 dark:border-slate-700 space-y-2">
-                <span className="text-xs font-bold text-sky-900 dark:text-sky-200 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-sky-600" />
-                  Poin Kognitif Penting untuk Siswa Kelas 9:
-                </span>
+              <div className="p-4 rounded-2xl bg-sky-50/70 dark:bg-slate-800/60 border border-sky-200/80 dark:border-slate-700 space-y-2.5">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl overflow-hidden border border-teal-200 dark:border-slate-600 bg-white shrink-0">
+                    <img
+                      src={brandLogoImg}
+                      alt="Logo Poin Kognitif Video"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <span className="text-base sm:text-lg font-extrabold text-sky-900 dark:text-sky-200 leading-snug">
+                    Poin Kognitif Penting untuk Siswa Kelas 9
+                  </span>
+                </div>
                 <ul className="space-y-1.5">
                   {currentVideo.keyPoints.map((point, idx) => (
-                    <li key={idx} className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
+                    <li key={idx} className="flex items-start gap-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                       <span>{point}</span>
                     </li>
                   ))}
@@ -126,13 +146,13 @@ export const VideoEducationSection: React.FC<VideoEducationSectionProps> = ({ on
 
               {/* Official Scientific Source Citation */}
               {currentVideo.sourceCitation && (
-                <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 flex items-start gap-2.5">
+                <div className="p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 flex items-start gap-2.5">
                   <Youtube className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
                   <div>
                     <span className="font-bold text-slate-900 dark:text-white block">
-                      Sumber & Rujukan Resmi:
+                      Sumber &amp; Rujukan Resmi:
                     </span>
-                    <span className="text-[11px] text-slate-600 dark:text-slate-400">
+                    <span className="text-xs text-slate-600 dark:text-slate-400">
                       {currentVideo.sourceCitation}
                     </span>
                   </div>
@@ -145,11 +165,11 @@ export const VideoEducationSection: React.FC<VideoEducationSectionProps> = ({ on
         {/* Right 1 Col: Video Playlist */}
         <div className="space-y-3">
           <div className="flex items-center justify-between pb-1">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Daftar Video Edukasi Gigi ({EDUCATIONAL_VIDEOS.length})
+            <h4 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
+              Daftar Video Edukasi ({EDUCATIONAL_VIDEOS.length})
             </h4>
-            <span className="text-[11px] text-sky-600 dark:text-sky-400 font-medium">
-              Pilih & Tonton
+            <span className="text-xs text-teal-600 dark:text-teal-400 font-bold">
+              Pilih &amp; Tonton
             </span>
           </div>
 
@@ -163,25 +183,30 @@ export const VideoEducationSection: React.FC<VideoEducationSectionProps> = ({ on
                   key={video.id}
                   className={`p-3 rounded-2xl border transition-all text-left flex gap-3 ${
                     isSelected
-                      ? 'border-sky-500 bg-sky-50/80 dark:bg-sky-950/40 ring-2 ring-sky-500/20'
-                      : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-sky-300 hover:bg-slate-50/60 dark:hover:bg-slate-800/60'
+                      ? 'border-teal-500 bg-sky-50/80 dark:bg-sky-950/40 ring-2 ring-teal-500/20'
+                      : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-teal-300 hover:bg-slate-50/60 dark:hover:bg-slate-800/60'
                   }`}
                 >
-                  {/* Thumbnail / Play button (Crisp SVG/CSS Card without external URL fragility) */}
+                  {/* Dental Video Emblem Thumbnail */}
                   <div
                     onClick={() => {
                       setActiveVideoId(video.id);
                       markAsWatched(video.id);
                     }}
-                    className="relative w-24 h-16 rounded-xl overflow-hidden bg-gradient-to-br from-sky-600 to-blue-700 shrink-0 cursor-pointer group flex items-center justify-center border border-sky-400/40"
+                    className="relative w-24 h-16 rounded-xl overflow-hidden bg-teal-900 shrink-0 cursor-pointer group flex items-center justify-center border border-teal-400/50"
                   >
-                    <div className="w-7 h-7 rounded-full bg-white/95 text-sky-600 flex items-center justify-center shadow-sm group-hover:scale-110 transition-transform">
-                      <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+                    <img
+                      src={videoLogoImg}
+                      alt={video.title}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover scale-[1.2] opacity-85 group-hover:scale-[1.28] transition-transform"
+                    />
+                    <div className="absolute inset-0 bg-slate-950/25 flex items-center justify-center">
+                      <div className="w-7 h-7 rounded-full bg-white/95 text-teal-700 flex items-center justify-center shadow-sm">
+                        <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+                      </div>
                     </div>
-                    <span className="absolute top-1 left-1.5 text-[9px] font-bold uppercase text-sky-100/90">
-                      {video.category}
-                    </span>
-                    <span className="absolute bottom-1 right-1 bg-slate-950/75 text-white text-[9px] font-mono px-1 rounded-xs">
+                    <span className="absolute bottom-1 right-1 bg-slate-950/80 text-white text-[10px] font-mono font-bold px-1.5 rounded-xs">
                       {video.duration}
                     </span>
                   </div>
