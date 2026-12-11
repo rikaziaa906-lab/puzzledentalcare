@@ -80,6 +80,7 @@ import cardToolsImg from './assets/images/icon_card_tools_butter_1796963844315.j
 import quizLogoImg from './assets/images/icon_dental_quiz_coral_1796963848094.jpg';
 import brandLogoImg from './assets/images/logo_gigisehat_brand_warm_1796963844077.jpg';
 import teenMascotImg from './assets/images/teen_mascot_smile_flat_1796962674715.jpg';
+import askDentistImg from './assets/images/icon_ask_dentist_emblem_1796970845886.jpg';
 
 const TEEN_DENTAL_FACTS = [
   {
@@ -1148,9 +1149,9 @@ export default function App() {
                 {
                   id: 'consultation',
                   label: 'Tanya Dokter',
-                  icon: quizLogoImg,
-                  frameCls: 'bg-amber-200 border-amber-400',
-                  roundFull: true,
+                  icon: askDentistImg,
+                  frameCls: 'bg-orange-200 border-orange-400',
+                  roundFull: false,
                   activeCls:
                     'bg-emerald-200 text-slate-950 border-emerald-500 shadow-xs dark:bg-emerald-300 dark:text-slate-950',
                 },

@@ -6,8 +6,8 @@ import {
   Send,
   ShieldCheck,
   HelpCircle,
-  Stethoscope,
 } from 'lucide-react';
+import askDentistImg from '../assets/images/icon_ask_dentist_emblem_1796970845886.jpg';
 
 export const DentistConsultation: React.FC = () => {
   const [selectedDentist, setSelectedDentist] = useState(DENTIST_PROFILES[0]);
@@ -106,15 +106,22 @@ Kuncinya adalah:
 
   return (
     <div className="space-y-6">
-      {/* Header Banner */}
-      <div className="bg-gradient-to-r from-lime-100 via-emerald-50 to-amber-50 dark:from-slate-800 dark:via-slate-900 dark:to-slate-800 border-2 border-lime-400 dark:border-slate-700 rounded-3xl p-6 text-slate-950 dark:text-white shadow-sm">
+      {/* Header Banner (Fresh Mint-Lavender Pastel contrasting with Yellow Ask-Dentist Logo) */}
+      <div className="bg-gradient-to-r from-emerald-100 via-teal-50 to-violet-100 dark:from-slate-800 dark:via-slate-900 dark:to-slate-800 border-2 border-emerald-300 dark:border-slate-700 rounded-3xl p-6 text-slate-950 dark:text-white shadow-sm">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-start sm:items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl border-2 border-lime-400 dark:border-slate-600 bg-lime-200 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200 flex items-center justify-center shadow-sm shrink-0">
-              <Stethoscope className="w-8 h-8" />
+            <div className="w-16 h-16 sm:w-18 sm:h-18 p-1.5 rounded-2xl border-2 border-orange-400 dark:border-slate-600 bg-orange-200 shadow-sm shrink-0">
+              <div className="w-full h-full rounded-xl overflow-hidden">
+                <img
+                  src={askDentistImg}
+                  alt="Logo Tanya Dokter Gigi"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover scale-[1.08]"
+                />
+              </div>
             </div>
             <div>
-              <span className="text-xs font-extrabold uppercase tracking-wider bg-white/90 dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 border border-lime-300 dark:border-slate-600 px-3 py-1 rounded-full">
+              <span className="text-xs font-extrabold uppercase tracking-wider bg-white/90 dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-slate-600 px-3 py-1 rounded-full">
                 Konsultasi Medis Tersertifikasi
               </span>
               <h2 className="text-xl sm:text-2xl font-black mt-1.5 text-slate-950 dark:text-white">
@@ -145,7 +152,7 @@ Kuncinya adalah:
             const selectedColor =
               idx % 2 === 0
                 ? 'border-emerald-500 bg-emerald-200 dark:bg-emerald-300 shadow-xs ring-1 ring-emerald-500'
-                : 'border-amber-500 bg-amber-200 dark:bg-amber-300 shadow-xs ring-1 ring-amber-500';
+                : 'border-violet-500 bg-violet-200 dark:bg-violet-300 shadow-xs ring-1 ring-violet-500';
             return (
               <button
                 key={doc.id}
@@ -157,12 +164,23 @@ Kuncinya adalah:
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <div className={`w-12 h-12 rounded-xl shrink-0 border flex items-center justify-center text-2xl shadow-2xs ${
+                  <div className={`w-14 h-14 p-1 rounded-2xl shrink-0 border-2 shadow-2xs flex items-center justify-center ${
                     idx % 2 === 0
-                      ? 'bg-emerald-100 border-emerald-300 dark:bg-emerald-900/60 dark:border-emerald-700'
-                      : 'bg-amber-100 border-amber-300 dark:bg-amber-900/60 dark:border-amber-700'
+                      ? 'bg-orange-200 border-orange-400 dark:bg-orange-300/80 dark:border-orange-500'
+                      : 'bg-emerald-200 border-emerald-400 dark:bg-emerald-300/80 dark:border-emerald-500'
                   }`}>
-                    {doc.avatar || '🩺'}
+                    {doc.photoUrl ? (
+                      <div className="w-full h-full rounded-xl overflow-hidden bg-white">
+                        <img
+                          src={doc.photoUrl}
+                          alt={doc.name}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover object-top"
+                        />
+                      </div>
+                    ) : (
+                      <span className="text-2xl">{doc.avatar || '🩺'}</span>
+                    )}
                   </div>
                   <div className="min-w-0">
                     <h5 className={`text-xs font-extrabold truncate ${
@@ -211,8 +229,23 @@ Kuncinya adalah:
           {/* Active Doctor Header */}
           <div className="p-4 border-b border-amber-100 dark:border-slate-800 bg-amber-50/70 dark:bg-slate-800/50 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-emerald-100 dark:bg-emerald-900/60 border border-emerald-300 dark:border-slate-700 flex items-center justify-center text-2xl shadow-xs shrink-0">
-                {selectedDentist.avatar || '🩺'}
+              <div className={`w-12 h-12 p-1 rounded-2xl border-2 flex items-center justify-center shadow-xs shrink-0 ${
+                selectedDentist.id === 'doc-1'
+                  ? 'bg-orange-200 border-orange-400 dark:bg-orange-300/80 dark:border-orange-500'
+                  : 'bg-emerald-200 border-emerald-400 dark:bg-emerald-300/80 dark:border-emerald-500'
+              }`}>
+                {selectedDentist.photoUrl ? (
+                  <div className="w-full h-full rounded-xl overflow-hidden bg-white">
+                    <img
+                      src={selectedDentist.photoUrl}
+                      alt={selectedDentist.name}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover object-top"
+                    />
+                  </div>
+                ) : (
+                  <span className="text-2xl">{selectedDentist.avatar || '🩺'}</span>
+                )}
               </div>
               <div>
                 <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">

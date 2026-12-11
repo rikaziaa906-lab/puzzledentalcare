@@ -3,7 +3,6 @@ import { TOOL_RECOMMENDATIONS, FOOD_DATABASE } from '../data/educationalContent'
 import { sounds } from '../utils/soundEffects';
 import { triggerConfetti } from '../utils/confetti';
 import {
-  Sparkles,
   ShieldAlert,
   ShieldCheck,
   Check,
@@ -15,6 +14,7 @@ import {
 } from 'lucide-react';
 import cardToolsImg from '../assets/images/icon_card_tools_butter_1796963844315.jpg';
 import brandLogoImg from '../assets/images/logo_gigisehat_brand_warm_1796963844077.jpg';
+import toothpasteLogoImg from '../assets/images/icon_toothpaste_mint_peach_1796970844069.jpg';
 
 interface ToolsAndFoodGuideProps {
   onAddScore?: (points: number) => void;
@@ -223,10 +223,17 @@ export const ToolsAndFoodGuide: React.FC<ToolsAndFoodGuideProps> = ({ onAddScore
             </div>
 
             {/* Toothpaste card */}
-            <div className="p-5 rounded-2xl bg-emerald-50/70 dark:bg-slate-800/60 border border-emerald-200 dark:border-slate-700 space-y-3">
+            <div className="p-5 rounded-2xl bg-emerald-50/75 dark:bg-slate-800/60 border border-emerald-200 dark:border-slate-700 space-y-3">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl border border-emerald-300 dark:border-slate-600 bg-emerald-200 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200 flex items-center justify-center shrink-0">
-                  <Sparkles className="w-4 h-4" />
+                <div className="w-11 h-11 p-0.5 rounded-full border-2 border-violet-400 dark:border-slate-600 bg-violet-200 shrink-0 shadow-2xs">
+                  <div className="w-full h-full rounded-full overflow-hidden">
+                    <img
+                      src={toothpasteLogoImg}
+                      alt="Animasi Pasta Gigi Fluoride"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover scale-[1.16]"
+                    />
+                  </div>
                 </div>
                 <h4 className="text-base font-extrabold text-slate-900 dark:text-white">
                   Kandungan Pasta Gigi yang Tepat

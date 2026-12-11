@@ -11,6 +11,8 @@ import puzzleTeenEnamelImg from '../assets/images/puzzle_teen_enamel_style_17969
 import puzzleBrushingActionImg from '../assets/images/puzzle_brushing_action_1792925489099.jpg';
 import puzzleTeenNutritionImg from '../assets/images/puzzle_teen_nutrition_pop_1796962677221.jpg';
 import posterInfografisImg from '../assets/images/poster_infografis_gigi_sehat_1792930456839.jpg';
+import avatarDentistSarahImg from '../assets/images/avatar_dentist_sarah_1796970846639.jpg';
+import avatarDentistBudiImg from '../assets/images/avatar_dentist_budi_1796970847077.jpg';
 
 export const MASCOT_IMAGE_URL = teenMascotImg;
 
@@ -387,6 +389,7 @@ export const DENTIST_PROFILES = [
     specialty: 'Spesialis Gigi Anak & Remaja',
     sip: 'SIP: 446/092/DINKES/2024',
     avatar: '👩‍⚕️',
+    photoUrl: avatarDentistSarahImg,
     hospital: 'Klinik Gigi Sahabat Remaja',
     online: true,
   },
@@ -396,6 +399,7 @@ export const DENTIST_PROFILES = [
     specialty: 'Spesialis Kawat Gigi (Ortodonsia)',
     sip: 'SIP: 503/118/DINKES/2023',
     avatar: '👨‍⚕️',
+    photoUrl: avatarDentistBudiImg,
     hospital: 'Dental Care Remaja',
     online: true,
   },
