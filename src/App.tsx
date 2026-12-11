@@ -73,14 +73,13 @@ import {
   KeyRound,
   Eye,
 } from 'lucide-react';
-import cardPuzzleImg from './assets/images/icon_card_puzzle_1796960472695.jpg';
-import cardBrushingImg from './assets/images/icon_card_brushing_1796960475450.jpg';
-import cardEducationImg from './assets/images/icon_card_education_1796960473934.jpg';
-import cardToolsImg from './assets/images/icon_card_tools_1796960473394.jpg';
-import quizLogoImg from './assets/images/icon_dental_quiz_1796960933213.jpg';
-import scannerLogoImg from './assets/images/icon_dental_scanner_1796960934498.jpg';
-import dentistLogoImg from './assets/images/icon_dental_dentist_1796960934522.jpg';
-import mascotChampionImg from './assets/images/mascot_tooth_champion_1792925489190.jpg';
+import cardPuzzleImg from './assets/images/icon_card_puzzle_mint_1796963845641.jpg';
+import cardBrushingImg from './assets/images/icon_card_brushing_peach_1796963844619.jpg';
+import cardEducationImg from './assets/images/icon_card_education_lavender_1796963845264.jpg';
+import cardToolsImg from './assets/images/icon_card_tools_butter_1796963844315.jpg';
+import quizLogoImg from './assets/images/icon_dental_quiz_coral_1796963848094.jpg';
+import brandLogoImg from './assets/images/logo_gigisehat_brand_warm_1796963844077.jpg';
+import teenMascotImg from './assets/images/teen_mascot_smile_flat_1796962674715.jpg';
 
 const TEEN_DENTAL_FACTS = [
   {
@@ -583,9 +582,9 @@ export default function App() {
   // Loading Screen while checking Firebase Auth session
   if (authInitializing) {
     return (
-      <div className="min-h-screen bg-sky-50 dark:bg-slate-950 flex flex-col items-center justify-center p-4 text-center space-y-3">
-        <Loader2 className="w-8 h-8 text-sky-500 animate-spin" />
-        <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+      <div className="min-h-screen bg-[#EAF3FF] dark:bg-slate-950 flex flex-col items-center justify-center p-4 text-center space-y-3">
+        <Loader2 className="w-8 h-8 text-emerald-600 animate-spin" />
+        <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
           Menyiapkan media belajar GigiSehat...
         </p>
       </div>
@@ -610,7 +609,7 @@ export default function App() {
   return (
     <div
       className={`min-h-screen flex flex-col font-sans transition-colors duration-200 ${
-        darkMode ? 'bg-[#0B1220] text-slate-100' : 'bg-[#F4F8FC] text-slate-800'
+        darkMode ? 'bg-[#0B1220] text-slate-100' : 'bg-[#EAF3FF] text-slate-900'
       }`}
     >
       {/* Top 3-Zone Header */}
@@ -629,7 +628,7 @@ export default function App() {
 
       {/* Floating Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 max-w-sm bg-slate-900 dark:bg-sky-600 text-white px-4 py-3 rounded-2xl shadow-xl border border-sky-400/50 text-xs font-semibold flex items-center gap-2 animate-in slide-in-from-bottom-4">
+        <div className="fixed bottom-5 right-5 z-50 max-w-sm bg-slate-900 dark:bg-emerald-700 text-white px-4 py-3 rounded-2xl shadow-xl border border-amber-400/60 text-xs font-semibold flex items-center gap-2 animate-in slide-in-from-bottom-4">
           <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
           <span>{toastMessage}</span>
         </div>
@@ -656,7 +655,7 @@ export default function App() {
           <div className="space-y-6">
             {/* Operator-only Access Count & Answer Key Quick Bar */}
             {isOperator && (
-              <div className="bg-gradient-to-r from-amber-50 to-sky-50 dark:from-slate-900 dark:to-slate-900 rounded-3xl p-4 sm:p-5 border border-amber-300 dark:border-amber-700/60 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="bg-gradient-to-r from-amber-50 via-[#FFFDF9] to-emerald-50 dark:from-slate-900 dark:to-slate-900 rounded-3xl p-4 sm:p-5 border border-amber-300 dark:border-amber-700/60 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-start sm:items-center gap-3">
                   <div className="w-10 h-10 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center shrink-0">
                     <Shield className="w-5 h-5" />
@@ -667,11 +666,11 @@ export default function App() {
                     </span>
                     <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                       Total Pengakses:{' '}
-                      <span className="font-mono text-sky-600 dark:text-sky-400">
+                      <span className="font-mono text-violet-700 dark:text-violet-400">
                         {operatorStats ? `${operatorStats.totalUsers} Akun` : 'Memuat...'}
                       </span>{' '}
                       ·{' '}
-                      <span className="font-mono text-emerald-600 dark:text-emerald-400">
+                      <span className="font-mono text-emerald-700 dark:text-emerald-400">
                         {operatorStats ? `${operatorStats.totalAccessLogs} Sesi Masuk` : '...'}
                       </span>
                     </p>
@@ -702,7 +701,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setPreviewAsStudent(true)}
-                    className="px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-amber-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:bg-amber-50 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <Eye className="w-3.5 h-3.5" />
                     <span>Pratinjau Siswa</span>
@@ -712,37 +711,37 @@ export default function App() {
             )}
 
             {/* Compact Hero Greeting + Daily 1-Tap Check-in */}
-            <div className="bg-gradient-to-br from-white via-white to-teal-50/40 dark:from-slate-900 dark:via-slate-900 dark:to-slate-900 rounded-3xl p-5 sm:p-7 border border-slate-200/90 dark:border-slate-800 shadow-xs">
+            <div className="bg-gradient-to-br from-[#FFFDF8] via-amber-50/50 to-emerald-50/50 dark:from-slate-900 dark:via-slate-900 dark:to-slate-900 rounded-3xl p-5 sm:p-7 border border-amber-200/90 dark:border-slate-800 shadow-xs">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 px-3 py-1 rounded-lg border border-teal-200 dark:border-teal-800">
+                    <span className="text-xs font-bold text-emerald-900 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/60 px-3 py-1 rounded-lg border border-emerald-300 dark:border-emerald-800">
                       {isOperator ? 'Mode Operator / TGM' : user.grade} · {user.school}
                     </span>
                   </div>
                   <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
                     Halo, {user.name.split(' ')[0]}!
                   </h1>
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-xl leading-relaxed">
+                  <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 max-w-xl leading-relaxed">
                     Pilih misi belajar kebersihan gigi di bawah ini. Selesaikan puzzle, tonton tutorial sikat gigi 2 menit, dan kumpulkan poinmu.
                   </p>
 
                   {/* 3 Clean Inline Stats */}
                   <div className="flex flex-wrap items-center gap-3 pt-2">
-                    <div className="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center gap-2">
+                    <div className="px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-slate-800 border border-amber-200 dark:border-slate-700 flex items-center gap-2">
                       <Star className="w-4 h-4 text-amber-500 fill-amber-400" />
                       <span className="text-xs font-extrabold text-slate-900 dark:text-white font-mono tabular-nums">
                         {user.totalScore} Poin
                       </span>
                     </div>
-                    <div className="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center gap-2">
+                    <div className="px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-slate-800 border border-rose-200 dark:border-slate-700 flex items-center gap-2">
                       <Flame className="w-4 h-4 text-rose-500 fill-rose-500" />
                       <span className="text-xs font-extrabold text-slate-900 dark:text-white font-mono tabular-nums">
                         {user.streakDays} Hari Streak
                       </span>
                     </div>
-                    <div className="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center gap-2">
-                      <Trophy className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                    <div className="px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-slate-800 border border-emerald-200 dark:border-slate-700 flex items-center gap-2">
+                      <Trophy className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                       <span className="text-xs font-extrabold text-slate-900 dark:text-white font-mono tabular-nums">
                         {unlockedBadgesCount}/{achievements.length} Lencana
                       </span>
@@ -751,12 +750,12 @@ export default function App() {
                 </div>
 
                 {/* Interactive Daily Brushing Check-in Widget */}
-                <div className="bg-slate-50/90 dark:bg-slate-800/70 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 lg:w-80 shrink-0 space-y-3">
+                <div className="bg-white/90 dark:bg-slate-800/70 rounded-2xl p-4 border border-amber-200/90 dark:border-slate-700 lg:w-80 shrink-0 space-y-3 shadow-2xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-800 dark:text-white">
+                    <span className="text-xs font-bold text-slate-900 dark:text-white">
                       Ceklis Sikat Gigi Hari Ini
                     </span>
-                    <span className="text-[11px] font-bold text-teal-600 dark:text-teal-400">
+                    <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
                       +15 Poin/sesi
                     </span>
                   </div>
@@ -766,15 +765,15 @@ export default function App() {
                       onClick={() => handleQuickBrushToggle('morning')}
                       className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                         user.morningCheckedToday
-                          ? 'bg-emerald-500 text-white border-emerald-500 shadow-xs'
-                          : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-sky-400'
+                          ? 'bg-amber-200 text-slate-950 border-amber-500 shadow-xs dark:bg-amber-300 dark:text-slate-950'
+                          : 'bg-amber-50/40 dark:bg-slate-900 text-slate-800 dark:text-slate-200 border-amber-200 dark:border-slate-700 hover:bg-amber-100 hover:border-amber-400 active:bg-amber-200 active:text-slate-950'
                       }`}
                     >
                       <div className="flex items-center justify-between mb-1">
-                        <Sun className="w-4 h-4" />
-                        {user.morningCheckedToday && <CheckCircle2 className="w-4 h-4" />}
+                        <Sun className={`w-4 h-4 ${user.morningCheckedToday ? 'text-amber-700' : 'text-amber-600'}`} />
+                        {user.morningCheckedToday && <CheckCircle2 className="w-4 h-4 text-emerald-700" />}
                       </div>
-                      <span className="text-xs font-bold block">Sikat Pagi</span>
+                      <span className="text-xs font-extrabold block">Sikat Pagi</span>
                       <span className="text-[10px] opacity-85">Usai sarapan</span>
                     </button>
 
@@ -783,15 +782,15 @@ export default function App() {
                       onClick={() => handleQuickBrushToggle('night')}
                       className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                         user.nightCheckedToday
-                          ? 'bg-emerald-500 text-white border-emerald-500 shadow-xs'
-                          : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-sky-400'
+                          ? 'bg-emerald-200 text-slate-950 border-emerald-500 shadow-xs dark:bg-emerald-300 dark:text-slate-950'
+                          : 'bg-emerald-50/40 dark:bg-slate-900 text-slate-800 dark:text-slate-200 border-emerald-200 dark:border-slate-700 hover:bg-emerald-100 hover:border-emerald-400 active:bg-emerald-200 active:text-slate-950'
                       }`}
                     >
                       <div className="flex items-center justify-between mb-1">
-                        <Moon className="w-4 h-4" />
-                        {user.nightCheckedToday && <CheckCircle2 className="w-4 h-4" />}
+                        <Moon className={`w-4 h-4 ${user.nightCheckedToday ? 'text-emerald-800' : 'text-violet-600'}`} />
+                        {user.nightCheckedToday && <CheckCircle2 className="w-4 h-4 text-emerald-800" />}
                       </div>
-                      <span className="text-xs font-bold block">Sikat Malam</span>
+                      <span className="text-xs font-extrabold block">Sikat Malam</span>
                       <span className="text-[10px] opacity-85">Sebelum tidur</span>
                     </button>
                   </div>
@@ -799,9 +798,9 @@ export default function App() {
               </div>
             </div>
 
-            {/* 4 Interactive Learning Hub Cards (Custom Dental Logos & Equal-Size Point Headings) */}
+            {/* 4 Interactive Learning Hub Cards (High-Contrast Card & Logo Frame Pairings) */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Card 01 */}
+              {/* Card 01: Mint Puzzle Logo on Warm Butter-Amber Card + Peach Frame */}
               <button
                 type="button"
                 onClick={() => {
@@ -809,155 +808,163 @@ export default function App() {
                   setCurrentTab('puzzle');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="text-left bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200/90 dark:border-slate-800 hover:border-teal-400 dark:hover:border-teal-500 shadow-xs hover:shadow-md transition-all group cursor-pointer flex flex-col justify-between gap-4"
+                className="text-left bg-[#FFFDF2] dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-amber-300/90 dark:border-slate-800 hover:bg-amber-100 hover:border-amber-400 active:bg-amber-200 dark:hover:bg-amber-300 dark:active:bg-amber-300 shadow-xs hover:shadow-md transition-all group cursor-pointer flex flex-col justify-between gap-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl overflow-hidden shrink-0 border border-sky-200 dark:border-slate-700 bg-sky-50 shadow-xs group-hover:scale-105 transition-transform">
-                      <img
-                        src={cardPuzzleImg}
-                        alt="Ikon Gigi Permainan Kognitif"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
-                      />
+                    <div className="w-16 h-16 sm:w-18 sm:h-18 p-1.5 rounded-2xl shrink-0 border-2 border-orange-400 dark:border-slate-700 bg-orange-200 shadow-xs group-hover:scale-105 transition-transform">
+                      <div className="w-full h-full rounded-xl overflow-hidden">
+                        <img
+                          src={cardPuzzleImg}
+                          alt="Ikon Gigi Permainan Kognitif"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
                     </div>
                     <div className="min-w-0 space-y-0.5">
-                      <span className="text-base sm:text-lg font-extrabold text-teal-600 dark:text-teal-400 block leading-snug">
+                      <span className="text-base sm:text-lg font-extrabold text-amber-800 dark:text-amber-300 dark:group-hover:text-slate-950 block leading-snug">
                         01. Permainan Kognitif
                       </span>
-                      <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-snug">
+                      <h2 className="text-base sm:text-lg font-extrabold text-slate-950 dark:text-white dark:group-hover:text-slate-950 leading-snug">
                         Puzzle Digital & Kuis 23 Soal
                       </h2>
                     </div>
                   </div>
-                  <ArrowRight className="w-5 h-5 text-slate-400 group-hover:text-teal-600 group-hover:translate-x-1 transition-all shrink-0 mt-1" />
+                  <ArrowRight className="w-5 h-5 text-amber-600 group-hover:text-slate-950 group-hover:translate-x-1 transition-all shrink-0 mt-1" />
                 </div>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 group-hover:text-slate-950 dark:group-hover:text-slate-950 leading-relaxed">
                   Susun puzzle gambar animasi gigi, jawab kuis pilihan ganda, dan langsung klik materi terkait jika ingin memperdalam pemahamanmu.
                 </p>
               </button>
 
-              {/* Card 02 */}
+              {/* Card 02: Peach Brushing Logo on Mint-Emerald Card + Lavender Frame */}
               <button
                 type="button"
                 onClick={() => {
                   setCurrentTab('brushing');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="text-left bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200/90 dark:border-slate-800 hover:border-teal-400 dark:hover:border-teal-500 shadow-xs hover:shadow-md transition-all group cursor-pointer flex flex-col justify-between gap-4"
+                className="text-left bg-[#F2FBF6] dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-emerald-300/90 dark:border-slate-800 hover:bg-emerald-100 hover:border-emerald-400 active:bg-emerald-200 dark:hover:bg-emerald-300 dark:active:bg-emerald-300 shadow-xs hover:shadow-md transition-all group cursor-pointer flex flex-col justify-between gap-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl overflow-hidden shrink-0 border border-teal-200 dark:border-slate-700 bg-teal-50 shadow-xs group-hover:scale-105 transition-transform">
-                      <img
-                        src={cardBrushingImg}
-                        alt="Ikon Gigi Sikat 2 Menit"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
-                      />
+                    <div className="w-16 h-16 sm:w-18 sm:h-18 p-1.5 rounded-2xl shrink-0 border-2 border-violet-400 dark:border-slate-700 bg-violet-200 shadow-xs group-hover:scale-105 transition-transform">
+                      <div className="w-full h-full rounded-full overflow-hidden">
+                        <img
+                          src={cardBrushingImg}
+                          alt="Ikon Gigi Sikat 2 Menit"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover scale-[1.18]"
+                        />
+                      </div>
                     </div>
                     <div className="min-w-0 space-y-0.5">
-                      <span className="text-base sm:text-lg font-extrabold text-teal-600 dark:text-teal-400 block leading-snug">
+                      <span className="text-base sm:text-lg font-extrabold text-emerald-800 dark:text-emerald-300 dark:group-hover:text-slate-950 block leading-snug">
                         02. Praktik Harian
                       </span>
-                      <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-snug">
+                      <h2 className="text-base sm:text-lg font-extrabold text-slate-950 dark:text-white dark:group-hover:text-slate-950 leading-snug">
                         Sikat 2 Menit & Tutorial Teknik
                       </h2>
                     </div>
                   </div>
-                  <ArrowRight className="w-5 h-5 text-slate-400 group-hover:text-teal-600 group-hover:translate-x-1 transition-all shrink-0 mt-1" />
+                  <ArrowRight className="w-5 h-5 text-emerald-600 group-hover:text-slate-950 group-hover:translate-x-1 transition-all shrink-0 mt-1" />
                 </div>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 group-hover:text-slate-950 dark:group-hover:text-slate-950 leading-relaxed">
                   Gunakan timer 4 kuadran (30 detik per sisi) lengkap dengan video tutorial dan panduan tertulis teknik vertikal, horizontal, & kombinasi.
                 </p>
               </button>
 
-              {/* Card 03 */}
+              {/* Card 03: Lavender Education Logo on Warm Peach Card + Amber Frame */}
               <button
                 type="button"
                 onClick={() => {
                   setCurrentTab('education');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="text-left bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200/90 dark:border-slate-800 hover:border-teal-400 dark:hover:border-teal-500 shadow-xs hover:shadow-md transition-all group cursor-pointer flex flex-col justify-between gap-4"
+                className="text-left bg-[#FFF7F0] dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-orange-300/90 dark:border-slate-800 hover:bg-orange-100 hover:border-orange-400 active:bg-orange-200 dark:hover:bg-orange-300 dark:active:bg-orange-300 shadow-xs hover:shadow-md transition-all group cursor-pointer flex flex-col justify-between gap-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl overflow-hidden shrink-0 border border-sky-200 dark:border-slate-700 bg-sky-50 shadow-xs group-hover:scale-105 transition-transform">
-                      <img
-                        src={cardEducationImg}
-                        alt="Ikon Gigi E-Book Poster dan Video"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
-                      />
+                    <div className="w-16 h-16 sm:w-18 sm:h-18 p-1.5 rounded-2xl shrink-0 border-2 border-amber-400 dark:border-slate-700 bg-amber-200 shadow-xs group-hover:scale-105 transition-transform">
+                      <div className="w-full h-full rounded-xl overflow-hidden">
+                        <img
+                          src={cardEducationImg}
+                          alt="Ikon Gigi E-Book Poster dan Video"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
                     </div>
                     <div className="min-w-0 space-y-0.5">
-                      <span className="text-base sm:text-lg font-extrabold text-teal-600 dark:text-teal-400 block leading-snug">
+                      <span className="text-base sm:text-lg font-extrabold text-orange-800 dark:text-orange-300 dark:group-hover:text-slate-950 block leading-snug">
                         03. Wawasan & Sumber Resmi
                       </span>
-                      <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-snug">
+                      <h2 className="text-base sm:text-lg font-extrabold text-slate-950 dark:text-white dark:group-hover:text-slate-950 leading-snug">
                         Buku Saku E-Book, Poster & Video
                       </h2>
                     </div>
                   </div>
-                  <ArrowRight className="w-5 h-5 text-slate-400 group-hover:text-teal-600 group-hover:translate-x-1 transition-all shrink-0 mt-1" />
+                  <ArrowRight className="w-5 h-5 text-orange-600 group-hover:text-slate-950 group-hover:translate-x-1 transition-all shrink-0 mt-1" />
                 </div>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 group-hover:text-slate-950 dark:group-hover:text-slate-950 leading-relaxed">
                   Baca 6 bab buku saku kesehatan gigi kelas 9 dengan narator suara, poster infografis, dan video YouTube terhubung langsung.
                 </p>
               </button>
 
-              {/* Card 04 */}
+              {/* Card 04: Butter-Yellow Tools Logo on Soft Lavender Card + Peach Frame */}
               <button
                 type="button"
                 onClick={() => {
                   setCurrentTab('tools-hub');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="text-left bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200/90 dark:border-slate-800 hover:border-teal-400 dark:hover:border-teal-500 shadow-xs hover:shadow-md transition-all group cursor-pointer flex flex-col justify-between gap-4"
+                className="text-left bg-[#F9F5FF] dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-violet-300/90 dark:border-slate-800 hover:bg-violet-100 hover:border-violet-400 active:bg-violet-200 dark:hover:bg-violet-300 dark:active:bg-violet-300 shadow-xs hover:shadow-md transition-all group cursor-pointer flex flex-col justify-between gap-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl overflow-hidden shrink-0 border border-teal-200 dark:border-slate-700 bg-teal-50 shadow-xs group-hover:scale-105 transition-transform">
-                      <img
-                        src={cardToolsImg}
-                        alt="Ikon Gigi Alat Pindai dan Konsultasi Dokter"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
-                      />
+                    <div className="w-16 h-16 sm:w-18 sm:h-18 p-1.5 rounded-2xl shrink-0 border-2 border-orange-400 dark:border-slate-700 bg-orange-200 shadow-xs group-hover:scale-105 transition-transform">
+                      <div className="w-full h-full rounded-xl overflow-hidden">
+                        <img
+                          src={cardToolsImg}
+                          alt="Ikon Gigi Alat Pindai dan Konsultasi Dokter"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
                     </div>
                     <div className="min-w-0 space-y-0.5">
-                      <span className="text-base sm:text-lg font-extrabold text-teal-600 dark:text-teal-400 block leading-snug">
+                      <span className="text-base sm:text-lg font-extrabold text-violet-800 dark:text-violet-300 dark:group-hover:text-slate-950 block leading-snug">
                         04. Alat, Pemindaian & Peringkat
                       </span>
-                      <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-snug">
+                      <h2 className="text-base sm:text-lg font-extrabold text-slate-950 dark:text-white dark:group-hover:text-slate-950 leading-snug">
                         Cek Alat, Pindai Gigi & Tanya Dokter
                       </h2>
                     </div>
                   </div>
-                  <ArrowRight className="w-5 h-5 text-slate-400 group-hover:text-teal-600 group-hover:translate-x-1 transition-all shrink-0 mt-1" />
+                  <ArrowRight className="w-5 h-5 text-violet-600 group-hover:text-slate-950 group-hover:translate-x-1 transition-all shrink-0 mt-1" />
                 </div>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 group-hover:text-slate-950 dark:group-hover:text-slate-950 leading-relaxed">
                   Pilih sikat & makanan ramah enamel, simulasi pemindaian gigi, konsultasi dokter gigi, pantau jadwal 6 bulan, dan lihat peringkat teman.
                 </p>
               </button>
             </div>
 
             {/* Interactive Mini Activity: Tebak Mitos vs Fakta Remaja */}
-            <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200/90 dark:border-slate-800 shadow-xs space-y-4">
+            <div className="bg-[#FFFDF9] dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-amber-200/90 dark:border-slate-800 shadow-xs space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <HelpCircle className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                  <HelpCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
                     Tantangan Cepat: Fakta atau Mitos? (+15 Poin)
                   </h3>
                 </div>
-                <span className="text-[11px] font-mono font-bold text-slate-400 tabular-nums">
+                <span className="text-[11px] font-mono font-bold text-slate-500 tabular-nums">
                   {factIndex + 1} / {TEEN_DENTAL_FACTS.length}
                 </span>
               </div>
 
-              <p className="text-sm font-semibold text-slate-800 dark:text-slate-100 leading-relaxed bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-700">
+              <p className="text-sm font-semibold text-slate-800 dark:text-slate-100 leading-relaxed bg-amber-50/60 dark:bg-slate-800/60 p-4 rounded-2xl border border-amber-200/80 dark:border-slate-700">
                 &ldquo;{currentFact.statement}&rdquo;
               </p>
 
@@ -966,14 +973,14 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => handleAnswerTeenFact(true)}
-                    className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-sky-600 to-teal-600 hover:from-sky-700 hover:to-teal-700 text-white font-bold text-xs transition-colors cursor-pointer"
+                    className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-lime-600 hover:from-emerald-700 hover:to-lime-700 text-white font-bold text-xs transition-colors cursor-pointer"
                   >
                     ✓ Benar (Fakta Medis)
                   </button>
                   <button
                     type="button"
                     onClick={() => handleAnswerTeenFact(false)}
-                    className="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+                    className="flex-1 py-2.5 px-4 rounded-xl bg-rose-100 hover:bg-rose-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-950 dark:text-slate-200 font-bold text-xs border border-rose-300 dark:border-slate-700 transition-colors cursor-pointer"
                   >
                     ✕ Salah (Mitos)
                   </button>
@@ -982,8 +989,8 @@ export default function App() {
                 <div
                   className={`p-4 rounded-2xl border text-xs space-y-2 animate-in fade-in ${
                     factAnswer === currentFact.isTrue
-                      ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-100'
-                      : 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800 text-slate-800 dark:text-slate-100'
+                      ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-950 dark:text-emerald-100'
+                      : 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800 text-slate-900 dark:text-slate-100'
                   }`}
                 >
                   <p className="font-bold">
@@ -995,7 +1002,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleNextTeenFact}
-                    className="mt-1 inline-flex items-center gap-1.5 text-xs font-extrabold text-teal-700 dark:text-teal-300 hover:underline cursor-pointer"
+                    className="mt-1 inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-300 hover:underline cursor-pointer"
                   >
                     <span>Lanjut ke Pernyataan Berikutnya</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -1011,40 +1018,42 @@ export default function App() {
         {/* ======================================================== */}
         {currentTab === 'puzzle' && (
           <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-2 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-[#FFFDF9] dark:bg-slate-900 p-2 rounded-2xl border border-amber-200/90 dark:border-slate-800 shadow-2xs">
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setPuzzleSubTab('board')}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
+                  className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-all cursor-pointer flex items-center gap-2 ${
                     puzzleSubTab === 'board'
-                      ? 'bg-gradient-to-r from-sky-600 to-teal-600 text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      ? 'bg-amber-200 text-slate-950 border-amber-500 shadow-xs dark:bg-amber-300 dark:text-slate-950'
+                      : 'border-transparent text-slate-700 dark:text-slate-200 hover:bg-amber-100 hover:text-slate-950 active:bg-amber-200 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <img
-                    src={cardPuzzleImg}
-                    alt="Puzzle Digital"
-                    referrerPolicy="no-referrer"
-                    className="w-5 h-5 rounded-md object-cover shrink-0"
-                  />
+                  <span className="w-6 h-6 p-0.5 rounded-lg bg-orange-200 border border-orange-400 shrink-0 inline-flex items-center justify-center">
+                    <img
+                      src={cardPuzzleImg}
+                      alt="Puzzle Digital"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full rounded-sm object-cover"
+                    />
+                  </span>
                   <span>Susun Puzzle Digital</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setPuzzleSubTab('quiz')}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
+                  className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-all cursor-pointer flex items-center gap-2 ${
                     puzzleSubTab === 'quiz'
-                      ? 'bg-gradient-to-r from-sky-600 to-teal-600 text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      ? 'bg-emerald-200 text-slate-950 border-emerald-500 shadow-xs dark:bg-emerald-300 dark:text-slate-950'
+                      : 'border-transparent text-slate-700 dark:text-slate-200 hover:bg-emerald-100 hover:text-slate-950 active:bg-emerald-200 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <span className="w-5 h-5 rounded-full overflow-hidden bg-teal-900 shrink-0 inline-block">
+                  <span className="w-6 h-6 p-0.5 rounded-full bg-amber-200 shrink-0 inline-flex items-center justify-center border border-amber-400">
                     <img
                       src={quizLogoImg}
                       alt="Kuis Gigi"
                       referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover scale-[1.16]"
+                      className="w-full h-full rounded-full object-cover scale-[1.16]"
                     />
                   </span>
                   <span>{isOperator ? 'Bank Soal & Kunci Jawaban (Operator)' : 'Kuis 23 Soal Penelitian'}</span>
@@ -1053,7 +1062,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleNavigateTab('home')}
-                className="px-3 py-1.5 text-xs font-semibold text-slate-500 hover:text-sky-600 dark:text-slate-400 cursor-pointer"
+                className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-emerald-700 dark:text-slate-400 cursor-pointer"
               >
                 ← Beranda
               </button>
@@ -1116,30 +1125,78 @@ export default function App() {
         {/* ======================================================== */}
         {currentTab === 'tools-hub' && (
           <div className="space-y-5">
-            <div className="flex items-center gap-1.5 p-1.5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-x-auto scrollbar-none">
+            <div className="flex items-center gap-1.5 p-1.5 bg-[#FFFDF9] dark:bg-slate-900 rounded-2xl border border-amber-200/90 dark:border-slate-800 shadow-2xs overflow-x-auto scrollbar-none">
               {[
-                { id: 'tools-food', label: 'Alat & Makanan', icon: cardToolsImg },
-                { id: 'scanner', label: 'Pindai Gigi', icon: scannerLogoImg },
-                { id: 'consultation', label: 'Tanya Dokter', icon: dentistLogoImg },
-                { id: 'tracker', label: 'Jadwal & Progres', icon: cardBrushingImg },
-                { id: 'leaderboard', label: 'Peringkat & Avatar', icon: mascotChampionImg },
+                {
+                  id: 'tools-food',
+                  label: 'Alat & Makanan',
+                  icon: cardToolsImg,
+                  frameCls: 'bg-orange-200 border-orange-400',
+                  roundFull: false,
+                  activeCls:
+                    'bg-violet-200 text-slate-950 border-violet-500 shadow-xs dark:bg-violet-300 dark:text-slate-950',
+                },
+                {
+                  id: 'scanner',
+                  label: 'Pindai Gigi',
+                  icon: cardPuzzleImg,
+                  frameCls: 'bg-orange-200 border-orange-400',
+                  roundFull: false,
+                  activeCls:
+                    'bg-amber-200 text-slate-950 border-amber-500 shadow-xs dark:bg-amber-300 dark:text-slate-950',
+                },
+                {
+                  id: 'consultation',
+                  label: 'Tanya Dokter',
+                  icon: quizLogoImg,
+                  frameCls: 'bg-amber-200 border-amber-400',
+                  roundFull: true,
+                  activeCls:
+                    'bg-emerald-200 text-slate-950 border-emerald-500 shadow-xs dark:bg-emerald-300 dark:text-slate-950',
+                },
+                {
+                  id: 'tracker',
+                  label: 'Jadwal & Progres',
+                  icon: cardBrushingImg,
+                  frameCls: 'bg-violet-200 border-violet-400',
+                  roundFull: true,
+                  activeCls:
+                    'bg-lime-200 text-slate-950 border-lime-500 shadow-xs dark:bg-lime-300 dark:text-slate-950',
+                },
+                {
+                  id: 'leaderboard',
+                  label: 'Peringkat & Avatar',
+                  icon: brandLogoImg || teenMascotImg,
+                  frameCls: 'bg-orange-200 border-orange-400',
+                  roundFull: false,
+                  activeCls:
+                    'bg-rose-200 text-slate-950 border-rose-500 shadow-xs dark:bg-rose-300 dark:text-slate-950',
+                },
               ].map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
                   onClick={() => setToolsSubTab(tab.id as typeof toolsSubTab)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-2 ${
+                  className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-all whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-2 ${
                     toolsSubTab === tab.id
-                      ? 'bg-gradient-to-r from-sky-600 to-teal-600 text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      ? tab.activeCls
+                      : 'border-transparent text-slate-700 dark:text-slate-200 hover:bg-amber-50 dark:hover:bg-slate-800 active:bg-amber-200 active:text-slate-950'
                   }`}
                 >
-                  <img
-                    src={tab.icon}
-                    alt={tab.label}
-                    referrerPolicy="no-referrer"
-                    className="w-5 h-5 rounded-md object-cover shrink-0"
-                  />
+                  <span
+                    className={`w-6 h-6 p-0.5 border shrink-0 inline-flex items-center justify-center ${
+                      tab.roundFull ? 'rounded-full' : 'rounded-lg'
+                    } ${tab.frameCls}`}
+                  >
+                    <img
+                      src={tab.icon}
+                      alt={tab.label}
+                      referrerPolicy="no-referrer"
+                      className={`w-full h-full object-cover ${
+                        tab.roundFull ? 'rounded-full scale-[1.18]' : 'rounded-sm scale-[1.08]'
+                      }`}
+                    />
+                  </span>
                   <span>{tab.label}</span>
                 </button>
               ))}
@@ -1195,7 +1252,7 @@ export default function App() {
       />
 
       {/* Clean Footer */}
-      <footer className="mt-auto border-t border-sky-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 py-5 text-center text-xs text-slate-500 dark:text-slate-400">
+      <footer className="mt-auto border-t border-amber-200/90 dark:border-slate-800 bg-[#FFFDF8]/90 dark:bg-slate-900/80 py-5 text-center text-xs text-slate-600 dark:text-slate-400">
         <div className="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
           <p>
             © 2026 GigiSehat Edu-Puzzle · SMPN 1 Purwasari (Remaja Usia 14–15 Tahun)

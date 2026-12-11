@@ -16,10 +16,9 @@ import {
   Play,
   Lock,
 } from 'lucide-react';
-import cardBrushingImg from '../assets/images/icon_card_brushing_1796960475450.jpg';
-import dentistLogoImg from '../assets/images/icon_dental_dentist_1796960934522.jpg';
-import mascotChampionImg from '../assets/images/mascot_tooth_champion_1792925489190.jpg';
-import brandLogoImg from '../assets/images/logo_gigisehat_brand_1796960473246.jpg';
+import cardBrushingImg from '../assets/images/icon_card_brushing_peach_1796963844619.jpg';
+import teenMascotImg from '../assets/images/teen_mascot_smile_flat_1796962674715.jpg';
+import brandLogoImg from '../assets/images/logo_gigisehat_brand_warm_1796963844077.jpg';
 
 interface RoutineTrackerAndNotificationsProps {
   user: UserProfile;
@@ -166,7 +165,7 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
 
       {/* Test Notification Popup Banner */}
       {testNotificationMessage && (
-        <div className="p-3.5 rounded-xl bg-sky-500 text-white text-xs font-semibold flex items-center justify-between gap-2 shadow-lg animate-in slide-in-from-top-4">
+        <div className="p-3.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold flex items-center justify-between gap-2 shadow-lg animate-in slide-in-from-top-4">
           <div className="flex items-center gap-2">
             <Bell className="w-4 h-4" />
             <span>{testNotificationMessage}</span>
@@ -183,16 +182,18 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
       {/* Section 1: Today Routine & Weekly 7-Day Tracker */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Today's Checklist */}
-        <div className="lg:col-span-4 bg-white dark:bg-slate-900 rounded-3xl p-6 border border-sky-200 dark:border-slate-800 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-sky-100 dark:border-slate-800 gap-2">
+        <div className="lg:col-span-4 bg-[#FFFDF9] dark:bg-slate-900 rounded-3xl p-6 border border-amber-200/90 dark:border-slate-800 shadow-xs space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-amber-100 dark:border-slate-800 gap-2">
             <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl overflow-hidden border border-sky-200 dark:border-slate-700 shrink-0">
-                <img
-                  src={cardBrushingImg}
-                  alt="Rutinitas Sikat Gigi"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
-                />
+              <div className="w-9 h-9 p-0.5 rounded-xl border-2 border-emerald-400 dark:border-slate-700 bg-emerald-200 shrink-0">
+                <div className="w-full h-full rounded-full overflow-hidden">
+                  <img
+                    src={cardBrushingImg}
+                    alt="Rutinitas Sikat Gigi"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover scale-[1.18]"
+                  />
+                </div>
               </div>
               <span>01. Rutinitas Hari Ini</span>
             </h3>
@@ -205,19 +206,27 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
           {/* Morning Check */}
           <div
             onClick={() => onQuickBrushToggle('morning')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between ${
+            className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between group ${
               user.morningCheckedToday
-                ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800'
-                : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-sky-300'
+                ? 'bg-amber-200 dark:bg-amber-300 border-amber-500 ring-1 ring-amber-400 shadow-xs'
+                : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:bg-amber-100 hover:border-amber-400 active:bg-amber-200 dark:hover:bg-slate-800'
             }`}
           >
             <div className="flex items-center gap-3">
               <span className="text-2xl">☀️</span>
               <div>
-                <h4 className="text-xs font-bold text-slate-900 dark:text-white">
+                <h4 className={`text-xs font-extrabold ${
+                  user.morningCheckedToday
+                    ? 'text-slate-950'
+                    : 'text-slate-900 dark:text-white group-hover:text-slate-950 dark:group-hover:text-white'
+                }`}>
                   Pagi Usai Sarapan
                 </h4>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                <p className={`text-[11px] ${
+                  user.morningCheckedToday
+                    ? 'text-slate-800 font-semibold'
+                    : 'text-slate-500 dark:text-slate-400 group-hover:text-slate-800 dark:group-hover:text-slate-300'
+                }`}>
                   Target: Minimal 2 Menit (120 Detik)
                 </p>
               </div>
@@ -225,7 +234,7 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
             <div
               className={`w-6 h-6 rounded-full flex items-center justify-center border transition-all ${
                 user.morningCheckedToday
-                  ? 'bg-emerald-500 border-emerald-500 text-white'
+                  ? 'bg-slate-950 border-slate-950 text-amber-200'
                   : 'border-slate-300 dark:border-slate-600'
               }`}
             >
@@ -236,19 +245,27 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
           {/* Night Check */}
           <div
             onClick={() => onQuickBrushToggle('night')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between ${
+            className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between group ${
               user.nightCheckedToday
-                ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800'
-                : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-sky-300'
+                ? 'bg-emerald-200 dark:bg-emerald-300 border-emerald-500 ring-1 ring-emerald-400 shadow-xs'
+                : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:bg-emerald-100 hover:border-emerald-400 active:bg-emerald-200 dark:hover:bg-slate-800'
             }`}
           >
             <div className="flex items-center gap-3">
               <span className="text-2xl">🌙</span>
               <div>
-                <h4 className="text-xs font-bold text-slate-900 dark:text-white">
+                <h4 className={`text-xs font-extrabold ${
+                  user.nightCheckedToday
+                    ? 'text-slate-950'
+                    : 'text-slate-900 dark:text-white group-hover:text-slate-950 dark:group-hover:text-white'
+                }`}>
                   Malam Sebelum Tidur
                 </h4>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                <p className={`text-[11px] ${
+                  user.nightCheckedToday
+                    ? 'text-slate-800 font-semibold'
+                    : 'text-slate-500 dark:text-slate-400 group-hover:text-slate-800 dark:group-hover:text-slate-300'
+                }`}>
                   Krusial untuk mencegah plak semalaman
                 </p>
               </div>
@@ -256,7 +273,7 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
             <div
               className={`w-6 h-6 rounded-full flex items-center justify-center border transition-all ${
                 user.nightCheckedToday
-                  ? 'bg-emerald-500 border-emerald-500 text-white'
+                  ? 'bg-slate-950 border-slate-950 text-emerald-200'
                   : 'border-slate-300 dark:border-slate-600'
               }`}
             >
@@ -267,7 +284,7 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
           <button
             type="button"
             onClick={onNavigateToBrushing}
-            className="w-full py-2.5 px-4 bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-2"
+            className="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
           >
             <Play className="w-3.5 h-3.5 fill-white" />
             Buka Timer Sikat Gigi 2 Menit
@@ -275,28 +292,30 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
         </div>
 
         {/* Weekly 7-Day Calendar Tracker */}
-        <div className="lg:col-span-8 bg-white dark:bg-slate-900 rounded-3xl p-6 border border-sky-200 dark:border-slate-800 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-sky-100 dark:border-slate-800 gap-3">
+        <div className="lg:col-span-8 bg-[#FFFDF9] dark:bg-slate-900 rounded-3xl p-6 border border-amber-200/90 dark:border-slate-800 shadow-xs space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-amber-100 dark:border-slate-800 gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl overflow-hidden border border-sky-200 dark:border-slate-700 shrink-0">
-                <img
-                  src={brandLogoImg}
-                  alt="Progres Mingguan"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
-                />
+              <div className="w-10 h-10 p-1 rounded-xl border-2 border-orange-400 dark:border-slate-700 bg-orange-200 shrink-0">
+                <div className="w-full h-full rounded-lg overflow-hidden">
+                  <img
+                    src={brandLogoImg}
+                    alt="Progres Mingguan"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover scale-[1.14]"
+                  />
+                </div>
               </div>
               <div>
                 <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
                   02. Pelacak Progres Mingguan (Kedisiplinan 7 Hari)
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-slate-600 dark:text-slate-400">
                   Pantau keteraturan menyikat gigi 2x sehari secara konsisten.
                 </p>
               </div>
             </div>
 
-            <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1 rounded-full">
+            <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1 rounded-full">
               Kedisiplinan: {disciplinePercent}%
             </span>
           </div>
@@ -308,8 +327,8 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
                 key={idx}
                 className={`p-3 rounded-2xl border text-center flex flex-col items-center justify-between h-32 transition-all ${
                   item.isToday
-                    ? 'bg-sky-50 dark:bg-sky-950/40 border-sky-400 ring-2 ring-sky-400/20 shadow-xs'
-                    : 'bg-slate-50/60 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800'
+                    ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-400 ring-2 ring-amber-400/25 shadow-xs'
+                    : 'bg-stone-50/60 dark:bg-slate-800/40 border-stone-200 dark:border-slate-800'
                 }`}
               >
                 <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
@@ -358,44 +377,39 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
       {/* Section 2: Automated Schedule Settings & 6-Month Dentist Countdown */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Automatic 6-Month Dental Checkup Reminder Box */}
-        <div className="lg:col-span-6 bg-gradient-to-br from-sky-600 via-sky-700 to-teal-600 rounded-3xl p-6 text-white shadow-md space-y-4">
+        <div className="lg:col-span-6 bg-gradient-to-br from-violet-100 via-fuchsia-50 to-amber-50 dark:from-slate-800 dark:via-slate-900 dark:to-slate-800 border-2 border-violet-300 dark:border-slate-700 rounded-3xl p-6 text-slate-950 dark:text-white shadow-sm space-y-4">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-xs font-extrabold uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full backdrop-blur-xs">
+            <span className="text-xs font-extrabold uppercase tracking-wider bg-white/90 dark:bg-slate-800 text-violet-900 dark:text-violet-300 border border-violet-300 dark:border-slate-600 px-3 py-1 rounded-full">
               Rekomendasi Rutin 6 Bulan Sekali
             </span>
-            <div className="w-11 h-11 rounded-xl overflow-hidden border border-white/40 bg-teal-900 shadow-sm shrink-0">
-              <img
-                src={dentistLogoImg}
-                alt="Kontrol Dokter Gigi"
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-cover"
-              />
+            <div className="w-11 h-11 rounded-xl border border-violet-300 dark:border-slate-600 bg-violet-200 dark:bg-violet-900/60 text-violet-900 dark:text-violet-200 flex items-center justify-center shadow-sm shrink-0">
+              <Calendar className="w-5 h-5" />
             </div>
           </div>
 
           <div>
-            <h3 className="text-lg sm:text-xl font-black">
+            <h3 className="text-lg sm:text-xl font-black text-slate-950 dark:text-white">
               03. Pemeriksaan Rutin ke Dokter Gigi
             </h3>
-            <p className="text-xs text-sky-100 mt-1">
+            <p className="text-xs text-slate-700 dark:text-slate-300 mt-1">
               Pembersihan karang gigi (scaling) dan deteksi dini lubang tersembunyi.
             </p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-xs border border-white/20 flex items-center justify-between">
+          <div className="p-4 rounded-2xl bg-white/85 dark:bg-slate-800/80 border border-violet-200 dark:border-slate-700 flex items-center justify-between">
             <div>
-              <span className="text-xs text-sky-200 block">Jadwal Periksa Berikutnya:</span>
-              <span className="text-sm font-bold">{settings.nextDentistCheckup}</span>
-              <span className="text-[11px] text-sky-100 block mt-0.5">
+              <span className="text-xs text-violet-800 dark:text-violet-300 font-semibold block">Jadwal Periksa Berikutnya:</span>
+              <span className="text-sm font-bold text-slate-950 dark:text-white">{settings.nextDentistCheckup}</span>
+              <span className="text-[11px] text-slate-600 dark:text-slate-300 block mt-0.5">
                 Dokter: {settings.dentistDoctorName}
               </span>
             </div>
 
             <div className="text-right">
-              <span className="text-2xl font-black font-mono tabular-nums">
+              <span className="text-2xl font-black font-mono tabular-nums text-violet-700 dark:text-violet-300">
                 {daysLeftCheckup}
               </span>
-              <span className="text-[10px] uppercase block font-semibold text-sky-200">
+              <span className="text-[10px] uppercase block font-semibold text-violet-700 dark:text-violet-300">
                 Hari Lagi
               </span>
             </div>
@@ -406,12 +420,12 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
               type="date"
               value={checkupDate}
               onChange={(e) => setCheckupDate(e.target.value)}
-              className="flex-1 px-3 py-2 rounded-xl bg-white/20 border border-white/30 text-xs font-semibold text-white placeholder-white/70 focus:outline-hidden"
+              className="flex-1 px-3 py-2 rounded-xl bg-white/90 dark:bg-slate-800 border border-violet-300 dark:border-slate-600 text-xs font-semibold text-slate-950 dark:text-white focus:outline-hidden"
             />
             <button
               type="button"
               onClick={handleSaveSchedule}
-              className="py-2 px-3 bg-white text-sky-700 hover:bg-sky-50 font-bold text-xs rounded-xl transition-colors whitespace-nowrap"
+              className="py-2 px-3 bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs rounded-xl transition-colors whitespace-nowrap cursor-pointer"
             >
               Ubah Jadwal
             </button>
@@ -419,13 +433,13 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
         </div>
 
         {/* Daily Notification Scheduler Form */}
-        <div className="lg:col-span-6 bg-white dark:bg-slate-900 rounded-3xl p-6 border border-sky-200 dark:border-slate-800 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-sky-100 dark:border-slate-800">
+        <div className="lg:col-span-6 bg-[#FFFDF9] dark:bg-slate-900 rounded-3xl p-6 border border-amber-200/90 dark:border-slate-800 shadow-xs space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-amber-100 dark:border-slate-800">
             <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-              <Settings className="w-4 h-4 text-teal-600 shrink-0" />
+              <Settings className="w-4 h-4 text-emerald-600 shrink-0" />
               04. Pengaturan Jam Pengingat Otomatis
             </h3>
-            <Bell className="w-4 h-4 text-slate-400" />
+            <Bell className="w-4 h-4 text-amber-500" />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -437,7 +451,7 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
                 type="time"
                 value={morningTime}
                 onChange={(e) => setMorningTime(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono font-bold text-slate-900 dark:text-white"
+                className="w-full px-3 py-2 rounded-xl border border-amber-200 dark:border-slate-700 bg-stone-50 dark:bg-slate-800 text-xs font-mono font-bold text-slate-900 dark:text-white"
               />
             </div>
 
@@ -449,7 +463,7 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
                 type="time"
                 value={nightTime}
                 onChange={(e) => setNightTime(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono font-bold text-slate-900 dark:text-white"
+                className="w-full px-3 py-2 rounded-xl border border-amber-200 dark:border-slate-700 bg-stone-50 dark:bg-slate-800 text-xs font-mono font-bold text-slate-900 dark:text-white"
               />
             </div>
           </div>
@@ -458,7 +472,7 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
             <button
               type="button"
               onClick={handleSaveSchedule}
-              className="w-full sm:flex-1 py-2 px-3 bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs rounded-xl shadow-xs transition-all"
+              className="w-full sm:flex-1 py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all cursor-pointer"
             >
               Simpan Jadwal Pengingat
             </button>
@@ -466,7 +480,7 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
             <button
               type="button"
               onClick={handleRequestBrowserNotification}
-              className="w-full sm:w-auto py-2 px-3 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs rounded-xl transition-colors"
+              className="w-full sm:w-auto py-2 px-3 border border-amber-200 dark:border-slate-700 hover:bg-amber-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs rounded-xl transition-colors cursor-pointer"
             >
               Izin Notifikasi Web
             </button>
@@ -474,7 +488,7 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
             <button
               type="button"
               onClick={triggerTestInAppReminder}
-              className="w-full sm:w-auto py-2 px-3 border border-sky-300 dark:border-sky-800 text-sky-600 dark:text-sky-400 font-semibold text-xs rounded-xl hover:bg-sky-50 dark:hover:bg-sky-950 transition-colors"
+              className="w-full sm:w-auto py-2 px-3 border border-violet-300 dark:border-violet-800 text-violet-700 dark:text-violet-400 font-semibold text-xs rounded-xl hover:bg-violet-50 dark:hover:bg-violet-950 transition-colors cursor-pointer"
             >
               Uji Notifikasi
             </button>
@@ -483,13 +497,13 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
       </div>
 
       {/* Section 3: Lencana Pencapaian (Badges Showcase) */}
-      <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-sky-200 dark:border-slate-800 shadow-xs space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-sky-100 dark:border-slate-800 gap-3">
+      <div className="bg-[#FFFDF9] dark:bg-slate-900 rounded-3xl p-6 border border-amber-200/90 dark:border-slate-800 shadow-xs space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-amber-100 dark:border-slate-800 gap-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl overflow-hidden border border-amber-300 dark:border-amber-700 bg-white shrink-0">
               <img
-                src={mascotChampionImg}
-                alt="Lencana Gigi Juara"
+                src={teenMascotImg}
+                alt="Lencana GigiSehat Remaja"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />
@@ -527,7 +541,7 @@ export const RoutineTrackerAndNotifications: React.FC<RoutineTrackerAndNotificat
               >
                 {badge.isUnlocked ? (
                   <img
-                    src={mascotChampionImg}
+                    src={teenMascotImg}
                     alt={badge.title}
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"

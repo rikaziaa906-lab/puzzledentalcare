@@ -41,6 +41,56 @@ class SoundManager {
     osc.stop(ctx.currentTime + 0.08);
   }
 
+  // Soft crisp lock chime when a puzzle tile snaps into its exact coordinate
+  playTileLockSound() {
+    if (!this.soundEnabled) return;
+    const ctx = this.getContext();
+    if (!ctx) return;
+
+    const notes = [659.25, 987.77]; // E5 -> B5 gentle crystal click
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.045);
+
+      gain.gain.setValueAtTime(0.1, ctx.currentTime + idx * 0.045);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.045 + 0.14);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(ctx.currentTime + idx * 0.045);
+      osc.stop(ctx.currentTime + idx * 0.045 + 0.14);
+    });
+  }
+
+  // Gentle chime when solving pieces unlocks new quiz questions
+  playQuizUnlockSound() {
+    if (!this.soundEnabled) return;
+    const ctx = this.getContext();
+    if (!ctx) return;
+
+    const notes = [587.33, 880, 1174.66]; // D5 -> A5 -> D6
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.055);
+
+      gain.gain.setValueAtTime(0.09, ctx.currentTime + idx * 0.055);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.055 + 0.2);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(ctx.currentTime + idx * 0.055);
+      osc.stop(ctx.currentTime + idx * 0.055 + 0.2);
+    });
+  }
+
   // Quiz Correct Chime
   playCorrectSound() {
     if (!this.soundEnabled) return;

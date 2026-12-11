@@ -6,27 +6,40 @@ import {
   AchievementBadge,
   LeaderboardEntry,
 } from '../types';
-import mascotChampionImg from '../assets/images/mascot_tooth_champion_1792925489190.jpg';
-import puzzleGigiSuperImg from '../assets/images/puzzle_animasi_gigi_super_1792926410590.jpg';
-import puzzleSikatCeriaImg from '../assets/images/puzzle_animasi_sikat_ceria_1792926411025.jpg';
-import puzzleSahabatGigiImg from '../assets/images/puzzle_animasi_sahabat_gigi_1792926410749.jpg';
+import teenMascotImg from '../assets/images/teen_mascot_smile_flat_1796962674715.jpg';
+import puzzleTeenEnamelImg from '../assets/images/puzzle_teen_enamel_style_1796962676404.jpg';
+import puzzleBrushingActionImg from '../assets/images/puzzle_brushing_action_1792925489099.jpg';
+import puzzleTeenNutritionImg from '../assets/images/puzzle_teen_nutrition_pop_1796962677221.jpg';
 import posterInfografisImg from '../assets/images/poster_infografis_gigi_sehat_1792930456839.jpg';
 
-export const MASCOT_IMAGE_URL = mascotChampionImg;
+export const MASCOT_IMAGE_URL = teenMascotImg;
+
+// Single source of truth untuk poin per soal pada setiap tingkat kesulitan
+export const LEVEL_QUIZ_POINTS: Record<1 | 2 | 3, number> = {
+  1: 100,
+  2: 125,
+  3: 150,
+};
+
+export function getLevelQuizPoints(levelId: number): number {
+  if (levelId === 1) return LEVEL_QUIZ_POINTS[1];
+  if (levelId === 3) return LEVEL_QUIZ_POINTS[3];
+  return LEVEL_QUIZ_POINTS[2];
+}
 
 export const PUZZLE_LEVELS: PuzzleLevelData[] = [
   {
     id: 1,
-    title: 'Si Gigi Super & Baju Zirah Pelindung',
+    title: 'Perisai Enamel & Senyum Percaya Diri',
     levelName: 'Level 1: Pemula (3x3)',
     difficulty: 'Pemula (3x3)',
     gridSize: 3,
-    imageSrc: puzzleGigiSuperImg,
-    description: 'Susun gambar Si Gigi Super berjubah merah yang ceria menjaga kebersihan mulutmu!',
-    rewardPoints: 100,
+    imageSrc: puzzleTeenEnamelImg,
+    description: 'Susun ilustrasi gaya vektor remaja menjaga lapisan enamel tetap kuat dan berkilau!',
+    rewardPoints: LEVEL_QUIZ_POINTS[1],
     quizQuestion: {
       id: 'q1',
-      question: 'Apa nama bagian terluar gigi yang berwarna putih berkilau dan berfungsi seperti "baju zirah" pelindung dari kuman?',
+      question: 'Apa nama bagian terluar gigi yang berwarna putih berkilau dan berfungsi sebagai pelindung utama dari kuman?',
       options: [
         'Lapisan Enamel (Pelindung Luar Gigi)',
         'Saraf Gigi',
@@ -34,7 +47,7 @@ export const PUZZLE_LEVELS: PuzzleLevelData[] = [
         'Akar Gigi',
       ],
       correctIndex: 0,
-      explanation: 'Hebat! Enamel adalah lapisan terluar gigi yang paling kuat, ibarat baju zirah pahlawan super yang melindungi gigi dari serangan asam makanan dan kuman.',
+      explanation: 'Hebat! Enamel adalah lapisan terluar gigi yang paling kuat, berperan melindungi dentin dan saraf dari serangan asam makanan serta bakteri.',
       hint: 'Bagian ini yang terlihat putih mengkilap saat kamu tersenyum di cermin!',
       relatedMaterialTopic: 'Struktur & Lapisan Perlindungan Enamel Gigi',
       materialSummary: 'Enamel adalah jaringan tubuh manusia yang paling keras dan padat mineral kalsium-fosfat. Enamel melindungi dentin dan saraf di dalamnya dari asam bakteri penyebab gigi berlubang.',
@@ -42,13 +55,13 @@ export const PUZZLE_LEVELS: PuzzleLevelData[] = [
   },
   {
     id: 2,
-    title: 'Aksi Sikat Gigi Ceria di Depan Cermin',
+    title: 'Teknik Sikat 45° & Rutinitas 2 Menit',
     levelName: 'Level 2: Menengah (4x4)',
     difficulty: 'Menengah (4x4)',
     gridSize: 4,
-    imageSrc: puzzleSikatCeriaImg,
-    description: 'Susun gambar siswa yang asyik menyikat gigi dengan busa lembut dan air segar!',
-    rewardPoints: 200,
+    imageSrc: puzzleBrushingActionImg,
+    description: 'Susun ilustrasi komik remaja menyikat gigi dengan sudut 45° selama 2 menit di depan cermin!',
+    rewardPoints: LEVEL_QUIZ_POINTS[2],
     quizQuestion: {
       id: 'q2',
       question: 'Berapa lama waktu ideal menyikat gigi yang disarankan dokter gigi agar semua kuman terangkat bersih?',
@@ -59,24 +72,24 @@ export const PUZZLE_LEVELS: PuzzleLevelData[] = [
         'Setengah jam',
       ],
       correctIndex: 2,
-      explanation: 'Pintar sekali! 2 menit adalah waktu yang pas. Bagi mulutmu menjadi 4 bagian, lalu sikat masing-masing bagian santai selama 30 detik.',
-      hint: 'Waktunya sama dengan menyanyikan lagu favoritmu selama 120 detik.',
+      explanation: 'Tepat sekali! 2 menit adalah durasi klinis yang pas. Bagi mulutmu menjadi 4 bagian, lalu sikat masing-masing bagian selama 30 detik.',
+      hint: 'Waktunya sama dengan durasi singkat sekitar 120 detik (30 detik per kuadran).',
       relatedMaterialTopic: 'Durasi & Teknik Sikat Gigi 2 Menit (4 Kuadran)',
       materialSummary: 'Menyikat gigi idealnya 120 detik (30 detik per kuadran mulut) dengan bulu lembut berujung membulat agar plak terangkat sempurna tanpa mengikis leher gusi.',
     },
   },
   {
     id: 3,
-    title: 'Pesta Buah & Susu Sahabat Gigi',
+    title: 'Pop-Art Nutrisi & Benang Gigi',
     levelName: 'Level 3: Mahir (5x5)',
     difficulty: 'Mahir (5x5)',
     gridSize: 5,
-    imageSrc: puzzleSahabatGigiImg,
-    description: 'Tantangan 25 keping animasi! Sahabat gigi yang bergembira makan apel renyah dan minum susu.',
-    rewardPoints: 350,
+    imageSrc: puzzleTeenNutritionImg,
+    description: 'Tantangan 25 keping gaya pop-art! Padukan buah berserat, kalsium susu, dan dental floss.',
+    rewardPoints: LEVEL_QUIZ_POINTS[3],
     quizQuestion: {
       id: 'q3',
-      question: 'Kapan waktu yang paling wajib untuk menyikat gigi agar kuman tidak pesta semalaman?',
+      question: 'Kapan waktu yang paling wajib untuk menyikat gigi agar kuman tidak merusak gigi semalaman?',
       options: [
         'Malam hari tepat sebelum tidur',
         'Saat jam istirahat sekolah',
@@ -84,8 +97,8 @@ export const PUZZLE_LEVELS: PuzzleLevelData[] = [
         'Cukup seminggu sekali',
       ],
       correctIndex: 0,
-      explanation: 'Tepat sekali! Saat kita tidur malam, air liur berkurang drastis sehingga kuman sangat mudah merusak gigi. Makanya wajib sikat gigi sebelum tidur!',
-      hint: 'Lakukan sebelum kamu naik ke tempat tidur untuk tidur malam.',
+      explanation: 'Tepat sekali! Saat kita tidur malam, air liur berkurang drastis sehingga kuman sangat mudah merusak gigi. Karena itu wajib menyikat gigi sebelum tidur!',
+      hint: 'Lakukan tepat sebelum kamu beristirahat tidur di malam hari.',
       relatedMaterialTopic: 'Jadwal Rutinitas: Pagi Setelah Sarapan & Malam Sebelum Tidur',
       materialSummary: 'Saat tidur malam, produksi air liur pembersih alami mulut menurun hingga 80%. Sikat gigi malam hari mencegah bakteri memfermentasi sisa makanan menjadi asam perusak gigi.',
     },

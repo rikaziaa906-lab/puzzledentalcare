@@ -11,10 +11,10 @@ import {
   GraduationCap,
   ArrowRight,
 } from 'lucide-react';
-import brandLogoImg from '../assets/images/logo_gigisehat_brand_1796960473246.jpg';
-import cardPuzzleImg from '../assets/images/icon_card_puzzle_1796960472695.jpg';
-import cardBrushingImg from '../assets/images/icon_card_brushing_1796960475450.jpg';
-import cardEducationImg from '../assets/images/icon_card_education_1796960473934.jpg';
+import brandLogoImg from '../assets/images/logo_gigisehat_brand_warm_1796963844077.jpg';
+import cardPuzzleImg from '../assets/images/icon_card_puzzle_mint_1796963845641.jpg';
+import cardBrushingImg from '../assets/images/icon_card_brushing_peach_1796963844619.jpg';
+import cardEducationImg from '../assets/images/icon_card_education_lavender_1796963845264.jpg';
 
 interface LoginPageProps {
   initialProfile: UserProfile;
@@ -121,102 +121,110 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#EEF6FF] via-[#F4F8FC] to-[#E6FBF7] dark:from-[#0B1220] dark:via-slate-900 dark:to-[#0A1929] flex flex-col items-center justify-center p-4 sm:p-6">
+    <div className="min-h-screen bg-[#EAF3FF] dark:bg-[#0B1220] flex flex-col items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-md space-y-5">
         {/* Compact Brand Header */}
         <div className="text-center space-y-2.5">
-          <div className="w-18 h-18 rounded-2xl overflow-hidden bg-gradient-to-tr from-sky-600 to-teal-500 flex items-center justify-center mx-auto shadow-lg shadow-teal-600/20 ring-2 ring-teal-500/40">
-            <img
-              src={brandLogoImg}
-              alt="Logo GigiSehat Edu-Puzzle"
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover"
-            />
+          <div className="w-20 h-20 p-1.5 rounded-2xl bg-orange-200 dark:bg-orange-300/90 flex items-center justify-center mx-auto shadow-lg shadow-orange-500/20 ring-2 ring-orange-400">
+            <div className="w-full h-full rounded-xl overflow-hidden">
+              <img
+                src={brandLogoImg}
+                alt="Logo GigiSehat Edu-Puzzle"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover scale-[1.14]"
+              />
+            </div>
           </div>
           <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">
-            GigiSehat <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-600 to-teal-600 dark:from-sky-400 dark:to-teal-400">Edu-Puzzle</span>
+            GigiSehat <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 via-amber-600 to-rose-500 dark:from-amber-300 dark:to-emerald-300">Edu-Puzzle</span>
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-sm mx-auto">
+          <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 max-w-sm mx-auto">
             Media belajar interaktif kesehatan gigi & mulut untuk siswa SMP kelas 9 (usia 14–15 tahun).
           </p>
         </div>
 
         {/* Main Student Access Card (Only Student Access shown on front screen) */}
-        <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-7 border border-slate-200/90 dark:border-slate-800 shadow-xl shadow-slate-900/5 space-y-5">
+        <div className="bg-[#FFFDF9] dark:bg-slate-900 rounded-3xl p-6 sm:p-7 border border-amber-200/90 dark:border-slate-800 shadow-xl shadow-slate-900/5 space-y-5">
           {/* Student Portal Label */}
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div className="flex items-center justify-between pb-3 border-b border-amber-100 dark:border-slate-800">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-600 to-teal-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 to-lime-600 text-white flex items-center justify-center shrink-0 shadow-xs">
                 <GraduationCap className="w-4 h-4" />
               </div>
               <div>
                 <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
                   Akses Siswa
                 </h2>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="text-[11px] text-slate-600 dark:text-slate-400">
                   SMPN 1 Purwasari · Kelas 9
                 </p>
               </div>
             </div>
-            <span className="text-[11px] font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 px-2.5 py-1 rounded-lg border border-teal-200 dark:border-teal-800">
+            <span className="text-[11px] font-bold text-amber-950 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/60 px-2.5 py-1 rounded-lg border border-amber-300 dark:border-amber-800">
               Siswa SMP
             </span>
           </div>
 
-          {/* Quick 3 Feature Highlights with Dental Illustrations */}
+          {/* Quick 3 Feature Highlights with Non-Blue Pastel Dental Illustrations */}
           <div className="grid grid-cols-3 gap-2.5 text-center">
-            <div className="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 flex flex-col items-center">
-              <div className="w-10 h-10 rounded-xl overflow-hidden mb-1.5 border border-sky-200 dark:border-slate-600 shadow-2xs bg-sky-50">
-                <img
-                  src={cardPuzzleImg}
-                  alt="Puzzle dan Kuis Gigi"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
-                />
+            <div className="p-2.5 rounded-2xl bg-amber-50/95 dark:bg-slate-800/70 border border-amber-300 dark:border-slate-700 flex flex-col items-center">
+              <div className="w-11 h-11 p-1 rounded-xl mb-1.5 border border-orange-400 dark:border-slate-600 shadow-2xs bg-orange-200">
+                <div className="w-full h-full rounded-lg overflow-hidden">
+                  <img
+                    src={cardPuzzleImg}
+                    alt="Puzzle dan Kuis Gigi"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
               </div>
-              <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 block">
+              <span className="text-[11px] font-bold text-slate-900 dark:text-slate-200 block">
                 Puzzle & Kuis
               </span>
             </div>
-            <div className="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 flex flex-col items-center">
-              <div className="w-10 h-10 rounded-xl overflow-hidden mb-1.5 border border-teal-200 dark:border-slate-600 shadow-2xs bg-teal-50">
-                <img
-                  src={cardBrushingImg}
-                  alt="Sikat Gigi 2 Menit"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
-                />
+            <div className="p-2.5 rounded-2xl bg-violet-50/95 dark:bg-slate-800/70 border border-violet-300 dark:border-slate-700 flex flex-col items-center">
+              <div className="w-11 h-11 p-1 rounded-xl mb-1.5 border border-emerald-400 dark:border-slate-600 shadow-2xs bg-emerald-200">
+                <div className="w-full h-full rounded-full overflow-hidden">
+                  <img
+                    src={cardBrushingImg}
+                    alt="Sikat Gigi 2 Menit"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover scale-[1.18]"
+                  />
+                </div>
               </div>
-              <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 block">
+              <span className="text-[11px] font-bold text-slate-900 dark:text-slate-200 block">
                 Sikat 2 Menit
               </span>
             </div>
-            <div className="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 flex flex-col items-center">
-              <div className="w-10 h-10 rounded-xl overflow-hidden mb-1.5 border border-sky-200 dark:border-slate-600 shadow-2xs bg-sky-50">
-                <img
-                  src={cardEducationImg}
-                  alt="E-Book dan Video Gigi"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
-                />
+            <div className="p-2.5 rounded-2xl bg-emerald-50/95 dark:bg-slate-800/70 border border-emerald-300 dark:border-slate-700 flex flex-col items-center">
+              <div className="w-11 h-11 p-1 rounded-xl mb-1.5 border border-amber-400 dark:border-slate-600 shadow-2xs bg-amber-200">
+                <div className="w-full h-full rounded-lg overflow-hidden">
+                  <img
+                    src={cardEducationImg}
+                    alt="E-Book dan Video Gigi"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
               </div>
-              <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 block">
+              <span className="text-[11px] font-bold text-slate-900 dark:text-slate-200 block">
                 E-Book & Video
               </span>
             </div>
           </div>
 
           {/* Student Identity & Direct 1-Click Enter Form */}
-          <form onSubmit={handleDirectSubmit} className="space-y-3 pt-1 border-t border-slate-100 dark:border-slate-800">
+          <form onSubmit={handleDirectSubmit} className="space-y-3 pt-1 border-t border-amber-100 dark:border-slate-800">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                <UserCheck className="w-3.5 h-3.5 text-sky-500" />
+                <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
                 Identitas Siswa
               </span>
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
                 Nama Lengkap Siswa
               </label>
               <input
@@ -225,19 +233,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 onChange={(e) => setStudentName(e.target.value)}
                 placeholder="Contoh: Arya Pratama"
                 maxLength={80}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-sky-500"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
               />
             </div>
 
             <div className="grid grid-cols-3 gap-2">
               <div className="col-span-2">
-                <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
                   Kelas
                 </label>
                 <select
                   value={grade}
                   onChange={(e) => setGrade(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-sky-500"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
                 >
                   <option value="Kelas 9A SMP">Kelas 9A SMP</option>
                   <option value="Kelas 9B SMP">Kelas 9B SMP</option>
@@ -250,13 +258,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
                   Umur
                 </label>
                 <select
                   value={age}
                   onChange={(e) => setAge(Number(e.target.value))}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-sky-500"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
                 >
                   <option value={13}>13 Thn</option>
                   <option value={14}>14 Thn</option>
@@ -272,10 +280,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   key={g}
                   type="button"
                   onClick={() => setGender(g)}
-                  className={`flex-1 py-2 px-3 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                  className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                     gender === g
-                      ? 'border-sky-500 bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300'
-                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                      ? 'border-emerald-500 bg-emerald-100 dark:bg-emerald-950/50 text-slate-950 dark:text-emerald-200'
+                      : 'border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-50'
                   }`}
                 >
                   {g}
@@ -294,7 +302,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <button
               type="submit"
               disabled={isSigningIn || authLoading}
-              className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-sky-600 to-teal-600 hover:from-sky-700 hover:to-teal-700 text-white font-bold text-sm shadow-md shadow-teal-600/20 transition-all flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+              className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-600 to-lime-600 hover:from-emerald-700 hover:to-lime-700 text-white font-bold text-sm shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
             >
               <span>Masuk Siswa Sekarang</span>
               <ArrowRight className="w-4 h-4" />
@@ -302,9 +310,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           </form>
 
           <div className="relative flex items-center py-0.5">
-            <div className="grow border-t border-slate-200 dark:border-slate-800"></div>
+            <div className="grow border-t border-amber-200/80 dark:border-slate-800"></div>
             <span className="shrink mx-3 text-[11px] font-semibold text-slate-400">atau</span>
-            <div className="grow border-t border-slate-200 dark:border-slate-800"></div>
+            <div className="grow border-t border-amber-200/80 dark:border-slate-800"></div>
           </div>
 
           {/* Optional Google Sign-In Button for Cloud Sync & Verified Google Account Logging */}
@@ -312,11 +320,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             type="button"
             onClick={handleGoogleLogin}
             disabled={isSigningIn || authLoading}
-            className="w-full py-3 px-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold text-xs shadow-2xs transition-all flex items-center justify-center gap-2.5 disabled:opacity-60 cursor-pointer"
+            className="w-full py-3 px-4 rounded-2xl border border-amber-200 dark:border-slate-700 bg-amber-50/70 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-slate-700 text-slate-900 dark:text-slate-100 font-bold text-xs shadow-2xs transition-all flex items-center justify-center gap-2.5 disabled:opacity-60 cursor-pointer"
           >
             {isSigningIn || authLoading ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin text-sky-500" />
+                <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />
                 <span>Menghubungkan Akun Google...</span>
               </>
             ) : (
@@ -349,25 +357,25 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               type="button"
               onClick={handleRedirectLogin}
               disabled={isSigningIn}
-              className="w-full py-2.5 px-4 rounded-xl border border-sky-300 dark:border-sky-700 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 font-bold text-xs hover:bg-sky-100 transition-colors cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 font-bold text-xs hover:bg-amber-100 transition-colors cursor-pointer"
             >
               Lanjutkan dengan Pengalihan Halaman (Mode HP)
             </button>
           )}
 
           {/* Device & Security Transparency Footer */}
-          <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="pt-2 border-t border-amber-100 dark:border-slate-800 space-y-1.5 text-[11px] text-slate-600 dark:text-slate-400">
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <Smartphone className="w-3.5 h-3.5 text-sky-500" />
+                <Smartphone className="w-3.5 h-3.5 text-emerald-600" />
                 Perangkat terdeteksi:
               </span>
-              <span className="font-semibold text-slate-700 dark:text-slate-300">
+              <span className="font-semibold text-slate-800 dark:text-slate-300">
                 {deviceInfo.deviceType}
               </span>
             </div>
             <p className="flex items-start gap-1.5 leading-relaxed">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
               <span>
                 Bisa langsung klik masuk tanpa akun Google, atau pilih akun Google agar progres dan riwayat tercatat di cloud.
               </span>
