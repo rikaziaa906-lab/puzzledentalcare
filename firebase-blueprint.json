@@ -454,6 +454,143 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "GuestAccessLog": {
+      "title": "GuestAccessLog",
+      "description": "Catatan kunjungan siswa yang masuk langsung lewat link tanpa login akun Google.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionToken": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "grade": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "age": {
+          "type": "number"
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["Laki-laki", "Perempuan"]
+        },
+        "deviceType": {
+          "type": "string",
+          "enum": ["Mobile (HP)", "Tablet", "Desktop"]
+        },
+        "userAgentSummary": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "entryMode": {
+          "type": "string",
+          "enum": ["direct_link"]
+        },
+        "accessedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "sessionToken",
+        "displayName",
+        "grade",
+        "age",
+        "gender",
+        "deviceType",
+        "userAgentSummary",
+        "entryMode",
+        "accessedAt"
+      ]
+    },
+    "GuestPuzzleAttempt": {
+      "title": "GuestPuzzleAttempt",
+      "description": "Rekam skor dan progres puzzle/kuis siswa yang masuk langsung tanpa akun Google.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "attemptClientId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionToken": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "grade": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "accessNumber": {
+          "type": "number"
+        },
+        "levelsPlayed": {
+          "type": "array"
+        },
+        "questionsAnswered": {
+          "type": "number"
+        },
+        "correctAnswers": {
+          "type": "number"
+        },
+        "totalQuestions": {
+          "type": "number"
+        },
+        "earnedPoints": {
+          "type": "number"
+        },
+        "finalScorePercent": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "attemptClientId",
+        "sessionToken",
+        "displayName",
+        "grade",
+        "accessNumber",
+        "levelsPlayed",
+        "questionsAnswered",
+        "correctAnswers",
+        "totalQuestions",
+        "earnedPoints",
+        "finalScorePercent",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -464,6 +601,14 @@
     "/access_logs/{logId}": {
       "schema": { "$ref": "#/entities/AccessLog" },
       "description": "Riwayat akses login dari perangkat pengguna (dibuat oleh pengguna, dipantau admin)."
+    },
+    "/guest_access_logs/{logId}": {
+      "schema": { "$ref": "#/entities/GuestAccessLog" },
+      "description": "Riwayat masuk siswa langsung melalui link tanpa login Google (khusus dipantau Operator/Admin)."
+    },
+    "/guest_puzzle_attempts/{recordId}": {
+      "schema": { "$ref": "#/entities/GuestPuzzleAttempt" },
+      "description": "Riwayat poin dan akses puzzle siswa tanpa login Google (khusus dipantau Operator/Admin)."
     },
     "/leaderboard/{userId}": {
       "schema": { "$ref": "#/entities/LeaderboardEntry" },

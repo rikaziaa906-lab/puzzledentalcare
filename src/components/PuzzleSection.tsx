@@ -20,8 +20,9 @@ import {
   getActivePuzzleSessionId,
   setActivePuzzleSessionId,
   clearActivePuzzleSessionId,
+  getOrCreateGuestSessionToken,
 } from '../utils/storage';
-import { auth, syncPuzzleAttemptToCloud } from '../firebase';
+import { auth, syncPuzzleAttemptToCloud, recordGuestPuzzleAttemptSnapshot } from '../firebase';
 import {
   RotateCcw,
   Eye,
@@ -454,6 +455,21 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
         if (selectedLevelId === 3) {
           onUnlockAchievement('ach-all-levels');
         }
+        if (!auth.currentUser?.emailVerified) {
+          recordGuestPuzzleAttemptSnapshot(
+            {
+              ...activeAttempt,
+              studentName: user.name || activeAttempt.studentName,
+              studentGrade: user.grade || activeAttempt.studentGrade,
+              levelsPlayed: Array.from(new Set([...activeAttempt.levelsPlayed, selectedLevelId])).sort(
+                (a, b) => a - b
+              ),
+            },
+            getOrCreateGuestSessionToken()
+          ).catch((err) => {
+            console.error('Failed to sync guest puzzle completion:', err);
+          });
+        }
         const firstUnansweredIdx = levelQuestions.findIndex(
           (q) => !activeAttempt.answersByQuestionId[q.id]
         );
@@ -535,10 +551,25 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
       syncPuzzleAttemptToCloud(updatedAttempt, nextAttempts.length).catch((err) => {
         console.error('Failed to sync puzzle attempt to cloud:', err);
       });
+    } else if (
+      questionsAnswered === 1 ||
+      questionsAnswered % 3 === 0 ||
+      questionsAnswered >= totalPoolCount
+    ) {
+      recordGuestPuzzleAttemptSnapshot(updatedAttempt, getOrCreateGuestSessionToken()).catch(
+        (err) => {
+          console.error('Failed to sync guest puzzle milestone:', err);
+        }
+      );
     }
   };
 
   const handleStartNewAccessSession = () => {
+    if (!auth.currentUser?.emailVerified && activeAttempt.questionsAnswered > 0) {
+      recordGuestPuzzleAttemptSnapshot(activeAttempt, getOrCreateGuestSessionToken()).catch(
+        () => {}
+      );
+    }
     clearActivePuzzleSessionId();
     const maxAccessNum = attempts.reduce((max, item) => Math.max(max, item.accessNumber || 0), 0);
     const fresh = createFreshAttempt(maxAccessNum + 1, user, totalPoolCount, selectedLevelId);

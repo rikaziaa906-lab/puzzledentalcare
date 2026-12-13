@@ -5,6 +5,8 @@ import {
   ADMIN_OWNER_EMAIL,
   testConnection,
   recordGoogleUserAccess,
+  recordGuestStudentAccess,
+  flushPendingGuestLogs,
   syncUserProgressToCloud,
   fetchOperatorAccessStats,
   OperatorAccessStats,
@@ -38,6 +40,7 @@ import {
   loadEducationalArticles,
   saveEducationalArticles,
   GuestSession,
+  getOrCreateGuestSessionToken,
   loadGuestSession,
   saveGuestSession,
   clearGuestSession,
@@ -114,6 +117,7 @@ export default function App() {
   const [guestSession, setGuestSession] = useState<GuestSession | null>(loadGuestSession);
   const [authInitializing, setAuthInitializing] = useState<boolean>(true);
   const recordedUidRef = useRef<string | null>(null);
+  const returningLogInFlightRef = useRef<boolean>(false);
   const [previewAsStudent, setPreviewAsStudent] = useState<boolean>(false);
   const [operatorStats, setOperatorStats] = useState<OperatorAccessStats | null>(null);
 
@@ -162,18 +166,54 @@ export default function App() {
     testConnection();
   }, []);
 
-  // Refresh operator access stats exclusively for rikaziaa906@gmail.com
+  // Refresh operator access stats exclusively for rikaziaa906@gmail.com (every 15s + on modal toggle)
   useEffect(() => {
     if (!isOperator) {
       setOperatorStats(null);
       return;
     }
-    fetchOperatorAccessStats()
-      .then((stats) => setOperatorStats(stats))
-      .catch(() => {
-        // Handled cleanly
-      });
+    let active = true;
+    const refreshStats = () => {
+      fetchOperatorAccessStats()
+        .then((stats) => {
+          if (active) setOperatorStats(stats);
+        })
+        .catch(() => {
+          // Handled cleanly
+        });
+    };
+
+    refreshStats();
+    const intervalId = window.setInterval(refreshStats, 15000);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
   }, [isOperator, accessMonitorOpen]);
+
+  // Flush any queued mobile/tablet/laptop guest access logs on startup, reconnect, or tab focus
+  useEffect(() => {
+    if (authInitializing) return;
+
+    const tryFlush = () => {
+      flushPendingGuestLogs().catch(() => {
+        // Retry automatically on next online/focus event
+      });
+    };
+
+    tryFlush();
+
+    const handleVisibility = () => {
+      if (!document.hidden) tryFlush();
+    };
+
+    window.addEventListener('online', tryFlush);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener('online', tryFlush);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [authInitializing]);
 
   // Firebase Auth Listener, Redirect Result, Access Recording & Cloud Curriculum Sync
   useEffect(() => {
@@ -249,6 +289,40 @@ export default function App() {
     return () => unsubscribe();
   }, []);
 
+  // Record returning direct-link student access once per browser session (across HP, tablet, laptop)
+  useEffect(() => {
+    if (authInitializing || firebaseUser || !guestSession || returningLogInFlightRef.current) return;
+    const SESSION_LOG_FLAG = 'gigisehat_visit_logged_session_v1';
+    try {
+      if (sessionStorage.getItem(SESSION_LOG_FLAG) === '1') return;
+    } catch {
+      // Ignore sessionStorage restrictions (e.g. private browsing)
+    }
+
+    returningLogInFlightRef.current = true;
+    const token = guestSession.sessionToken || getOrCreateGuestSessionToken();
+    recordGuestStudentAccess({
+      sessionToken: token,
+      displayName: guestSession.name,
+      grade: guestSession.grade,
+      age: guestSession.age,
+      gender: guestSession.gender,
+    })
+      .then(() => {
+        try {
+          sessionStorage.setItem(SESSION_LOG_FLAG, '1');
+        } catch {
+          // Ignore storage restrictions
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to record returning guest visit (queued for retry):', err);
+      })
+      .finally(() => {
+        returningLogInFlightRef.current = false;
+      });
+  }, [authInitializing, firebaseUser, guestSession]);
+
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => {
@@ -276,13 +350,15 @@ export default function App() {
     });
   };
 
-  const handleDirectStudentEnter = (
+  const handleDirectStudentEnter = async (
     name: string,
     grade: string,
     age: number,
     gender: 'Laki-laki' | 'Perempuan'
   ) => {
+    const sessionToken = getOrCreateGuestSessionToken();
     const session: GuestSession = {
+      sessionToken,
       name,
       grade,
       age,
@@ -290,18 +366,49 @@ export default function App() {
       enteredAt: new Date().toISOString(),
     };
     saveGuestSession(session);
-    setGuestSession(session);
     setUser((prev) => {
       const updated = { ...prev, name, grade, age, gender };
       saveUserProfile(updated);
       return updated;
     });
+
+    const syncWrite = recordGuestStudentAccess({
+      sessionToken,
+      displayName: name,
+      grade,
+      age,
+      gender,
+    })
+      .then(() => {
+        try {
+          sessionStorage.setItem('gigisehat_visit_logged_session_v1', '1');
+        } catch {
+          // Ignore storage error
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to record guest student access immediately (queued for retry):', err);
+      });
+
+    await Promise.race([
+      syncWrite,
+      new Promise<void>((resolve) => {
+        window.setTimeout(resolve, 3500);
+      }),
+    ]);
+
+    setGuestSession(session);
     showToast(`Selamat datang, ${name.split(' ')[0]}! Selamat belajar.`);
   };
 
   const handleSignOut = async () => {
     try {
       clearGuestSession();
+      try {
+        sessionStorage.removeItem('gigisehat_visit_logged_session_v1');
+      } catch {
+        // Ignore storage error
+      }
       setGuestSession(null);
       if (firebaseUser) {
         await signOut(auth);
@@ -596,7 +703,6 @@ export default function App() {
   if (!firebaseUser && !guestSession) {
     return (
       <LoginPage
-        initialProfile={user}
         onUpdatePreLoginBiodata={handleUpdatePreLoginBiodata}
         onDirectStudentEnter={handleDirectStudentEnter}
         authLoading={authInitializing}
@@ -1250,6 +1356,15 @@ export default function App() {
         isOpen={accessMonitorOpen}
         onClose={() => setAccessMonitorOpen(false)}
         isOwnerAdmin={isOperator}
+        onLogsCleared={() => {
+          setOperatorStats({
+            totalUsers: 0,
+            totalAccessLogs: 0,
+            totalGoogleUsers: 0,
+            totalGuestEntries: 0,
+          });
+          showToast('Seluruh riwayat akses masuk siswa telah dikosongkan.');
+        }}
       />
 
       {/* Clean Footer */}

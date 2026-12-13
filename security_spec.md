@@ -6,6 +6,7 @@
 3. **Immutability & Temporal Integrity**: `uid`, `email`, and `createdAt` in `/users/{userId}` cannot be modified after creation. `createdAt`, `updatedAt`, `lastLoginAt`, and `accessedAt` must match `request.time`.
 4. **Access Log Append-Only**: `/access_logs/{logId}` records cannot be modified or deleted by students (only created with `accessedAt == request.time`).
 5. **Path & Value Boundaries**: All IDs match `^[a-zA-Z0-9_\-]+$` (`<= 128` chars), and all strings enforce explicit `.size()` bounds.
+6. **Direct-Link Student Access Logs**: `/guest_access_logs/{logId}` and `/guest_puzzle_attempts/{recordId}` allow schema-validated immutable `create` without email/PII so students entering via published link are recorded; `get` and `list` are strictly restricted to verified admins (`rikaziaa906@gmail.com` or `/admins/{uid}`), and `update`/`delete` are denied.
 
 ## 2. The "Dirty Dozen" Adversarial Payloads (Expected: `PERMISSION_DENIED`)
 1. **Unauthenticated Read on `/users/{uid}`**: `auth: null` -> `get(/users/u1)` -> DENIED.
@@ -17,6 +18,6 @@
 7. **Shadow Field Injection on Update**: Student A updates `/users/s1` adding `{ role: "admin" }` -> DENIED (`affectedKeys().hasOnly()` check).
 8. **Immutable Field Mutation**: Student A updates `/users/s1` changing `createdAt` or `uid` -> DENIED.
 9. **Client-Forged Timestamp**: Student A writes `/access_logs/log1` with `accessedAt: "2020-01-01T00:00:00Z"` instead of `request.time` -> DENIED.
-10. **Oversized String / Resource Poisoning**: Student A writes `/users/s1` with `displayName` of 500 characters (`> 100`) -> DENIED.
+10. **Oversized String / Resource Poisoning**: Student A writes `/leaderboard/s1` with `displayName` of 500 characters (`> 100`) -> DENIED.
 11. **Malformed Document ID Injection**: Student A writes `/access_logs/bad$id!@#` -> DENIED (`isValidId` regex guard).
-12. **Privilege Escalation on `/admins`**: Student A attempts to create `/admins/s1` -> DENIED.
+12. **Privilege Escalation on `/admins` & Unauthorized Guest Log Read**: Student A attempts to create `/admins/s1` or `list(/guest_access_logs)` -> DENIED.

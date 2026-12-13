@@ -206,6 +206,54 @@ service cloud.firestore {
       && data.updatedAt is timestamp;
     }
 
+    function isValidGuestAccessLog(data) {
+      return data.keys().hasAll([
+        'id', 'sessionToken', 'displayName', 'grade', 'age',
+        'gender', 'deviceType', 'userAgentSummary', 'entryMode', 'accessedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'sessionToken', 'displayName', 'grade', 'age',
+        'gender', 'deviceType', 'userAgentSummary', 'entryMode', 'accessedAt'
+      ])
+      && data.id is string && isValidId(data.id)
+      && data.sessionToken is string && isValidId(data.sessionToken) && data.sessionToken.size() >= 8 && data.sessionToken.size() <= 64
+      && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 100
+      && data.grade is string && data.grade.size() >= 1 && data.grade.size() <= 60
+      && data.age is number && data.age >= 8 && data.age <= 99
+      && data.gender is string && data.gender.size() <= 20 && data.gender in ['Laki-laki', 'Perempuan']
+      && data.deviceType is string && data.deviceType.size() <= 30 && data.deviceType in ['Mobile (HP)', 'Tablet', 'Desktop']
+      && data.userAgentSummary is string && data.userAgentSummary.size() <= 160
+      && data.entryMode is string && data.entryMode.size() <= 20 && data.entryMode == 'direct_link'
+      && data.accessedAt == request.time;
+    }
+
+    function isValidGuestPuzzleAttempt(data) {
+      return data.keys().hasAll([
+        'id', 'attemptClientId', 'sessionToken', 'displayName', 'grade',
+        'accessNumber', 'levelsPlayed', 'questionsAnswered', 'correctAnswers',
+        'totalQuestions', 'earnedPoints', 'finalScorePercent', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'attemptClientId', 'sessionToken', 'displayName', 'grade',
+        'accessNumber', 'levelsPlayed', 'questionsAnswered', 'correctAnswers',
+        'totalQuestions', 'earnedPoints', 'finalScorePercent', 'createdAt'
+      ])
+      && data.id is string && isValidId(data.id)
+      && data.attemptClientId is string && isValidId(data.attemptClientId) && data.attemptClientId.size() >= 6 && data.attemptClientId.size() <= 80
+      && data.sessionToken is string && isValidId(data.sessionToken) && data.sessionToken.size() >= 8 && data.sessionToken.size() <= 64
+      && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 100
+      && data.grade is string && data.grade.size() >= 1 && data.grade.size() <= 60
+      && data.accessNumber is number && data.accessNumber >= 1 && data.accessNumber <= 10000
+      && data.levelsPlayed is list && data.levelsPlayed.size() >= 1 && data.levelsPlayed.size() <= 3
+      && data.levelsPlayed[0] is number
+      && data.questionsAnswered is number && data.questionsAnswered >= 0 && data.questionsAnswered <= 200
+      && data.correctAnswers is number && data.correctAnswers >= 0 && data.correctAnswers <= 200
+      && data.totalQuestions is number && data.totalQuestions >= 1 && data.totalQuestions <= 200
+      && data.earnedPoints is number && data.earnedPoints >= 0 && data.earnedPoints <= 100000
+      && data.finalScorePercent is number && data.finalScorePercent >= 0 && data.finalScorePercent <= 100
+      && data.createdAt == request.time;
+    }
+
     // =====================================================================
     // Collection Rules
     // =====================================================================
@@ -251,7 +299,7 @@ service cloud.firestore {
           )
         );
 
-      allow delete: if false;
+      allow delete: if isValidId(userId) && isAdmin();
     }
 
     // Access Logs (Append-only login history for Owner/Admin monitoring)
@@ -264,7 +312,33 @@ service cloud.firestore {
         && isValidAccessLog(incoming());
 
       allow update: if false;
-      allow delete: if false;
+      allow delete: if isValidId(logId) && isAdmin();
+    }
+
+    // Direct-Link Student Access Logs (Create-only by link visitors, read/delete by Operator/Admin)
+    match /guest_access_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isVerifiedAdminEmail() || isAdmin();
+
+      allow create: if isValidId(logId)
+        && isValidGuestAccessLog(incoming())
+        && incoming().id == logId;
+
+      allow update: if false;
+      allow delete: if isValidId(logId) && isAdmin();
+    }
+
+    // Direct-Link Student Puzzle Attempts (Create-only milestones, read/delete by Operator/Admin)
+    match /guest_puzzle_attempts/{recordId} {
+      allow get: if isValidId(recordId) && isAdmin();
+      allow list: if isVerifiedAdminEmail() || isAdmin();
+
+      allow create: if isValidId(recordId)
+        && isValidGuestPuzzleAttempt(incoming())
+        && incoming().id == recordId;
+
+      allow update: if false;
+      allow delete: if isValidId(recordId) && isAdmin();
     }
 
     // Public-safe Leaderboard (Zero PII)
@@ -284,7 +358,7 @@ service cloud.firestore {
           'displayName', 'grade', 'totalScore', 'stars', 'avatarLevel', 'streakDays', 'updatedAt'
         ]);
 
-      allow delete: if false;
+      allow delete: if isValidId(userId) && isAdmin();
     }
 
     // Shared Custom Quizzes published by Operator
@@ -369,7 +443,7 @@ service cloud.firestore {
           'correctAnswers', 'totalQuestions', 'earnedPoints', 'finalScorePercent', 'updatedAt'
         ]);
 
-      allow delete: if false;
+      allow delete: if isValidId(attemptId) && isAdmin();
     }
 
     // Admin Allowlist (Read-only for self-check)

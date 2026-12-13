@@ -15,6 +15,7 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
+  writeBatch,
   query,
   where,
   limit,
@@ -28,6 +29,11 @@ import {
   EducationalArticle,
   PuzzleAttemptRecord,
 } from './types';
+import {
+  loadPendingGuestLogs,
+  enqueuePendingGuestLog,
+  removePendingGuestLog,
+} from './utils/storage';
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
@@ -115,28 +121,47 @@ export function detectDeviceInfo(): DeviceInfo {
   }
   const ua = navigator.userAgent || '';
   const width = typeof window !== 'undefined' ? window.innerWidth : 1024;
+  const maxTouchPoints = typeof navigator.maxTouchPoints === 'number' ? navigator.maxTouchPoints : 0;
+  const isIpadOS = /Macintosh/i.test(ua) && maxTouchPoints > 1;
+  const isAndroidTablet = /Android/i.test(ua) && !/Mobile/i.test(ua);
+  const isExplicitTablet = /iPad|Tablet|PlayBook|Silk|Kindle|SM-T|Galaxy Tab/i.test(ua) || isIpadOS || isAndroidTablet;
+  const isMobilePhone =
+    !isExplicitTablet &&
+    (/Mobi|Android|iPhone|iPod|HarmonyOS|BlackBerry|IEMobile|Opera Mini|FBAN|FBAV|Instagram|Line\/|TikTok|WhatsApp/i.test(ua) ||
+      width < 768);
 
   let deviceType: 'Mobile (HP)' | 'Tablet' | 'Desktop' = 'Desktop';
-  if (/iPad|Tablet|PlayBook|Silk/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua))) {
+  if (isExplicitTablet) {
     deviceType = 'Tablet';
-  } else if (/Mobi|Android|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua) || width < 768) {
+  } else if (isMobilePhone) {
     deviceType = 'Mobile (HP)';
   }
 
   let os = 'Perangkat';
-  if (/Android/i.test(ua)) os = 'Android';
-  else if (/iPhone|iPad|iPod/i.test(ua)) os = 'iOS (iPhone/iPad)';
+  if (isIpadOS || /iPad/i.test(ua)) os = 'iPadOS';
+  else if (/iPhone|iPod/i.test(ua)) os = 'iOS (iPhone)';
+  else if (/HarmonyOS/i.test(ua)) os = 'HarmonyOS';
+  else if (/Android/i.test(ua)) os = 'Android';
+  else if (/CrOS/i.test(ua)) os = 'ChromeOS';
   else if (/Windows/i.test(ua)) os = 'Windows';
   else if (/Mac OS X/i.test(ua)) os = 'macOS';
   else if (/Linux/i.test(ua)) os = 'Linux';
 
   let browser = 'Browser';
-  if (/Edg\//i.test(ua)) browser = 'Edge';
-  else if (/Chrome\//i.test(ua) && !/Chromium/i.test(ua)) browser = 'Chrome';
-  else if (/Safari\//i.test(ua) && !/Chrome/i.test(ua)) browser = 'Safari';
-  else if (/Firefox\//i.test(ua)) browser = 'Firefox';
+  if (/WhatsApp/i.test(ua)) browser = 'WhatsApp';
+  else if (/Instagram/i.test(ua)) browser = 'Instagram';
+  else if (/TikTok|BytedanceWebview/i.test(ua)) browser = 'TikTok';
+  else if (/SamsungBrowser/i.test(ua)) browser = 'Samsung Internet';
+  else if (/EdgA|EdgiOS|Edg\//i.test(ua)) browser = 'Edge';
+  else if (/OPR\/|Opera/i.test(ua)) browser = 'Opera';
+  else if (/UCBrowser/i.test(ua)) browser = 'UC Browser';
+  else if (/CriOS|Chrome\//i.test(ua) && !/Chromium/i.test(ua)) browser = 'Chrome';
+  else if (/FxiOS|Firefox\//i.test(ua)) browser = 'Firefox';
+  else if (/Safari\//i.test(ua) && !/Chrome|CriOS/i.test(ua)) browser = 'Safari';
 
-  const summary = `${os} · ${browser} (${deviceType})`.slice(0, 160);
+  const deviceLabel =
+    deviceType === 'Mobile (HP)' ? 'HP' : deviceType === 'Tablet' ? 'Tablet' : 'Laptop/PC';
+  const summary = `${os} · ${browser} (${deviceLabel})`.slice(0, 160);
   return { deviceType, userAgentSummary: summary };
 }
 
@@ -191,6 +216,35 @@ export interface CloudAccessLog {
   deviceType: 'Mobile (HP)' | 'Tablet' | 'Desktop';
   userAgentSummary: string;
   accessedAt?: Timestamp | null;
+}
+
+export interface CloudGuestAccessLog {
+  id: string;
+  sessionToken: string;
+  displayName: string;
+  grade: string;
+  age: number;
+  gender: 'Laki-laki' | 'Perempuan';
+  deviceType: 'Mobile (HP)' | 'Tablet' | 'Desktop';
+  userAgentSummary: string;
+  entryMode: 'direct_link';
+  accessedAt?: Timestamp | null;
+}
+
+export interface CloudGuestPuzzleAttempt {
+  id: string;
+  attemptClientId: string;
+  sessionToken: string;
+  displayName: string;
+  grade: string;
+  accessNumber: number;
+  levelsPlayed: number[];
+  questionsAnswered: number;
+  correctAnswers: number;
+  totalQuestions: number;
+  earnedPoints: number;
+  finalScorePercent: number;
+  createdAt?: Timestamp | null;
 }
 
 export interface CloudLeaderboardItem {
@@ -416,20 +470,28 @@ export async function syncUserProgressToCloud(
 export interface OperatorAccessStats {
   totalUsers: number;
   totalAccessLogs: number;
+  totalGoogleUsers: number;
+  totalGuestEntries: number;
 }
 
 /**
- * Fetches exact counts of registered users and access logs (Operator-only).
+ * Fetches exact counts of registered Google users, direct-link student entries, and access logs (Operator-only).
  */
 export async function fetchOperatorAccessStats(): Promise<OperatorAccessStats> {
   try {
-    const [usersCountSnap, logsCountSnap] = await Promise.all([
+    const [usersCountSnap, logsCountSnap, guestLogsCountSnap] = await Promise.all([
       getCountFromServer(collection(db, 'users')),
       getCountFromServer(collection(db, 'access_logs')),
+      getCountFromServer(collection(db, 'guest_access_logs')),
     ]);
+    const totalGoogleUsers = usersCountSnap.data().count;
+    const totalGuestEntries = guestLogsCountSnap.data().count;
+    const totalGoogleLogs = logsCountSnap.data().count;
     return {
-      totalUsers: usersCountSnap.data().count,
-      totalAccessLogs: logsCountSnap.data().count,
+      totalUsers: totalGoogleUsers + totalGuestEntries,
+      totalAccessLogs: totalGoogleLogs + totalGuestEntries,
+      totalGoogleUsers,
+      totalGuestEntries,
     };
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, 'users');
@@ -684,3 +746,228 @@ export async function syncPuzzleAttemptToCloud(
   }
 }
 
+/**
+ * Records direct-link student check-ins ("Masuk Siswa Sekarang" without Google Auth)
+ * into /guest_access_logs/{logId} so Operator can monitor everyone who accesses the app.
+ */
+export async function recordGuestStudentAccess(params: {
+  logId?: string;
+  sessionToken: string;
+  displayName: string;
+  grade: string;
+  age: number;
+  gender: 'Laki-laki' | 'Perempuan';
+}): Promise<void> {
+  const device = detectDeviceInfo();
+  const safeToken = sanitizeDocId(params.sessionToken).slice(0, 64);
+  const finalToken = safeToken.length >= 8 ? safeToken : `sess_${Date.now()}`;
+  const rawName = clampStr(params.displayName, 100, 'Siswa SMP');
+  const safeName = rawName.length >= 2 ? rawName : 'Siswa SMP';
+  const safeGrade = clampStr(params.grade, 60, 'Kelas 9 SMP');
+  const safeAge = clampAge(params.age);
+  const safeGender: 'Laki-laki' | 'Perempuan' =
+    params.gender === 'Perempuan' ? 'Perempuan' : 'Laki-laki';
+  const logId = params.logId
+    ? sanitizeDocId(params.logId)
+    : sanitizeDocId(`guest_${Date.now()}_${finalToken.slice(-8)}`);
+  const logPath = `guest_access_logs/${logId}`;
+
+  enqueuePendingGuestLog({
+    logId,
+    sessionToken: finalToken,
+    displayName: safeName,
+    grade: safeGrade,
+    age: safeAge,
+    gender: safeGender,
+  });
+
+  try {
+    await setDoc(doc(db, 'guest_access_logs', logId), {
+      id: logId,
+      sessionToken: finalToken,
+      displayName: safeName,
+      grade: safeGrade,
+      age: safeAge,
+      gender: safeGender,
+      deviceType: device.deviceType,
+      userAgentSummary: device.userAgentSummary,
+      entryMode: 'direct_link',
+      accessedAt: serverTimestamp(),
+    });
+    removePendingGuestLog(logId);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, logPath);
+  }
+}
+
+export async function flushPendingGuestLogs(): Promise<number> {
+  const pending = loadPendingGuestLogs();
+  if (pending.length === 0) return 0;
+
+  let synced = 0;
+  for (const item of pending) {
+    try {
+      await recordGuestStudentAccess(item);
+      synced += 1;
+    } catch {
+      // Leave remaining items in queue for next online retry
+    }
+  }
+  return synced;
+}
+
+/**
+ * Records a puzzle progress/score milestone snapshot for direct-link students (without Google Auth)
+ * into /guest_puzzle_attempts/{recordId} so Operator can track their scores as well.
+ */
+export async function recordGuestPuzzleAttemptSnapshot(
+  attempt: PuzzleAttemptRecord,
+  sessionToken: string
+): Promise<void> {
+  const safeToken = sanitizeDocId(sessionToken).slice(0, 64);
+  const finalToken = safeToken.length >= 8 ? safeToken : `sess_${Date.now()}`;
+  const safeClientId = sanitizeDocId(attempt.id).slice(0, 80);
+  const finalClientId = safeClientId.length >= 6 ? safeClientId : `att_${Date.now()}`;
+  const recordId = sanitizeDocId(`gp_${Date.now()}_${finalClientId.slice(-10)}`);
+  const path = `guest_puzzle_attempts/${recordId}`;
+
+  const rawName = clampStr(attempt.studentName, 100, 'Siswa SMP');
+  const safeName = rawName.length >= 2 ? rawName : 'Siswa SMP';
+
+  const safeLevels = (attempt.levelsPlayed || [1])
+    .filter((n) => typeof n === 'number' && n >= 1 && n <= 3)
+    .slice(0, 3);
+  if (safeLevels.length === 0) safeLevels.push(1);
+
+  const totalEarned = Math.max(
+    0,
+    Math.min(100000, Math.round((attempt.earnedPoints || 0) + (attempt.puzzleBonusPoints || 0)))
+  );
+
+  try {
+    await setDoc(doc(db, 'guest_puzzle_attempts', recordId), {
+      id: recordId,
+      attemptClientId: finalClientId,
+      sessionToken: finalToken,
+      displayName: safeName,
+      grade: clampStr(attempt.studentGrade, 60, 'Kelas 9 SMP'),
+      accessNumber: Math.max(1, Math.min(10000, Math.round(attempt.accessNumber || 1))),
+      levelsPlayed: safeLevels,
+      questionsAnswered: Math.max(0, Math.min(200, Math.round(attempt.questionsAnswered || 0))),
+      correctAnswers: Math.max(0, Math.min(200, Math.round(attempt.correctAnswers || 0))),
+      totalQuestions: Math.max(1, Math.min(200, Math.round(attempt.totalQuestions || 23))),
+      earnedPoints: totalEarned,
+      finalScorePercent: Math.max(0, Math.min(100, Math.round(attempt.finalScorePercent || 0))),
+      createdAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, path);
+  }
+}
+
+/**
+ * Operator-only utility: clears all recorded student visitor logs, user records,
+ * puzzle attempt histories, and leaderboard entries in Firestore so access monitoring starts fresh from 0.
+ */
+export async function clearAllStudentAccessLogs(): Promise<number> {
+  const fbUser = auth.currentUser;
+  if (
+    !fbUser ||
+    !fbUser.emailVerified ||
+    fbUser.email?.toLowerCase() !== ADMIN_OWNER_EMAIL.toLowerCase()
+  ) {
+    throw new Error('Hanya Operator resmi yang dapat mengosongkan data akses.');
+  }
+
+  const collectionsToClear = [
+    'access_logs',
+    'guest_access_logs',
+    'puzzle_attempts',
+    'guest_puzzle_attempts',
+    'leaderboard',
+    'users',
+  ] as const;
+
+  let totalDeleted = 0;
+
+  for (const colName of collectionsToClear) {
+    let hasMore = true;
+    while (hasMore) {
+      let snap;
+      try {
+        snap = await getDocs(query(collection(db, colName), limit(300)));
+      } catch (err) {
+        handleFirestoreError(err, OperationType.LIST, colName);
+      }
+
+      if (!snap || snap.empty) {
+        hasMore = false;
+        break;
+      }
+
+      const batch = writeBatch(db);
+      snap.docs.forEach((d) => {
+        batch.delete(d.ref);
+      });
+
+      try {
+        await batch.commit();
+        totalDeleted += snap.size;
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, colName);
+      }
+
+      if (snap.size < 300) {
+        hasMore = false;
+      }
+    }
+  }
+
+  return totalDeleted;
+}
+
+export interface AccessMonitorBundle {
+  users: CloudUserAccount[];
+  logs: CloudAccessLog[];
+  guestLogs: CloudGuestAccessLog[];
+  attempts: CloudPuzzleAttempt[];
+  guestAttempts: CloudGuestPuzzleAttempt[];
+}
+
+/**
+ * Fetches all access monitoring collections directly using bounded index-free queries
+ * so Firestore Enterprise never silently drops rows due to missing single-field/composite indexes.
+ */
+export async function fetchAllAccessMonitorData(): Promise<AccessMonitorBundle> {
+  try {
+    const [usersSnap, logsSnap, guestLogsSnap, attemptsSnap, guestAttemptsSnap] = await Promise.all([
+      getDocs(query(collection(db, 'users'), limit(200))),
+      getDocs(query(collection(db, 'access_logs'), limit(200))),
+      getDocs(query(collection(db, 'guest_access_logs'), limit(200))),
+      getDocs(query(collection(db, 'puzzle_attempts'), limit(200))),
+      getDocs(query(collection(db, 'guest_puzzle_attempts'), limit(200))),
+    ]);
+
+    return {
+      users: usersSnap.docs.map((d) => d.data() as CloudUserAccount),
+      logs: logsSnap.docs.map((d) => ({
+        id: d.id,
+        ...(d.data() as Omit<CloudAccessLog, 'id'>),
+      })),
+      guestLogs: guestLogsSnap.docs.map((d) => ({
+        id: d.id,
+        ...(d.data() as Omit<CloudGuestAccessLog, 'id'>),
+      })),
+      attempts: attemptsSnap.docs.map((d) => ({
+        id: d.id,
+        ...(d.data() as Omit<CloudPuzzleAttempt, 'id'>),
+      })),
+      guestAttempts: guestAttemptsSnap.docs.map((d) => ({
+        id: d.id,
+        ...(d.data() as Omit<CloudGuestPuzzleAttempt, 'id'>),
+      })),
+    };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'guest_access_logs');
+  }
+}

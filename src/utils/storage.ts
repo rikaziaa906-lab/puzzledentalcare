@@ -379,6 +379,7 @@ export function importBackupData(jsonString: string): boolean {
 }
 
 export interface GuestSession {
+  sessionToken?: string;
   name: string;
   grade: string;
   age: number;
@@ -387,6 +388,22 @@ export interface GuestSession {
 }
 
 const GUEST_SESSION_KEY = 'gigisehat_guest_session_v1';
+const GUEST_DEVICE_TOKEN_KEY = 'gigisehat_guest_device_token_v1';
+
+export function getOrCreateGuestSessionToken(): string {
+  if (typeof window === 'undefined') return 'sess_server_default';
+  try {
+    const existing = localStorage.getItem(GUEST_DEVICE_TOKEN_KEY);
+    if (existing && /^[a-zA-Z0-9_-]{8,64}$/.test(existing)) {
+      return existing;
+    }
+    const created = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`.replace(/[^a-zA-Z0-9_-]/g, '');
+    localStorage.setItem(GUEST_DEVICE_TOKEN_KEY, created);
+    return created;
+  } catch {
+    return `sess_${Date.now()}`;
+  }
+}
 
 export function loadGuestSession(): GuestSession | null {
   if (typeof window === 'undefined') return null;
@@ -413,6 +430,48 @@ export function clearGuestSession(): void {
     localStorage.removeItem(GUEST_SESSION_KEY);
   } catch (err) {
     console.error('Failed to clear guest session', err);
+  }
+}
+
+export interface PendingGuestAccessLog {
+  logId: string;
+  sessionToken: string;
+  displayName: string;
+  grade: string;
+  age: number;
+  gender: 'Laki-laki' | 'Perempuan';
+}
+
+const PENDING_GUEST_LOGS_KEY = 'gigisehat_pending_guest_logs_v1';
+
+export function loadPendingGuestLogs(): PendingGuestAccessLog[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(PENDING_GUEST_LOGS_KEY);
+    return raw ? (JSON.parse(raw) as PendingGuestAccessLog[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function enqueuePendingGuestLog(item: PendingGuestAccessLog): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const existing = loadPendingGuestLogs().filter((x) => x.logId !== item.logId);
+    const updated = [item, ...existing].slice(0, 20);
+    localStorage.setItem(PENDING_GUEST_LOGS_KEY, JSON.stringify(updated));
+  } catch (err) {
+    console.error('Failed to enqueue pending guest log', err);
+  }
+}
+
+export function removePendingGuestLog(logId: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const updated = loadPendingGuestLogs().filter((x) => x.logId !== logId);
+    localStorage.setItem(PENDING_GUEST_LOGS_KEY, JSON.stringify(updated));
+  } catch (err) {
+    console.error('Failed to remove pending guest log', err);
   }
 }
 

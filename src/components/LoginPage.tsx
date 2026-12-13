@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { signInWithPopup, signInWithRedirect } from 'firebase/auth';
 import { auth, googleProvider, detectDeviceInfo } from '../firebase';
-import { UserProfile } from '../types';
 import {
   Smartphone,
   ShieldCheck,
@@ -17,40 +16,27 @@ import cardBrushingImg from '../assets/images/icon_card_brushing_peach_179696384
 import cardEducationImg from '../assets/images/icon_card_education_lavender_1796963845264.jpg';
 
 interface LoginPageProps {
-  initialProfile: UserProfile;
   onUpdatePreLoginBiodata: (grade: string, age: number, gender: 'Laki-laki' | 'Perempuan') => void;
   onDirectStudentEnter: (
     name: string,
     grade: string,
     age: number,
     gender: 'Laki-laki' | 'Perempuan'
-  ) => void;
+  ) => Promise<void> | void;
   authLoading?: boolean;
 }
 
 export const LoginPage: React.FC<LoginPageProps> = ({
-  initialProfile,
   onUpdatePreLoginBiodata,
   onDirectStudentEnter,
   authLoading = false,
 }) => {
-  const defaultStudentGrade =
-    initialProfile.grade &&
-    !initialProfile.grade.toLowerCase().includes('guru') &&
-    !initialProfile.grade.toLowerCase().includes('operator')
-      ? initialProfile.grade
-      : 'Kelas 9A SMP';
-
-  const initialCleanName =
-    initialProfile.name && initialProfile.name !== 'Siswa SMP' ? initialProfile.name : '';
-
-  const [studentName, setStudentName] = useState<string>(initialCleanName);
-  const [grade, setGrade] = useState<string>(defaultStudentGrade);
-  const [age, setAge] = useState<number>(
-    initialProfile.age >= 13 && initialProfile.age <= 16 ? initialProfile.age : 14
-  );
-  const [gender, setGender] = useState<'Laki-laki' | 'Perempuan'>(initialProfile.gender || 'Laki-laki');
+  const [studentName, setStudentName] = useState<string>('');
+  const [grade, setGrade] = useState<string>('');
+  const [age, setAge] = useState<string>('');
+  const [gender, setGender] = useState<'Laki-laki' | 'Perempuan' | ''>('');
   const [isSigningIn, setIsSigningIn] = useState<boolean>(false);
+  const [isSubmittingDirect, setIsSubmittingDirect] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [showRedirectFallback, setShowRedirectFallback] = useState<boolean>(false);
 
@@ -59,22 +45,45 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     typeof navigator !== 'undefined' &&
     /FBAN|FBAV|Instagram|Line\/|TikTok|BytedanceWebview|wv\)/i.test(navigator.userAgent || '');
 
-  const handleDirectSubmit = (e: React.FormEvent) => {
+  const handleDirectSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmittingDirect || isSigningIn || authLoading) return;
     setErrorMsg(null);
     const trimmed = studentName.trim();
     if (trimmed.length < 2) {
       setErrorMsg('Tuliskan nama lengkap kamu minimal 2 huruf sebelum masuk.');
       return;
     }
-    onDirectStudentEnter(trimmed, grade, age, gender);
+    if (!grade) {
+      setErrorMsg('Pilih kelas kamu terlebih dahulu (Kelas 9A–9H).');
+      return;
+    }
+    const numericAge = Number(age);
+    if (!age || Number.isNaN(numericAge) || numericAge < 10) {
+      setErrorMsg('Pilih umur kamu terlebih dahulu.');
+      return;
+    }
+    if (!gender) {
+      setErrorMsg('Pilih jenis kelamin terlebih dahulu.');
+      return;
+    }
+    setIsSubmittingDirect(true);
+    try {
+      await onDirectStudentEnter(trimmed, grade, numericAge, gender);
+    } finally {
+      setIsSubmittingDirect(false);
+    }
   };
 
   const handleGoogleLogin = async () => {
     setErrorMsg(null);
     setShowRedirectFallback(false);
     setIsSigningIn(true);
-    onUpdatePreLoginBiodata(grade, age, gender);
+    onUpdatePreLoginBiodata(
+      grade || 'Kelas 9 SMP',
+      age ? Number(age) : 14,
+      gender || 'Laki-laki'
+    );
 
     try {
       await signInWithPopup(auth, googleProvider);
@@ -111,7 +120,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const handleRedirectLogin = async () => {
     setErrorMsg(null);
     setIsSigningIn(true);
-    onUpdatePreLoginBiodata(grade, age, gender);
+    onUpdatePreLoginBiodata(
+      grade || 'Kelas 9 SMP',
+      age ? Number(age) : 14,
+      gender || 'Laki-laki'
+    );
     try {
       await signInWithRedirect(auth, googleProvider);
     } catch {
@@ -247,12 +260,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   onChange={(e) => setGrade(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
                 >
+                  <option value="">-- Pilih Kelas --</option>
                   <option value="Kelas 9A SMP">Kelas 9A SMP</option>
                   <option value="Kelas 9B SMP">Kelas 9B SMP</option>
                   <option value="Kelas 9C SMP">Kelas 9C SMP</option>
                   <option value="Kelas 9D SMP">Kelas 9D SMP</option>
                   <option value="Kelas 9E SMP">Kelas 9E SMP</option>
                   <option value="Kelas 9F SMP">Kelas 9F SMP</option>
+                  <option value="Kelas 9G SMP">Kelas 9G SMP</option>
+                  <option value="Kelas 9H SMP">Kelas 9H SMP</option>
                   <option value="Kelas 9 SMP">Kelas 9 Lainnya</option>
                 </select>
               </div>
@@ -263,13 +279,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 </label>
                 <select
                   value={age}
-                  onChange={(e) => setAge(Number(e.target.value))}
+                  onChange={(e) => setAge(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
                 >
-                  <option value={13}>13 Thn</option>
-                  <option value={14}>14 Thn</option>
-                  <option value={15}>15 Thn</option>
-                  <option value={16}>16 Thn</option>
+                  <option value="">-- Umur --</option>
+                  <option value="13">13 Thn</option>
+                  <option value="14">14 Thn</option>
+                  <option value="15">15 Thn</option>
+                  <option value="16">16 Thn</option>
                 </select>
               </div>
             </div>
@@ -301,11 +318,20 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             {/* Primary Direct Enter Button (No Google popup required) */}
             <button
               type="submit"
-              disabled={isSigningIn || authLoading}
+              disabled={isSubmittingDirect || isSigningIn || authLoading}
               className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-600 to-lime-600 hover:from-emerald-700 hover:to-lime-700 text-white font-bold text-sm shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
             >
-              <span>Masuk Siswa Sekarang</span>
-              <ArrowRight className="w-4 h-4" />
+              {isSubmittingDirect ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Mencatat akses masuk...</span>
+                </>
+              ) : (
+                <>
+                  <span>Masuk Siswa Sekarang</span>
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              )}
             </button>
           </form>
 
@@ -319,7 +345,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           <button
             type="button"
             onClick={handleGoogleLogin}
-            disabled={isSigningIn || authLoading}
+            disabled={isSubmittingDirect || isSigningIn || authLoading}
             className="w-full py-3 px-4 rounded-2xl border border-amber-200 dark:border-slate-700 bg-amber-50/70 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-slate-700 text-slate-900 dark:text-slate-100 font-bold text-xs shadow-2xs transition-all flex items-center justify-center gap-2.5 disabled:opacity-60 cursor-pointer"
           >
             {isSigningIn || authLoading ? (
@@ -370,14 +396,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 <Smartphone className="w-3.5 h-3.5 text-emerald-600" />
                 Perangkat terdeteksi:
               </span>
-              <span className="font-semibold text-slate-800 dark:text-slate-300">
-                {deviceInfo.deviceType}
+              <span className="font-semibold text-slate-800 dark:text-slate-300 text-right">
+                {deviceInfo.userAgentSummary}
               </span>
             </div>
             <p className="flex items-start gap-1.5 leading-relaxed">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
               <span>
-                Bisa langsung klik masuk tanpa akun Google, atau pilih akun Google agar progres dan riwayat tercatat di cloud.
+                Semua akses masuk siswa dari HP, tablet, maupun laptop langsung tercatat untuk Operator tanpa wajib login Google.
               </span>
             </p>
           </div>

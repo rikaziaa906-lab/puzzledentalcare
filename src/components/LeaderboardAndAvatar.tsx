@@ -298,7 +298,7 @@ export const LeaderboardAndAvatar: React.FC<LeaderboardAndAvatarProps> = ({ user
               </div>
             </div>
 
-            {/* Grade 9A - 9F Filter buttons */}
+            {/* Grade 9A - 9H Filter buttons */}
             <div className="flex flex-wrap items-center gap-1 p-1.5 bg-stone-100 dark:bg-slate-800 rounded-xl text-xs font-bold">
               {[
                 { id: 'all', label: 'Semua' },
@@ -308,6 +308,8 @@ export const LeaderboardAndAvatar: React.FC<LeaderboardAndAvatarProps> = ({ user
                 { id: '9D', label: '9D' },
                 { id: '9E', label: '9E' },
                 { id: '9F', label: '9F' },
+                { id: '9G', label: '9G' },
+                { id: '9H', label: '9H' },
               ].map((tab) => (
                 <button
                   key={tab.id}

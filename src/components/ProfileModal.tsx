@@ -198,6 +198,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   <option value="Kelas 9D SMP">Kelas 9D SMP</option>
                   <option value="Kelas 9E SMP">Kelas 9E SMP</option>
                   <option value="Kelas 9F SMP">Kelas 9F SMP</option>
+                  <option value="Kelas 9G SMP">Kelas 9G SMP</option>
+                  <option value="Kelas 9H SMP">Kelas 9H SMP</option>
                   <option value="Kelas 9 SMP">Kelas 9 SMP</option>
                   {isOperator && <option value="Operator / TGM">Operator / TGM</option>}
                 </select>
