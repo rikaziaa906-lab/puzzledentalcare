@@ -17,12 +17,19 @@ import { PostPuzzleQuizModal } from './PostPuzzleQuizModal';
 import {
   loadPuzzleAttempts,
   savePuzzleAttempts,
+  saveStudentArchive,
   getActivePuzzleSessionId,
   setActivePuzzleSessionId,
   clearActivePuzzleSessionId,
   getOrCreateGuestSessionToken,
+  aggregatePuzzleAttemptsDaily,
 } from '../utils/storage';
-import { auth, syncPuzzleAttemptToCloud, recordGuestPuzzleAttemptSnapshot } from '../firebase';
+import {
+  auth,
+  syncPuzzleAttemptToCloud,
+  recordGuestPuzzleAttemptSnapshot,
+  syncStudentScoreSummary,
+} from '../firebase';
 import {
   RotateCcw,
   Eye,
@@ -40,6 +47,7 @@ import {
   X,
   Lightbulb,
   Trophy,
+  BookOpen,
 } from 'lucide-react';
 import cardPuzzleImg from '../assets/images/icon_card_puzzle_mint_1796963845641.jpg';
 import quizLogoImg from '../assets/images/icon_dental_quiz_coral_1796963848094.jpg';
@@ -53,6 +61,7 @@ interface PuzzleSectionProps {
   onUpdateScore: (points: number, stars: number) => void;
   onUnlockAchievement: (badgeId: string) => void;
   onOpenMaterial?: (topic: string) => void;
+  onAttemptsUpdated?: (attempts: PuzzleAttemptRecord[]) => void;
 }
 
 function getQuestionLevelId(q: CustomQuizQuestion): 1 | 2 | 3 {
@@ -106,6 +115,7 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
   onUpdateScore,
   onUnlockAchievement,
   onOpenMaterial,
+  onAttemptsUpdated,
 }) => {
   const [selectedLevelId, setSelectedLevelId] = useState<number>(1);
   const currentLevel = PUZZLE_LEVELS.find((l) => l.id === selectedLevelId) || PUZZLE_LEVELS[0];
@@ -136,7 +146,9 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
   const [activeAttemptId, setActiveAttemptId] = useState<string | null>(() =>
     getActivePuzzleSessionId()
   );
-  const [showHistoryPanel, setShowHistoryPanel] = useState<boolean>(false);
+  const [showHistoryPanel, setShowHistoryPanel] = useState<boolean>(() =>
+    loadPuzzleAttempts().some((a) => a.questionsAnswered > 0 || a.earnedPoints > 0)
+  );
   const [guideModalOpen, setGuideModalOpen] = useState<boolean>(false);
 
   // Initialize or restore active puzzle access session
@@ -148,6 +160,7 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
     if (found) {
       setAttempts(stored);
       setActiveAttemptId(found.id);
+      onAttemptsUpdated?.(stored);
       return;
     }
 
@@ -155,15 +168,11 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
     const fresh = createFreshAttempt(maxAccessNum + 1, user, totalPoolCount, 1);
     const updatedList = [fresh, ...stored];
     savePuzzleAttempts(updatedList);
+    saveStudentArchive(user, updatedList);
     setActivePuzzleSessionId(fresh.id);
     setAttempts(updatedList);
     setActiveAttemptId(fresh.id);
-
-    if (auth.currentUser?.emailVerified) {
-      syncPuzzleAttemptToCloud(fresh, updatedList.length).catch((err) => {
-        console.error('Puzzle session cloud sync error:', err);
-      });
-    }
+    onAttemptsUpdated?.(updatedList);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -173,6 +182,8 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
     if (attempts.length > 0) return attempts[0];
     return createFreshAttempt(1, user, totalPoolCount, selectedLevelId);
   }, [attempts, activeAttemptId, user, totalPoolCount, selectedLevelId]);
+
+  const dailyAgg = useMemo(() => aggregatePuzzleAttemptsDaily(attempts), [attempts]);
 
   const activeQuizQuestion =
     levelQuestions[currentQuestionIndex] || levelQuestions[0] || currentLevel.quizQuestion;
@@ -189,6 +200,7 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
   const [isSolved, setIsSolved] = useState<boolean>(false);
   const [showNumbers, setShowNumbers] = useState<boolean>(true);
   const [showOriginalPreview, setShowOriginalPreview] = useState<boolean>(false);
+  const [eduPopupOpen, setEduPopupOpen] = useState<boolean>(false);
   const [quizModalOpen, setQuizModalOpen] = useState<boolean>(false);
 
   // Micro-interaction & unlock notice state
@@ -224,6 +236,7 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
     setMoves(0);
     setSeconds(0);
     setIsSolved(false);
+    setEduPopupOpen(false);
     setIsPlaying(true);
   }, [totalTiles]);
 
@@ -455,16 +468,22 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
         if (selectedLevelId === 3) {
           onUnlockAchievement('ach-all-levels');
         }
-        if (!auth.currentUser?.emailVerified) {
+        const completedAttempt: PuzzleAttemptRecord = {
+          ...activeAttempt,
+          studentName: user.name || activeAttempt.studentName,
+          studentGrade: user.grade || activeAttempt.studentGrade,
+          levelsPlayed: Array.from(new Set([...activeAttempt.levelsPlayed, selectedLevelId])).sort(
+            (a, b) => a - b
+          ),
+          updatedAt: new Date().toISOString(),
+        };
+        if (auth.currentUser?.emailVerified) {
+          syncPuzzleAttemptToCloud(completedAttempt, attempts.length).catch((err) => {
+            console.error('Failed to sync Google puzzle completion:', err);
+          });
+        } else {
           recordGuestPuzzleAttemptSnapshot(
-            {
-              ...activeAttempt,
-              studentName: user.name || activeAttempt.studentName,
-              studentGrade: user.grade || activeAttempt.studentGrade,
-              levelsPlayed: Array.from(new Set([...activeAttempt.levelsPlayed, selectedLevelId])).sort(
-                (a, b) => a - b
-              ),
-            },
+            completedAttempt,
             getOrCreateGuestSessionToken()
           ).catch((err) => {
             console.error('Failed to sync guest puzzle completion:', err);
@@ -477,8 +496,8 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
           setCurrentQuestionIndex(firstUnansweredIdx);
         }
         setTimeout(() => {
-          setQuizModalOpen(true);
-        }, 1200);
+          setEduPopupOpen(true);
+        }, 900);
       }
     }
   };
@@ -539,53 +558,78 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
       ? attempts.map((a) => (a.id === updatedAttempt.id ? updatedAttempt : a))
       : [updatedAttempt, ...attempts];
 
+    const prevDailyPoints = aggregatePuzzleAttemptsDaily(attempts).totalPoints;
+    const nextDailyPoints = aggregatePuzzleAttemptsDaily(nextAttempts).totalPoints;
+    const deltaDailyPoints = Math.max(0, nextDailyPoints - prevDailyPoints);
+
     setAttempts(nextAttempts);
     savePuzzleAttempts(nextAttempts);
+    onAttemptsUpdated?.(nextAttempts);
 
-    if (isCorrect && finalAwarded > 0) {
-      onUpdateScore(finalAwarded, Math.max(1, Math.floor(finalAwarded / 50)));
+    const nextTotalScore = user.totalScore + deltaDailyPoints;
+    saveStudentArchive({ ...user, totalScore: nextTotalScore }, nextAttempts);
+
+    if (deltaDailyPoints > 0) {
+      onUpdateScore(deltaDailyPoints, Math.max(1, Math.floor(deltaDailyPoints / 50)));
+      onUnlockAchievement('ach-quiz-master');
+    } else if (isCorrect && finalAwarded > 0) {
       onUnlockAchievement('ach-quiz-master');
     }
 
+    const playedCount = nextAttempts.filter(
+      (a) => a.questionsAnswered > 0 || a.earnedPoints > 0
+    ).length;
+
     if (auth.currentUser?.emailVerified) {
-      syncPuzzleAttemptToCloud(updatedAttempt, nextAttempts.length).catch((err) => {
+      syncPuzzleAttemptToCloud(updatedAttempt, Math.max(1, playedCount)).catch((err) => {
         console.error('Failed to sync puzzle attempt to cloud:', err);
       });
-    } else if (
-      questionsAnswered === 1 ||
-      questionsAnswered % 3 === 0 ||
-      questionsAnswered >= totalPoolCount
-    ) {
+    } else {
       recordGuestPuzzleAttemptSnapshot(updatedAttempt, getOrCreateGuestSessionToken()).catch(
         (err) => {
-          console.error('Failed to sync guest puzzle milestone:', err);
+          console.error('Failed to sync guest puzzle attempt:', err);
         }
       );
     }
+
+    syncStudentScoreSummary({
+      displayName: user.name || updatedAttempt.studentName,
+      grade: user.grade || updatedAttempt.studentGrade,
+      totalScore: nextTotalScore,
+      attempts: nextAttempts,
+    }).catch((err) => {
+      console.error('Failed to sync per-name student summary:', err);
+    });
   };
 
   const handleStartNewAccessSession = () => {
-    if (!auth.currentUser?.emailVerified && activeAttempt.questionsAnswered > 0) {
-      recordGuestPuzzleAttemptSnapshot(activeAttempt, getOrCreateGuestSessionToken()).catch(
-        () => {}
-      );
+    if (activeAttempt.questionsAnswered > 0 || activeAttempt.earnedPoints > 0) {
+      if (auth.currentUser?.emailVerified) {
+        syncPuzzleAttemptToCloud(activeAttempt, attempts.length).catch(() => {});
+      } else {
+        recordGuestPuzzleAttemptSnapshot(activeAttempt, getOrCreateGuestSessionToken()).catch(
+          () => {}
+        );
+      }
+      syncStudentScoreSummary({
+        displayName: user.name || activeAttempt.studentName,
+        grade: user.grade || activeAttempt.studentGrade,
+        totalScore: user.totalScore,
+        attempts,
+      }).catch(() => {});
     }
     clearActivePuzzleSessionId();
     const maxAccessNum = attempts.reduce((max, item) => Math.max(max, item.accessNumber || 0), 0);
     const fresh = createFreshAttempt(maxAccessNum + 1, user, totalPoolCount, selectedLevelId);
     const updatedList = [fresh, ...attempts];
     savePuzzleAttempts(updatedList);
+    saveStudentArchive(user, updatedList);
     setActivePuzzleSessionId(fresh.id);
     setAttempts(updatedList);
     setActiveAttemptId(fresh.id);
+    onAttemptsUpdated?.(updatedList);
     setCurrentQuestionIndex(0);
     shuffleTiles();
-
-    if (auth.currentUser?.emailVerified) {
-      syncPuzzleAttemptToCloud(fresh, updatedList.length).catch((err) => {
-        console.error('Failed to sync new puzzle session to cloud:', err);
-      });
-    }
   };
 
   const existingAnswerForCurrent = activeAttempt.answersByQuestionId[activeQuizQuestion.id] || null;
@@ -630,7 +674,7 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
               type="button"
               onClick={() => setGuideModalOpen(true)}
               className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
-              title="Buka Tips Menyusun & Ketentuan 23 Soal"
+              title="Buka Panduan Cara Memainkan Puzzle, Langkah-Langkah & Ketentuan Kuis"
             >
               <Info className="w-4 h-4" />
               <span>Panduan</span>
@@ -913,14 +957,24 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
                   <span className="font-bold text-amber-300 font-mono tabular-nums">{formatTime(seconds)}</span>{' '}
                   dengan <span className="font-bold text-amber-300 font-mono tabular-nums">{moves} tukar</span>!
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setQuizModalOpen(true)}
-                  className="mt-4 py-3 px-6 bg-gradient-to-r from-emerald-600 to-lime-600 hover:from-emerald-500 hover:to-lime-500 text-white font-extrabold text-sm rounded-xl shadow-lg transition-all flex items-center gap-2 cursor-pointer"
-                >
-                  <Sparkles className="w-4 h-4 text-amber-300" />
-                  Jawab Soal {currentLevel.levelName} ({levelQuestions.length} Soal)
-                </button>
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setEduPopupOpen(true)}
+                    className="py-3 px-5 bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-amber-200 text-slate-950 font-extrabold text-sm rounded-xl shadow-lg transition-all flex items-center gap-2 cursor-pointer"
+                  >
+                    <BookOpen className="w-4 h-4 text-slate-950" />
+                    <span>Baca Info Edukasi Gambar</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setQuizModalOpen(true)}
+                    className="py-3 px-5 bg-gradient-to-r from-emerald-600 to-lime-600 hover:from-emerald-500 hover:to-lime-500 text-white font-extrabold text-sm rounded-xl shadow-lg transition-all flex items-center gap-2 cursor-pointer"
+                  >
+                    <Sparkles className="w-4 h-4 text-amber-300" />
+                    <span>Lanjut ke Kuis ({levelQuestions.length} Soal)</span>
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -1025,6 +1079,14 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
               </div>
             </div>
 
+            {/* Daily Fairness Notice */}
+            <div className="px-3 py-2 rounded-xl bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70 text-[11px] font-semibold text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2">
+              <span>Rekap Juara 1–3: 1x nilai tertinggi/hari</span>
+              <span className="font-mono font-extrabold text-emerald-700 dark:text-emerald-400 shrink-0 tabular-nums">
+                {dailyAgg.countedDaysCount} Hari ({dailyAgg.totalPoints} Pts)
+              </span>
+            </div>
+
             {/* Compact History Toggle */}
             <button
               type="button"
@@ -1033,7 +1095,7 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
             >
               <span className="flex items-center gap-1.5">
                 <History className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
-                <span>Riwayat Poin ({attempts.length}x Akses)</span>
+                <span>Riwayat Poin ({attempts.length}x Sesi · {user.name.split(' ')[0]})</span>
               </span>
               <span className="text-[11px] text-emerald-700 dark:text-emerald-400">
                 {showHistoryPanel ? 'Tutup' : 'Detail'}
@@ -1042,38 +1104,55 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
 
             {showHistoryPanel && (
               <div className="space-y-1.5 max-h-40 overflow-y-auto pt-1">
-                {attempts.map((att) => (
-                  <div
-                    key={att.id}
-                    className={`p-2 rounded-xl border text-[11px] flex items-center justify-between gap-2 ${
-                      att.id === activeAttempt.id
-                        ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700'
-                        : 'bg-white dark:bg-slate-800/40 border-slate-200 dark:border-slate-700'
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <span className="font-extrabold text-slate-900 dark:text-white block">
-                        Akses #{att.accessNumber}{' '}
-                        {att.id === activeAttempt.id && (
-                          <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
-                            (Aktif)
+                {attempts.map((att) => {
+                  const isPlayed = att.questionsAnswered > 0 || att.earnedPoints > 0;
+                  const isDailyWinner = isPlayed && dailyAgg.winnerIds.has(att.id);
+                  return (
+                    <div
+                      key={att.id}
+                      className={`p-2 rounded-xl border text-[11px] flex items-center justify-between gap-2 ${
+                        att.id === activeAttempt.id
+                          ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700'
+                          : 'bg-white dark:bg-slate-800/40 border-slate-200 dark:border-slate-700'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-extrabold text-slate-900 dark:text-white">
+                            Akses #{att.accessNumber}{' '}
+                            {att.id === activeAttempt.id && (
+                              <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
+                                (Aktif)
+                              </span>
+                            )}
                           </span>
-                        )}
-                      </span>
-                      <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                        {formatAttemptDate(att.updatedAt)} · {att.questionsAnswered}/{att.totalQuestions} soal
-                      </span>
+                          {isPlayed && (
+                            <span
+                              className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded border ${
+                                isDailyWinner
+                                  ? 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                  : 'bg-stone-100 text-slate-500 border-stone-200 dark:bg-slate-800 dark:text-slate-400'
+                              }`}
+                            >
+                              {isDailyWinner ? '✓ Tertinggi Hari Ini' : 'Cadangan Hari Sama'}
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                          {formatAttemptDate(att.updatedAt)} · {att.questionsAnswered}/{att.totalQuestions} soal
+                        </span>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <span className="font-black text-emerald-600 dark:text-emerald-400 font-mono tabular-nums block">
+                          +{att.earnedPoints} Pts
+                        </span>
+                        <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 tabular-nums">
+                          Nilai: {att.finalScorePercent}
+                        </span>
+                      </div>
                     </div>
-                    <div className="text-right shrink-0">
-                      <span className="font-black text-emerald-600 dark:text-emerald-400 font-mono tabular-nums block">
-                        +{att.earnedPoints} Pts
-                      </span>
-                      <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 tabular-nums">
-                        Nilai: {att.finalScorePercent}
-                      </span>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -1231,7 +1310,7 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
           onClick={() => setGuideModalOpen(false)}
         >
           <div
-            className="w-full max-w-lg bg-[#FFFDF9] dark:bg-slate-900 rounded-3xl border border-amber-300 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[88vh]"
+            className="w-full max-w-xl bg-[#FFFDF9] dark:bg-slate-900 rounded-3xl border border-amber-300 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[88vh]"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
@@ -1249,10 +1328,10 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
                 </div>
                 <div className="min-w-0">
                   <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 block">
-                    Informasi Permainan
+                    Panduan Bermain Media Edukasi
                   </span>
                   <h3 className="font-display text-lg font-black leading-tight text-slate-950 dark:text-white">
-                    Panduan Puzzle &amp; 23 Soal Kuis
+                    Cara Memainkan Puzzle &amp; Langkah-Langkahnya
                   </h3>
                 </div>
               </div>
@@ -1267,6 +1346,61 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
 
             {/* Modal Body */}
             <div className="p-5 space-y-4 overflow-y-auto text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+              {/* Langkah-langkah Memainkan Media Puzzle */}
+              <div className="p-4 rounded-2xl bg-sky-50/80 dark:bg-slate-800/80 border border-sky-200 dark:border-slate-700 space-y-3">
+                <div className="flex items-center gap-2 font-extrabold text-slate-950 dark:text-white">
+                  <BookOpen className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
+                  <span>Langkah-Langkah Memainkan Media Puzzle</span>
+                </div>
+                <ol className="space-y-2.5 text-xs leading-relaxed">
+                  {[
+                    {
+                      title: 'Pilih Level Puzzle (3x3 → 5x5)',
+                      desc: 'Mulai dari Level 1 (3x3 Termudah), lalu lanjut ke Level 2 (4x4 Menengah) dan Level 3 (5x5 Tersulit) agar seluruh 23 soal dapat dikerjakan.',
+                    },
+                    {
+                      title: 'Aktifkan Tombol Bantuan Jika Perlu',
+                      desc: 'Gunakan tombol Angka untuk melihat nomor urutan keping, Contoh untuk mengintip gambar utuh, atau Acak Lagi untuk mengulang posisi acak.',
+                    },
+                    {
+                      title: 'Ketuk 2 Keping untuk Bertukar Posisi',
+                      desc: 'Tap keping pertama yang ingin dipindah hingga menyala kuning, lalu tap keping kedua untuk menukar posisinya.',
+                    },
+                    {
+                      title: 'Keping Tepat Otomatis Terkunci Hijau',
+                      desc: 'Saat keping masuk ke koordinat yang benar, keping akan berkilau hijau dengan ikon gembok dan tidak bisa tertukar kembali.',
+                    },
+                    {
+                      title: 'Jawab Soal Kuis yang Terbuka Bertahap',
+                      desc: 'Setiap beberapa keping cocok atau 1 baris penuh tuntas, soal di kotak sebelah kanan otomatis terbuka. Klik tombol Jawab Soal untuk menjawab.',
+                    },
+                    {
+                      title: 'Baca Info Edukasi Setelah Puzzle Selesai',
+                      desc: 'Begitu seluruh keping tersusun sempurna, baca ringkasan materi pada pop-up edukasi gambar puzzle lalu klik Lanjut ke Kuis.',
+                    },
+                    {
+                      title: 'Rekap Nilai & Tombol Akses Baru',
+                      desc: 'Poinmu otomatis tersimpan di Riwayat Poin. Jika ingin mencoba lagi, klik Akses Baru (perhitungan Juara 1–3 mengambil 1x nilai tertinggi per hari).',
+                    },
+                  ].map((step, idx) => (
+                    <li
+                      key={idx}
+                      className="flex items-start gap-2.5 p-2.5 rounded-xl bg-white/90 dark:bg-slate-900/80 border border-sky-100 dark:border-slate-700"
+                    >
+                      <span className="w-5 h-5 rounded-full bg-emerald-600 text-white font-mono font-black text-[11px] flex items-center justify-center shrink-0 mt-0.5">
+                        {idx + 1}
+                      </span>
+                      <div>
+                        <strong className="text-slate-900 dark:text-white block">
+                          {step.title}
+                        </strong>
+                        <span className="text-slate-600 dark:text-slate-300">{step.desc}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+
               {/* Tips Menyusun */}
               <div className="p-4 rounded-2xl bg-amber-50/70 dark:bg-slate-800/70 border border-amber-200 dark:border-slate-700 space-y-2">
                 <div className="flex items-center gap-2 font-extrabold text-slate-900 dark:text-white">
@@ -1330,7 +1464,7 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
                   </div>
                 </div>
                 <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-                  Semua jawaban dinilai otomatis dan jumlah poin pada setiap akses tersimpan di riwayat belajarmu.
+                  Semua jawaban dinilai otomatis dan hanya 1x sesi dengan nilai tertinggi per hari yang dihitung ke total poin &amp; klasemen Juara 1–3 agar kesempatan menang adil untuk semua siswa.
                 </p>
               </div>
             </div>
@@ -1342,6 +1476,128 @@ export const PuzzleSection: React.FC<PuzzleSectionProps> = ({
                 className="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm rounded-xl transition-colors cursor-pointer"
               >
                 Mengerti, Kembali ke Puzzle
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Pop-up Edukasi Singkat Gambar Puzzle (Tampil setelah puzzle selesai sebelum kuis) */}
+      {eduPopupOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-xs animate-in fade-in duration-150"
+          onClick={() => setEduPopupOpen(false)}
+        >
+          <div
+            className="w-full max-w-xl bg-[#FFFDF9] dark:bg-slate-900 rounded-3xl border-2 border-emerald-400 dark:border-emerald-700 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="px-5 py-4 bg-gradient-to-r from-emerald-100 via-lime-50 to-amber-100 dark:from-slate-800 dark:via-slate-900 dark:to-slate-800 border-b border-emerald-200 dark:border-slate-700 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-11 h-11 p-1 rounded-xl border-2 border-emerald-500 bg-emerald-200 shrink-0">
+                  <div className="w-full h-full rounded-lg overflow-hidden">
+                    <img
+                      src={cardPuzzleImg}
+                      alt="Ikon Edukasi Puzzle"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                </div>
+                <div className="min-w-0">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 dark:text-emerald-300 block">
+                    Pesan Edukasi Gambar Puzzle · {currentLevel.levelName}
+                  </span>
+                  <h3 className="font-display text-base sm:text-lg font-black text-slate-950 dark:text-white leading-tight truncate">
+                    {currentLevel.eduPopupTitle}
+                  </h3>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEduPopupOpen(false)}
+                aria-label="Tutup pop-up edukasi"
+                className="p-1.5 rounded-full hover:bg-black/10 dark:hover:bg-white/15 text-slate-700 dark:text-white cursor-pointer shrink-0"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-5 sm:p-6 space-y-4 overflow-y-auto">
+              <div className="flex flex-col sm:flex-row items-center gap-4 p-3.5 rounded-2xl bg-amber-50/70 dark:bg-slate-800/70 border border-amber-200 dark:border-slate-700">
+                <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl overflow-hidden border-2 border-emerald-400 shadow-sm shrink-0 bg-white">
+                  <img
+                    src={currentLevel.imageSrc}
+                    alt={currentLevel.title}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="space-y-2 text-center sm:text-left">
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-[11px] font-extrabold">
+                    <span className="px-2.5 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 font-mono tabular-nums">
+                      Selesai: {formatTime(seconds)}
+                    </span>
+                    <span className="px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-800 font-mono tabular-nums">
+                      {moves} Langkah Tukar
+                    </span>
+                  </div>
+                  <h4 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
+                    {currentLevel.title}
+                  </h4>
+                  <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                    {currentLevel.eduPopupSummary}
+                  </p>
+                </div>
+              </div>
+
+              {/* Poin Materi dari Gambar Puzzle */}
+              <div className="p-4 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 space-y-2.5">
+                <span className="text-xs font-extrabold text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5">
+                  <BookOpen className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  Poin Penting yang Perlu Kamu Ketahui:
+                </span>
+                <ul className="space-y-2">
+                  {currentLevel.eduPopupKeyPoints.map((point, i) => (
+                    <li
+                      key={i}
+                      className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed"
+                    >
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Takeaway Ringkas */}
+              <div className="p-3.5 rounded-2xl bg-violet-50/80 dark:bg-slate-800/80 border border-violet-200 dark:border-slate-700 flex items-start gap-2.5 text-xs sm:text-sm text-slate-800 dark:text-slate-200">
+                <Lightbulb className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                <p className="font-semibold leading-relaxed">{currentLevel.eduPopupTakeaway}</p>
+              </div>
+            </div>
+
+            {/* Footer CTA: Tutup & Lanjut ke Kuis */}
+            <div className="px-5 py-4 border-t border-amber-100 dark:border-slate-800 bg-amber-50/60 dark:bg-slate-900 flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setEduPopupOpen(false)}
+                className="py-2.5 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+              >
+                Tutup
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEduPopupOpen(false);
+                  setQuizModalOpen(true);
+                }}
+                className="py-2.5 px-5 rounded-xl bg-gradient-to-r from-emerald-600 to-lime-600 hover:from-emerald-700 hover:to-lime-700 text-white font-extrabold text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 transition-all cursor-pointer"
+              >
+                <span>Lanjut ke Kuis ({levelQuestions.length} Soal)</span>
+                <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </div>

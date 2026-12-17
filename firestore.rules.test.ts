@@ -184,4 +184,13 @@ export const DIRTY_DOZEN_TESTS: SecurityTestCase[] = [
     },
     expected: 'PERMISSION_DENIED',
   },
+  {
+    id: 15,
+    name: 'Unauthorized list scraping on /student_score_summaries by non-admin',
+    operation: 'list',
+    path: '/student_score_summaries',
+    auth: { uid: 'student_1', email: 's1@smpn1.sch.id', email_verified: true },
+    expected: 'PERMISSION_DENIED',
+  },
 ];
+

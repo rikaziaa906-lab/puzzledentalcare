@@ -6,7 +6,8 @@
 3. **Immutability & Temporal Integrity**: `uid`, `email`, and `createdAt` in `/users/{userId}` cannot be modified after creation. `createdAt`, `updatedAt`, `lastLoginAt`, and `accessedAt` must match `request.time`.
 4. **Access Log Append-Only**: `/access_logs/{logId}` records cannot be modified or deleted by students (only created with `accessedAt == request.time`).
 5. **Path & Value Boundaries**: All IDs match `^[a-zA-Z0-9_\-]+$` (`<= 128` chars), and all strings enforce explicit `.size()` bounds.
-6. **Direct-Link Student Access Logs**: `/guest_access_logs/{logId}` and `/guest_puzzle_attempts/{recordId}` allow schema-validated immutable `create` without email/PII so students entering via published link are recorded; `get` and `list` are strictly restricted to verified admins (`rikaziaa906@gmail.com` or `/admins/{uid}`), and `update`/`delete` are denied.
+6. **Direct-Link Student Access Logs**: `/guest_access_logs/{logId}` allows schema-validated immutable `create` without email/PII so students entering via published link are recorded; `/guest_puzzle_attempts/{recordId}` allows schema-validated `create` and monotonic non-decreasing `update` (`questionsAnswered >= existing`, `earnedPoints >= existing`) on the same `attemptClientId`/`sessionToken`; `get` and `list` are strictly restricted to verified admins (`rikaziaa906@gmail.com` or `/admins/{uid}`).
+7. **Same-Name Student Score Summaries**: `/student_score_summaries/{studentKey}` stores zero-PII score/session summaries keyed by deterministic `studentKey` so returning students with the same name can `get` their saved sessions while `list` and `delete` remain restricted to verified admins and updates enforce monotonic non-decreasing scores/sessions.
 
 ## 2. The "Dirty Dozen" Adversarial Payloads (Expected: `PERMISSION_DENIED`)
 1. **Unauthenticated Read on `/users/{uid}`**: `auth: null` -> `get(/users/u1)` -> DENIED.

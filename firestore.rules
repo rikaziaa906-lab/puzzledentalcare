@@ -236,7 +236,7 @@ service cloud.firestore {
       && data.keys().hasOnly([
         'id', 'attemptClientId', 'sessionToken', 'displayName', 'grade',
         'accessNumber', 'levelsPlayed', 'questionsAnswered', 'correctAnswers',
-        'totalQuestions', 'earnedPoints', 'finalScorePercent', 'createdAt'
+        'totalQuestions', 'earnedPoints', 'finalScorePercent', 'createdAt', 'updatedAt'
       ])
       && data.id is string && isValidId(data.id)
       && data.attemptClientId is string && isValidId(data.attemptClientId) && data.attemptClientId.size() >= 6 && data.attemptClientId.size() <= 80
@@ -251,7 +251,37 @@ service cloud.firestore {
       && data.totalQuestions is number && data.totalQuestions >= 1 && data.totalQuestions <= 200
       && data.earnedPoints is number && data.earnedPoints >= 0 && data.earnedPoints <= 100000
       && data.finalScorePercent is number && data.finalScorePercent >= 0 && data.finalScorePercent <= 100
-      && data.createdAt == request.time;
+      && data.createdAt is timestamp
+      && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidStudentScoreSummary(data) {
+      return data.keys().hasAll([
+        'studentKey', 'displayName', 'grade', 'sessionsCount',
+        'totalScore', 'totalEarnedPoints', 'bestScorePercent',
+        'latestScorePercent', 'latestAnsweredCount', 'latestCorrectCount',
+        'recentSessions', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'studentKey', 'displayName', 'grade', 'sessionsCount',
+        'totalScore', 'totalEarnedPoints', 'bestScorePercent',
+        'latestScorePercent', 'latestAnsweredCount', 'latestCorrectCount',
+        'recentSessions', 'createdAt', 'updatedAt'
+      ])
+      && data.studentKey is string && isValidId(data.studentKey) && data.studentKey.size() >= 4 && data.studentKey.size() <= 80
+      && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 100
+      && data.grade is string && data.grade.size() >= 1 && data.grade.size() <= 60
+      && data.sessionsCount is number && data.sessionsCount >= 0 && data.sessionsCount <= 10000
+      && data.totalScore is number && data.totalScore >= 0 && data.totalScore <= 1000000
+      && data.totalEarnedPoints is number && data.totalEarnedPoints >= 0 && data.totalEarnedPoints <= 1000000
+      && data.bestScorePercent is number && data.bestScorePercent >= 0 && data.bestScorePercent <= 100
+      && data.latestScorePercent is number && data.latestScorePercent >= 0 && data.latestScorePercent <= 100
+      && data.latestAnsweredCount is number && data.latestAnsweredCount >= 0 && data.latestAnsweredCount <= 500
+      && data.latestCorrectCount is number && data.latestCorrectCount >= 0 && data.latestCorrectCount <= 500
+      && data.recentSessions is list && data.recentSessions.size() >= 1 && data.recentSessions.size() <= 25
+      && data.recentSessions[0] is map
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
     }
 
     // =====================================================================
@@ -328,17 +358,67 @@ service cloud.firestore {
       allow delete: if isValidId(logId) && isAdmin();
     }
 
-    // Direct-Link Student Puzzle Attempts (Create-only milestones, read/delete by Operator/Admin)
+    // Direct-Link Student Puzzle Attempts (Create & monotonic update per session, read/delete by Operator/Admin)
     match /guest_puzzle_attempts/{recordId} {
       allow get: if isValidId(recordId) && isAdmin();
       allow list: if isVerifiedAdminEmail() || isAdmin();
 
       allow create: if isValidId(recordId)
         && isValidGuestPuzzleAttempt(incoming())
-        && incoming().id == recordId;
+        && incoming().id == recordId
+        && incoming().createdAt == request.time
+        && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time);
 
-      allow update: if false;
+      allow update: if isValidId(recordId)
+        && resource != null
+        && isValidGuestPuzzleAttempt(incoming())
+        && incoming().id == existing().id
+        && incoming().attemptClientId == existing().attemptClientId
+        && incoming().sessionToken == existing().sessionToken
+        && incoming().accessNumber == existing().accessNumber
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().questionsAnswered >= existing().questionsAnswered
+        && incoming().earnedPoints >= existing().earnedPoints
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'grade', 'levelsPlayed', 'questionsAnswered',
+          'correctAnswers', 'totalQuestions', 'earnedPoints', 'finalScorePercent', 'updatedAt'
+        ]);
+
       allow delete: if isValidId(recordId) && isAdmin();
+    }
+
+    // Per-Name Cross-Device Student Score & Session History (Zero PII, direct lookup by studentKey)
+    match /student_score_summaries/{studentKey} {
+      allow get: if isValidId(studentKey);
+      allow list: if isVerifiedAdminEmail() || isAdmin();
+
+      allow create: if isValidId(studentKey)
+        && isValidStudentScoreSummary(incoming())
+        && incoming().studentKey == studentKey
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(studentKey)
+        && resource != null
+        && isValidStudentScoreSummary(incoming())
+        && incoming().studentKey == existing().studentKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            incoming().recentSessions.size() >= existing().recentSessions.size()
+            && incoming().bestScorePercent >= existing().bestScorePercent
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'grade', 'sessionsCount', 'totalScore',
+              'totalEarnedPoints', 'bestScorePercent', 'latestScorePercent',
+              'latestAnsweredCount', 'latestCorrectCount', 'recentSessions', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(studentKey) && isAdmin();
     }
 
     // Public-safe Leaderboard (Zero PII)

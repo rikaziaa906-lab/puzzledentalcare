@@ -28,11 +28,20 @@ import {
   CustomQuizQuestion,
   EducationalArticle,
   PuzzleAttemptRecord,
+  StudentScoreSummary,
+  StudentSessionSummaryItem,
 } from './types';
 import {
   loadPendingGuestLogs,
   enqueuePendingGuestLog,
   removePendingGuestLog,
+  buildStudentKey,
+  normalizeStudentNameKey,
+  loadPendingGuestPuzzleSyncs,
+  enqueuePendingGuestPuzzleSync,
+  removePendingGuestPuzzleSync,
+  aggregateDailyBestSessions,
+  getLocalDateKeyFromTimestamp,
 } from './utils/storage';
 
 const app = initializeApp(firebaseConfig);
@@ -245,6 +254,12 @@ export interface CloudGuestPuzzleAttempt {
   earnedPoints: number;
   finalScorePercent: number;
   createdAt?: Timestamp | null;
+  updatedAt?: Timestamp | null;
+}
+
+export interface CloudStudentScoreSummary extends StudentScoreSummary {
+  createdAt?: Timestamp | null;
+  updatedAt?: Timestamp | null;
 }
 
 export interface CloudLeaderboardItem {
@@ -816,19 +831,21 @@ export async function flushPendingGuestLogs(): Promise<number> {
   return synced;
 }
 
+const createdGuestAttemptIds = new Set<string>();
+
 /**
- * Records a puzzle progress/score milestone snapshot for direct-link students (without Google Auth)
- * into /guest_puzzle_attempts/{recordId} so Operator can track their scores as well.
+ * Records or updates a puzzle progress/score session for direct-link students (without Google Auth)
+ * into /guest_puzzle_attempts/{recordId} so Operator tracks exact scores on every answer.
  */
 export async function recordGuestPuzzleAttemptSnapshot(
   attempt: PuzzleAttemptRecord,
   sessionToken: string
 ): Promise<void> {
-  const safeToken = sanitizeDocId(sessionToken).slice(0, 64);
+  const safeToken = sanitizeDocId(sessionToken).slice(0, 48);
   const finalToken = safeToken.length >= 8 ? safeToken : `sess_${Date.now()}`;
-  const safeClientId = sanitizeDocId(attempt.id).slice(0, 80);
+  const safeClientId = sanitizeDocId(attempt.id).slice(0, 72);
   const finalClientId = safeClientId.length >= 6 ? safeClientId : `att_${Date.now()}`;
-  const recordId = sanitizeDocId(`gp_${Date.now()}_${finalClientId.slice(-10)}`);
+  const recordId = sanitizeDocId(`gp_${finalToken.slice(-12)}_${finalClientId}`);
   const path = `guest_puzzle_attempts/${recordId}`;
 
   const rawName = clampStr(attempt.studentName, 100, 'Siswa SMP');
@@ -844,30 +861,265 @@ export async function recordGuestPuzzleAttemptSnapshot(
     Math.min(100000, Math.round((attempt.earnedPoints || 0) + (attempt.puzzleBonusPoints || 0)))
   );
 
+  const sharedUpdatable = {
+    displayName: safeName,
+    grade: clampStr(attempt.studentGrade, 60, 'Kelas 9 SMP'),
+    levelsPlayed: safeLevels,
+    questionsAnswered: Math.max(0, Math.min(200, Math.round(attempt.questionsAnswered || 0))),
+    correctAnswers: Math.max(0, Math.min(200, Math.round(attempt.correctAnswers || 0))),
+    totalQuestions: Math.max(1, Math.min(200, Math.round(attempt.totalQuestions || 23))),
+    earnedPoints: totalEarned,
+    finalScorePercent: Math.max(0, Math.min(100, Math.round(attempt.finalScorePercent || 0))),
+    updatedAt: serverTimestamp(),
+  };
+
+  enqueuePendingGuestPuzzleSync({ attempt, sessionToken: finalToken });
+
+  const docRef = doc(db, 'guest_puzzle_attempts', recordId);
+
   try {
-    await setDoc(doc(db, 'guest_puzzle_attempts', recordId), {
-      id: recordId,
-      attemptClientId: finalClientId,
-      sessionToken: finalToken,
+    if (createdGuestAttemptIds.has(recordId)) {
+      await updateDoc(docRef, sharedUpdatable);
+    } else {
+      try {
+        await updateDoc(docRef, sharedUpdatable);
+        createdGuestAttemptIds.add(recordId);
+      } catch (updErr: unknown) {
+        const code = (updErr as { code?: string })?.code || '';
+        if (code === 'not-found' || String(updErr).includes('No document to update')) {
+          await setDoc(docRef, {
+            id: recordId,
+            attemptClientId: finalClientId,
+            sessionToken: finalToken,
+            accessNumber: Math.max(1, Math.min(10000, Math.round(attempt.accessNumber || 1))),
+            ...sharedUpdatable,
+            createdAt: serverTimestamp(),
+          });
+          createdGuestAttemptIds.add(recordId);
+        } else {
+          throw updErr;
+        }
+      }
+    }
+    removePendingGuestPuzzleSync(attempt.id);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+export async function flushPendingGuestPuzzleSyncs(): Promise<number> {
+  const pending = loadPendingGuestPuzzleSyncs();
+  if (pending.length === 0) return 0;
+
+  let synced = 0;
+  for (const item of pending) {
+    try {
+      await recordGuestPuzzleAttemptSnapshot(item.attempt, item.sessionToken);
+      synced += 1;
+    } catch {
+      // Keep in queue for next retry
+    }
+  }
+  return synced;
+}
+
+/**
+ * Fetches saved per-name score & session history from /student_score_summaries/{studentKey}
+ * so students entering with the same name recover their previous points and scores across devices.
+ */
+export async function fetchStudentScoreSummary(
+  studentName: string
+): Promise<CloudStudentScoreSummary | null> {
+  const normalized = normalizeStudentNameKey(studentName);
+  if (!normalized || normalized.length < 2 || normalized === 'siswa smp') return null;
+
+  const studentKey = buildStudentKey(studentName);
+  const path = `student_score_summaries/${studentKey}`;
+  try {
+    const snap = await getDoc(doc(db, 'student_score_summaries', studentKey));
+    if (!snap.exists()) return null;
+    return snap.data() as CloudStudentScoreSummary;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, path);
+  }
+}
+
+/**
+ * Syncs per-name score & session history into /student_score_summaries/{studentKey}
+ * with monotonic merging so points/sessions from previous visits are never overwritten.
+ */
+export async function syncStudentScoreSummary(params: {
+  displayName: string;
+  grade: string;
+  totalScore: number;
+  attempts: PuzzleAttemptRecord[];
+}): Promise<void> {
+  const normalized = normalizeStudentNameKey(params.displayName);
+  if (!normalized || normalized.length < 2 || normalized === 'siswa smp') return;
+
+  const studentKey = buildStudentKey(params.displayName);
+  const path = `student_score_summaries/${studentKey}`;
+  const ref = doc(db, 'student_score_summaries', studentKey);
+  const safeName = clampStr(params.displayName, 100, 'Siswa SMP');
+  const safeGrade = clampStr(params.grade, 60, 'Kelas 9 SMP');
+
+  const toSummaryItem = (a: PuzzleAttemptRecord): StudentSessionSummaryItem => ({
+    id: sanitizeDocId(a.id).slice(0, 80),
+    accessNumber: Math.max(1, Math.min(10000, Math.round(a.accessNumber || 1))),
+    grade: clampStr(a.studentGrade || safeGrade, 60, safeGrade),
+    levelsPlayed:
+      (a.levelsPlayed || [1]).filter((n) => typeof n === 'number' && n >= 1 && n <= 3).slice(0, 3)
+        .length > 0
+        ? (a.levelsPlayed || [1]).filter((n) => typeof n === 'number' && n >= 1 && n <= 3).slice(0, 3)
+        : [1],
+    questionsAnswered: Math.max(0, Math.min(500, Math.round(a.questionsAnswered || 0))),
+    correctAnswers: Math.max(0, Math.min(500, Math.round(a.correctAnswers || 0))),
+    totalQuestions: Math.max(1, Math.min(500, Math.round(a.totalQuestions || 23))),
+    earnedPoints: Math.max(
+      0,
+      Math.min(100000, Math.round((a.earnedPoints || 0) + (a.puzzleBonusPoints || 0)))
+    ),
+    finalScorePercent: Math.max(0, Math.min(100, Math.round(a.finalScorePercent || 0))),
+    updatedAtIso: a.updatedAt || new Date().toISOString(),
+  });
+
+  try {
+    const existingSnap = await getDoc(ref);
+    const existingData = existingSnap.exists()
+      ? (existingSnap.data() as CloudStudentScoreSummary)
+      : null;
+
+    const mergedMap = new Map<string, StudentSessionSummaryItem>();
+    const upsertItem = (item: StudentSessionSummaryItem) => {
+      if (!item || !item.id) return;
+      const prev = mergedMap.get(item.id);
+      if (
+        !prev ||
+        item.questionsAnswered > prev.questionsAnswered ||
+        item.earnedPoints > prev.earnedPoints
+      ) {
+        mergedMap.set(item.id, item);
+      }
+    };
+
+    (existingData?.recentSessions || []).forEach(upsertItem);
+    params.attempts
+      .filter(
+        (a) =>
+          (a.questionsAnswered || 0) > 0 ||
+          (a.earnedPoints || 0) > 0 ||
+          (a.puzzleBonusPoints || 0) > 0
+      )
+      .map(toSummaryItem)
+      .forEach(upsertItem);
+
+    const recentSessions = Array.from(mergedMap.values())
+      .sort((a, b) => {
+        const diffAcc = (b.accessNumber || 0) - (a.accessNumber || 0);
+        if (diffAcc !== 0) return diffAcc;
+        return new Date(b.updatedAtIso || 0).getTime() - new Date(a.updatedAtIso || 0).getTime();
+      })
+      .slice(0, 25);
+
+    if (recentSessions.length === 0) return;
+
+    const dailySummary = aggregateDailyBestSessions(
+      recentSessions.map((r) => {
+        const ms = r.updatedAtIso ? new Date(r.updatedAtIso).getTime() : 0;
+        return {
+          id: r.id,
+          earnedPoints: r.earnedPoints || 0,
+          finalScorePercent: r.finalScorePercent || 0,
+          correctAnswers: r.correctAnswers || 0,
+          questionsAnswered: r.questionsAnswered || 0,
+          dateKey: getLocalDateKeyFromTimestamp(r.updatedAtIso || Date.now()),
+          timestampMs: Number.isNaN(ms) ? 0 : ms,
+        };
+      })
+    );
+    const bestPct = Math.max(
+      existingData?.bestScorePercent || 0,
+      dailySummary.bestScorePercent
+    );
+    const latest = recentSessions[0];
+
+    const payload = {
       displayName: safeName,
-      grade: clampStr(attempt.studentGrade, 60, 'Kelas 9 SMP'),
-      accessNumber: Math.max(1, Math.min(10000, Math.round(attempt.accessNumber || 1))),
-      levelsPlayed: safeLevels,
-      questionsAnswered: Math.max(0, Math.min(200, Math.round(attempt.questionsAnswered || 0))),
-      correctAnswers: Math.max(0, Math.min(200, Math.round(attempt.correctAnswers || 0))),
-      totalQuestions: Math.max(1, Math.min(200, Math.round(attempt.totalQuestions || 23))),
-      earnedPoints: totalEarned,
-      finalScorePercent: Math.max(0, Math.min(100, Math.round(attempt.finalScorePercent || 0))),
-      createdAt: serverTimestamp(),
+      grade: safeGrade,
+      sessionsCount: dailySummary.countedDaysCount,
+      totalScore: Math.max(dailySummary.totalPoints, Math.round(params.totalScore || 0)),
+      totalEarnedPoints: dailySummary.totalPoints,
+      bestScorePercent: Math.max(0, Math.min(100, bestPct)),
+      latestScorePercent: latest.finalScorePercent,
+      latestAnsweredCount: latest.questionsAnswered,
+      latestCorrectCount: latest.correctAnswers,
+      recentSessions,
+      updatedAt: serverTimestamp(),
+    };
+
+    if (existingSnap.exists()) {
+      await updateDoc(ref, payload);
+    } else {
+      await setDoc(ref, {
+        studentKey,
+        ...payload,
+        createdAt: serverTimestamp(),
+      });
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+/**
+ * Fetches saved puzzle attempt history for a Google-authenticated user so their sessions restore on any device.
+ */
+export async function fetchUserPuzzleAttemptsFromCloud(
+  uid: string
+): Promise<PuzzleAttemptRecord[]> {
+  if (!uid) return [];
+  try {
+    const q = query(
+      collection(db, 'puzzle_attempts'),
+      where('uid', '==', uid),
+      limit(50)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data() as CloudPuzzleAttempt;
+      const updatedIso =
+        data.updatedAt && typeof data.updatedAt.toDate === 'function'
+          ? data.updatedAt.toDate().toISOString()
+          : new Date().toISOString();
+      const createdIso =
+        data.createdAt && typeof data.createdAt.toDate === 'function'
+          ? data.createdAt.toDate().toISOString()
+          : updatedIso;
+      return {
+        id: data.id || d.id,
+        accessNumber: data.accessNumber || 1,
+        studentName: data.displayName || 'Siswa SMP',
+        studentGrade: data.grade || 'Kelas 9 SMP',
+        levelsPlayed: data.levelsPlayed || [1],
+        questionsAnswered: data.questionsAnswered || 0,
+        correctAnswers: data.correctAnswers || 0,
+        totalQuestions: data.totalQuestions || 23,
+        earnedPoints: data.earnedPoints || 0,
+        puzzleBonusPoints: 0,
+        finalScorePercent: data.finalScorePercent || 0,
+        answersByQuestionId: {},
+        startedAt: createdIso,
+        updatedAt: updatedIso,
+      };
     });
   } catch (err) {
-    handleFirestoreError(err, OperationType.CREATE, path);
+    handleFirestoreError(err, OperationType.LIST, 'puzzle_attempts');
   }
 }
 
 /**
  * Operator-only utility: clears all recorded student visitor logs, user records,
- * puzzle attempt histories, and leaderboard entries in Firestore so access monitoring starts fresh from 0.
+ * puzzle attempt histories, student score summaries, and leaderboard entries in Firestore.
  */
 export async function clearAllStudentAccessLogs(): Promise<number> {
   const fbUser = auth.currentUser;
@@ -884,6 +1136,7 @@ export async function clearAllStudentAccessLogs(): Promise<number> {
     'guest_access_logs',
     'puzzle_attempts',
     'guest_puzzle_attempts',
+    'student_score_summaries',
     'leaderboard',
     'users',
   ] as const;
@@ -932,6 +1185,7 @@ export interface AccessMonitorBundle {
   guestLogs: CloudGuestAccessLog[];
   attempts: CloudPuzzleAttempt[];
   guestAttempts: CloudGuestPuzzleAttempt[];
+  studentSummaries: CloudStudentScoreSummary[];
 }
 
 /**
@@ -940,12 +1194,20 @@ export interface AccessMonitorBundle {
  */
 export async function fetchAllAccessMonitorData(): Promise<AccessMonitorBundle> {
   try {
-    const [usersSnap, logsSnap, guestLogsSnap, attemptsSnap, guestAttemptsSnap] = await Promise.all([
-      getDocs(query(collection(db, 'users'), limit(200))),
-      getDocs(query(collection(db, 'access_logs'), limit(200))),
-      getDocs(query(collection(db, 'guest_access_logs'), limit(200))),
-      getDocs(query(collection(db, 'puzzle_attempts'), limit(200))),
-      getDocs(query(collection(db, 'guest_puzzle_attempts'), limit(200))),
+    const [
+      usersSnap,
+      logsSnap,
+      guestLogsSnap,
+      attemptsSnap,
+      guestAttemptsSnap,
+      summariesSnap,
+    ] = await Promise.all([
+      getDocs(query(collection(db, 'users'), limit(300))),
+      getDocs(query(collection(db, 'access_logs'), limit(300))),
+      getDocs(query(collection(db, 'guest_access_logs'), limit(400))),
+      getDocs(query(collection(db, 'puzzle_attempts'), limit(400))),
+      getDocs(query(collection(db, 'guest_puzzle_attempts'), limit(500))),
+      getDocs(query(collection(db, 'student_score_summaries'), limit(300))),
     ]);
 
     return {
@@ -966,6 +1228,9 @@ export async function fetchAllAccessMonitorData(): Promise<AccessMonitorBundle> 
         id: d.id,
         ...(d.data() as Omit<CloudGuestPuzzleAttempt, 'id'>),
       })),
+      studentSummaries: summariesSnap.docs.map(
+        (d) => d.data() as CloudStudentScoreSummary
+      ),
     };
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, 'guest_access_logs');

@@ -15,7 +15,8 @@ const LOGS_KEY = 'gigisehat_brushing_logs_v1';
 const SETTINGS_KEY = 'gigisehat_settings_v1';
 const ACHIEVEMENTS_KEY = 'gigisehat_achievements_v1';
 const LAST_SYNC_KEY = 'gigisehat_last_cloud_sync_v1';
-const CUSTOM_QUIZZES_KEY = 'gigisehat_custom_quizzes_v1';
+const CUSTOM_QUIZZES_KEY = 'gigisehat_custom_quizzes_v2';
+const LEGACY_CUSTOM_QUIZZES_KEY = 'gigisehat_custom_quizzes_v1';
 const ARTICLES_KEY = 'gigisehat_articles_v1';
 const PUZZLE_ATTEMPTS_KEY = 'gigisehat_puzzle_attempts_v1';
 const ACTIVE_PUZZLE_SESSION_KEY = 'gigisehat_active_puzzle_session_v1';
@@ -24,66 +25,6 @@ const TGM_MODE_KEY = 'gigisehat_tgm_mode_v1';
 
 export const INITIAL_CUSTOM_QUIZZES: CustomQuizQuestion[] = [
   ...RESEARCH_MULTIPLE_CHOICE_QUIZZES,
-  {
-    id: 'cq-1',
-    author: 'Ibu Guru IPA',
-    category: 'Kebiasaan Sikat Gigi',
-    createdAt: '2026-10-25',
-    rewardPoints: 125,
-    linkedLevelId: 2,
-    question: 'Setelah selesai menyikat gigi dengan pasta berfluoride, mengapa kita tidak disarankan berkumur air terlalu banyak?',
-    options: [
-      'Agar sisa mineral Fluoride tetap menempel melindungi gigi',
-      'Supaya mulut terasa pedas berjam-jam',
-      'Agar pasta gigi bisa ditelan',
-      'Tidak ada pengaruhnya sama sekali',
-    ],
-    correctIndex: 0,
-    explanation: 'Cukup ludahkan busa pasta gigi dan berkumur ringan 1 kali saja. Jika berkumur air terlalu banyak, lapisan mineral fluoride pelindung gigi akan ikut larut hanyut!',
-    hint: 'Fluoride butuh waktu untuk menempel dan melindungi lapisan luar gigi.',
-    relatedMaterialTopic: 'Penggunaan Pasta Gigi Berfluoride & Cara Berkumur Tepat',
-    materialSummary: 'Fluoride adalah mineral penting yang memperkuat kembali kristal hidroksiapatit pada enamel (remineralisasi). Berkumur berlebihan dengan air akan membilas lapisan fluoride sebelum sempat meresap.',
-  },
-  {
-    id: 'cq-2',
-    author: 'drg. Sarah Adistya',
-    category: 'Alat Kesehatan Gigi',
-    createdAt: '2026-10-25',
-    rewardPoints: 100,
-    linkedLevelId: 1,
-    question: 'Apa tanda paling jelas bahwa sikat gigimu sudah harus segera diganti dengan yang baru?',
-    options: [
-      'Gagang sikatnya sudah bosan warnanya',
-      'Bulu sikat mulai mekar dan ujungnya bengkok',
-      'Pasta giginya sudah habis',
-      'Bila sudah dipakai lebih dari 1 tahun',
-    ],
-    correctIndex: 1,
-    explanation: 'Bulu sikat yang mekar dan bengkok sudah kehilangan daya lentur pembersihnya dan bisa menggores jaringan gusi. Ganti sikat maksimal tiap 3 bulan!',
-    hint: 'Lihat kondisi bulu sikatnya, apakah masih tegak lurus atau sudah mekar keluar?',
-    relatedMaterialTopic: 'Panduan Memilih & Mengganti Sikat Gigi Remaja',
-    materialSummary: 'Sikat gigi wajib diganti setiap 3 bulan sekali atau segera setelah bulu sikat mekar. Bulu yang rusak menjadi sarang bakteri dan tidak mampu membersihkan sela-sela gigi.',
-  },
-  {
-    id: 'cq-3',
-    author: 'Kak Pembina UKS',
-    category: 'Nutrisi & Makanan',
-    createdAt: '2026-10-25',
-    rewardPoints: 150,
-    linkedLevelId: 3,
-    question: 'Jika kamu baru saja minum jus jeruk yang asam atau soda, kapan waktu terbaik untuk menyikat gigi?',
-    options: [
-      'Langsung sikat gigi secepat-cepatnya dalam 5 detik',
-      'Tunggu 30 menit sambil berkumur air putih terlebih dahulu',
-      'Tidak perlu sikat gigi sama sekali selama seminggu',
-      'Sikat gigi pakai sabun cuci muka',
-    ],
-    correctIndex: 1,
-    explanation: 'Asam membuat enamel gigi melunak sementara. Jika langsung disikat kencang, enamel bisa terabrasi! Kumur air putih dulu, lalu sikat gigi setelah 30 menit saat pH mulut sudah netral.',
-    hint: 'Beri waktu agar air liur menetralkan asam sebelum disikat.',
-    relatedMaterialTopic: 'Efek Minuman Asam & Waktu Sikat Gigi yang Aman',
-    materialSummary: 'Asam sitrat dan karbonasi menurunkan pH mulut di bawah 5.5 yang melunakkan enamel. Air liur membutuhkan waktu sekitar 30 menit untuk remineralisasi sebelum aman disikat.',
-  },
 ];
 
 export function loadTgmMode(): boolean {
@@ -286,8 +227,28 @@ export function loadCustomQuizzes(): CustomQuizQuestion[] {
   try {
     const raw = localStorage.getItem(CUSTOM_QUIZZES_KEY);
     if (!raw) {
-      saveCustomQuizzes(INITIAL_CUSTOM_QUIZZES);
-      return INITIAL_CUSTOM_QUIZZES;
+      // Preserve any Operator-added custom quizzes from v1 while refreshing built-in 23 questionnaire items
+      let userCreatedOnly: CustomQuizQuestion[] = [];
+      try {
+        const legacyRaw = localStorage.getItem(LEGACY_CUSTOM_QUIZZES_KEY);
+        if (legacyRaw) {
+          const legacyParsed = JSON.parse(legacyRaw) as CustomQuizQuestion[];
+          userCreatedOnly = legacyParsed.filter(
+            (q) =>
+              q &&
+              q.id &&
+              !q.id.startsWith('res-mc-') &&
+              q.id !== 'cq-1' &&
+              q.id !== 'cq-2' &&
+              q.id !== 'cq-3'
+          );
+        }
+      } catch {
+        // Ignore legacy parse errors
+      }
+      const migrated = [...INITIAL_CUSTOM_QUIZZES, ...userCreatedOnly];
+      saveCustomQuizzes(migrated);
+      return migrated;
     }
     const parsed = JSON.parse(raw) as CustomQuizQuestion[];
     const builtinMap = new Map(INITIAL_CUSTOM_QUIZZES.map((q) => [q.id, q]));
@@ -521,5 +482,325 @@ export function clearActivePuzzleSessionId(): void {
     // Ignore sessionStorage restrictions
   }
 }
+
+export function normalizeStudentNameKey(name: string): string {
+  return (name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+export function buildStudentKey(name: string): string {
+  const normalized = normalizeStudentNameKey(name) || 'siswa_smp';
+  let hash = 2166136261;
+  for (let i = 0; i < normalized.length; i++) {
+    hash ^= normalized.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const hexHash = (hash >>> 0).toString(36);
+  const slug =
+    normalized
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 40) || 'siswa';
+  return `stu_${slug}_${hexHash}`;
+}
+
+export interface StudentLocalArchiveEntry {
+  studentKey: string;
+  displayName: string;
+  totalScore: number;
+  stars: number;
+  streakDays: number;
+  avatarLevel: number;
+  grade: string;
+  age: number;
+  gender?: 'Laki-laki' | 'Perempuan';
+  puzzleAttempts: PuzzleAttemptRecord[];
+  updatedAt: string;
+}
+
+const STUDENT_ARCHIVE_KEY = 'gigisehat_student_archive_v1';
+
+function readStudentArchiveMap(): Record<string, StudentLocalArchiveEntry> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem(STUDENT_ARCHIVE_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, StudentLocalArchiveEntry>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function mergePuzzleAttemptLists(
+  primary: PuzzleAttemptRecord[],
+  secondary: PuzzleAttemptRecord[]
+): PuzzleAttemptRecord[] {
+  const map = new Map<string, PuzzleAttemptRecord>();
+  const upsert = (rec: PuzzleAttemptRecord) => {
+    if (!rec || !rec.id) return;
+    const existing = map.get(rec.id);
+    if (!existing) {
+      map.set(rec.id, rec);
+      return;
+    }
+    const useIncoming =
+      (rec.questionsAnswered || 0) > (existing.questionsAnswered || 0) ||
+      (rec.earnedPoints || 0) > (existing.earnedPoints || 0) ||
+      ((rec.questionsAnswered || 0) === (existing.questionsAnswered || 0) &&
+        new Date(rec.updatedAt || 0).getTime() > new Date(existing.updatedAt || 0).getTime());
+
+    if (useIncoming) {
+      map.set(rec.id, {
+        ...existing,
+        ...rec,
+        answersByQuestionId:
+          Object.keys(rec.answersByQuestionId || {}).length >=
+          Object.keys(existing.answersByQuestionId || {}).length
+            ? rec.answersByQuestionId
+            : existing.answersByQuestionId,
+      });
+    }
+  };
+
+  primary.forEach(upsert);
+  secondary.forEach(upsert);
+
+  return Array.from(map.values())
+    .sort((a, b) => {
+      const diffAcc = (b.accessNumber || 0) - (a.accessNumber || 0);
+      if (diffAcc !== 0) return diffAcc;
+      return new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime();
+    })
+    .slice(0, 100);
+}
+
+export function saveStudentArchive(
+  profile: UserProfile,
+  attempts: PuzzleAttemptRecord[]
+): void {
+  if (typeof window === 'undefined') return;
+  const normalized = normalizeStudentNameKey(profile.name);
+  if (!normalized || normalized === 'siswa smp') return;
+
+  try {
+    const key = buildStudentKey(profile.name);
+    const map = readStudentArchiveMap();
+    const existing = map[key];
+    const matchingAttempts = attempts.filter(
+      (a) =>
+        !a.studentName ||
+        normalizeStudentNameKey(a.studentName) === normalized ||
+        normalizeStudentNameKey(a.studentName) === 'siswa smp'
+    );
+    const mergedAttempts = mergePuzzleAttemptLists(
+      matchingAttempts,
+      existing?.puzzleAttempts || []
+    );
+
+    map[key] = {
+      studentKey: key,
+      displayName: profile.name.trim(),
+      totalScore: profile.totalScore > 0 ? profile.totalScore : existing?.totalScore || 0,
+      stars: Math.max(profile.stars || 0, existing?.stars || 0),
+      streakDays: Math.max(profile.streakDays || 0, existing?.streakDays || 0),
+      avatarLevel: Math.max(profile.avatarLevel || 1, existing?.avatarLevel || 1),
+      grade: profile.grade || existing?.grade || 'Kelas 9 SMP',
+      age: profile.age || existing?.age || 14,
+      gender: profile.gender || existing?.gender,
+      puzzleAttempts: mergedAttempts,
+      updatedAt: new Date().toISOString(),
+    };
+
+    localStorage.setItem(STUDENT_ARCHIVE_KEY, JSON.stringify(map));
+  } catch (err) {
+    console.error('Failed to save student archive', err);
+  }
+}
+
+export function loadStudentArchive(name: string): StudentLocalArchiveEntry | null {
+  if (typeof window === 'undefined') return null;
+  const normalized = normalizeStudentNameKey(name);
+  if (!normalized || normalized === 'siswa smp') return null;
+  try {
+    const key = buildStudentKey(name);
+    const map = readStudentArchiveMap();
+    return map[key] || null;
+  } catch {
+    return null;
+  }
+}
+
+export interface PendingGuestPuzzleSync {
+  attempt: PuzzleAttemptRecord;
+  sessionToken: string;
+}
+
+const PENDING_PUZZLE_SYNC_KEY = 'gigisehat_pending_puzzle_syncs_v1';
+
+export function loadPendingGuestPuzzleSyncs(): PendingGuestPuzzleSync[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(PENDING_PUZZLE_SYNC_KEY);
+    return raw ? (JSON.parse(raw) as PendingGuestPuzzleSync[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function enqueuePendingGuestPuzzleSync(item: PendingGuestPuzzleSync): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const existing = loadPendingGuestPuzzleSyncs().filter(
+      (x) => x.attempt.id !== item.attempt.id
+    );
+    const updated = [item, ...existing].slice(0, 30);
+    localStorage.setItem(PENDING_PUZZLE_SYNC_KEY, JSON.stringify(updated));
+  } catch (err) {
+    console.error('Failed to enqueue pending puzzle sync', err);
+  }
+}
+
+export function removePendingGuestPuzzleSync(attemptId: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const updated = loadPendingGuestPuzzleSyncs().filter(
+      (x) => x.attempt.id !== attemptId
+    );
+    localStorage.setItem(PENDING_PUZZLE_SYNC_KEY, JSON.stringify(updated));
+  } catch (err) {
+    console.error('Failed to remove pending puzzle sync', err);
+  }
+}
+
+export interface DailySessionCandidate {
+  id: string;
+  earnedPoints: number;
+  finalScorePercent: number;
+  correctAnswers: number;
+  questionsAnswered: number;
+  dateKey: string;
+  timestampMs: number;
+}
+
+export interface DailyBestAggregation<T extends DailySessionCandidate> {
+  dailyWinners: T[];
+  winnerIds: Set<string>;
+  winnerByDate: Map<string, T>;
+  countedDaysCount: number;
+  rawSessionsCount: number;
+  totalPoints: number;
+  averageScorePercent: number;
+  bestScorePercent: number;
+  totalCorrect: number;
+  totalAnswered: number;
+}
+
+export function getLocalDateKeyFromTimestamp(input?: string | number | Date | null): string {
+  if (input === null || input === undefined || input === '') {
+    return getLocalDateString(new Date());
+  }
+  const parsed = input instanceof Date ? input : new Date(input);
+  if (Number.isNaN(parsed.getTime())) {
+    return getLocalDateString(new Date());
+  }
+  return getLocalDateString(parsed);
+}
+
+function isBetterDailyCandidate(
+  candidate: DailySessionCandidate,
+  currentBest: DailySessionCandidate
+): boolean {
+  if (candidate.finalScorePercent !== currentBest.finalScorePercent) {
+    return candidate.finalScorePercent > currentBest.finalScorePercent;
+  }
+  if (candidate.earnedPoints !== currentBest.earnedPoints) {
+    return candidate.earnedPoints > currentBest.earnedPoints;
+  }
+  if (candidate.correctAnswers !== currentBest.correctAnswers) {
+    return candidate.correctAnswers > currentBest.correctAnswers;
+  }
+  if (candidate.questionsAnswered !== currentBest.questionsAnswered) {
+    return candidate.questionsAnswered > currentBest.questionsAnswered;
+  }
+  return candidate.timestampMs > currentBest.timestampMs;
+}
+
+/**
+ * Selects only 1 session per calendar day (the highest score/points on that day)
+ * so replaying multiple times in a single day does not inflate total points or Juara 1-3 rank.
+ */
+export function aggregateDailyBestSessions<T extends DailySessionCandidate>(
+  sessions: T[]
+): DailyBestAggregation<T> {
+  const dedupedById = new Map<string, T>();
+  for (const s of sessions) {
+    if (!s || !s.id) continue;
+    if ((s.questionsAnswered || 0) <= 0 && (s.earnedPoints || 0) <= 0) continue;
+    const prev = dedupedById.get(s.id);
+    if (!prev || isBetterDailyCandidate(s, prev)) {
+      dedupedById.set(s.id, s);
+    }
+  }
+
+  const rawList = Array.from(dedupedById.values());
+  const winnerByDate = new Map<string, T>();
+
+  for (const item of rawList) {
+    const dayKey = item.dateKey || getLocalDateString(new Date(item.timestampMs || Date.now()));
+    const current = winnerByDate.get(dayKey);
+    if (!current || isBetterDailyCandidate(item, current)) {
+      winnerByDate.set(dayKey, item);
+    }
+  }
+
+  const dailyWinners = Array.from(winnerByDate.values()).sort(
+    (a, b) => b.timestampMs - a.timestampMs
+  );
+  const winnerIds = new Set(dailyWinners.map((w) => w.id));
+
+  const totalPoints = dailyWinners.reduce((sum, s) => sum + (s.earnedPoints || 0), 0);
+  const averageScorePercent =
+    dailyWinners.length > 0
+      ? Math.round(
+          dailyWinners.reduce((sum, s) => sum + (s.finalScorePercent || 0), 0) /
+            dailyWinners.length
+        )
+      : 0;
+  const bestScorePercent = dailyWinners.reduce(
+    (max, s) => Math.max(max, s.finalScorePercent || 0),
+    0
+  );
+  const totalCorrect = dailyWinners.reduce((sum, s) => sum + (s.correctAnswers || 0), 0);
+  const totalAnswered = dailyWinners.reduce((sum, s) => sum + (s.questionsAnswered || 0), 0);
+
+  return {
+    dailyWinners,
+    winnerIds,
+    winnerByDate,
+    countedDaysCount: dailyWinners.length,
+    rawSessionsCount: rawList.length,
+    totalPoints,
+    averageScorePercent,
+    bestScorePercent,
+    totalCorrect,
+    totalAnswered,
+  };
+}
+
+export function aggregatePuzzleAttemptsDaily(attempts: PuzzleAttemptRecord[]) {
+  const candidates = (attempts || []).map((a) => {
+    const tsIso = a.updatedAt || a.startedAt;
+    const ms = tsIso ? new Date(tsIso).getTime() : 0;
+    return {
+      id: a.id,
+      earnedPoints: (a.earnedPoints || 0) + (a.puzzleBonusPoints || 0),
+      finalScorePercent: a.finalScorePercent || 0,
+      correctAnswers: a.correctAnswers || 0,
+      questionsAnswered: a.questionsAnswered || 0,
+      dateKey: getLocalDateKeyFromTimestamp(tsIso || Date.now()),
+      timestampMs: Number.isNaN(ms) ? 0 : ms,
+    };
+  });
+  return aggregateDailyBestSessions(candidates);
+}
+
 
 

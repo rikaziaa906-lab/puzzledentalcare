@@ -29,6 +29,88 @@ export function getLevelQuizPoints(levelId: number): number {
   return LEVEL_QUIZ_POINTS[2];
 }
 
+export interface GoodToothbrushCriterion {
+  id: string;
+  title: string;
+  highlight: string;
+  description: string;
+  avoidTip: string;
+}
+
+export const GOOD_TOOTHBRUSH_CRITERIA: GoodToothbrushCriterion[] = [
+  {
+    id: 'handle',
+    title: '1. Tangkai Lurus & Mudah Digenggam',
+    highlight: 'Nyaman dikendalikan di tangan',
+    description:
+      'Pilih tangkai atau gagang sikat yang lurus, tidak licin, dan pas di genggaman tanganmu. Tangkai yang stabil memudahkan kamu mengarahkan sikat ke semua sisi gigi tanpa menekan terlalu keras.',
+    avoidTip: 'Hindari tangkai yang terlalu pendek, licin saat basah, atau sulit dikontrol.',
+  },
+  {
+    id: 'head',
+    title: '2. Kepala Sikat Kecil & Ujung Membulat',
+    highlight: 'Menjangkau gigi paling belakang',
+    description:
+      'Ukuran kepala sikat harus kecil atau ramping dengan sudut membulat agar leluasa masuk hingga ke gigi geraham paling belakang tanpa menyenggol dinding pipi bagian dalam.',
+    avoidTip: 'Kepala sikat yang terlalu besar sering melewatkan gigi belakang tempat kuman menumpuk.',
+  },
+  {
+    id: 'bristles',
+    title: '3. Bulu Sikat Lembut (Soft) & Permukaan Rata',
+    highlight: 'Bersih maksimal tanpa melukai gusi',
+    description:
+      'Pastikan tertera tulisan "Soft" atau "Ultra Soft" dengan permukaan bulu yang rata dan ujung halus. Bulu yang lembut aman membersihkan batas antara gigi dan gusi tanpa membuat gusi berdarah.',
+    avoidTip: 'Jangan pakai bulu sikat keras (Hard) karena bisa mengikis leher gigi dan membuat gusi perih.',
+  },
+  {
+    id: 'replace',
+    title: '4. Ganti Rutin Maksimal Setiap 3 Bulan',
+    highlight: 'Jaga kebersihan & kelenturan bulu',
+    description:
+      'Segera ganti sikat gigimu setiap 3 bulan sekali, atau lebih cepat jika bulu sikat sudah mekar dan bengkok ke samping. Bulu yang mekar tidak lagi mampu membersihkan sela gigi secara tuntas.',
+    avoidTip: 'Sikat gigi yang dipakai terlalu lama bisa menjadi sarang kuman dan melukai tepi gusi.',
+  },
+];
+
+export interface ToothSurfaceStep {
+  id: string;
+  stepNumber: number;
+  surfaceName: string;
+  locationNote: string;
+  movementGuide: string;
+  tip: string;
+}
+
+export const TOOTH_SURFACE_ORDER: ToothSurfaceStep[] = [
+  {
+    id: 'outer',
+    stepNumber: 1,
+    surfaceName: 'Permukaan Gigi Bagian Luar',
+    locationNote: 'Bagian yang menghadap ke pipi dan bibir',
+    movementGuide:
+      'Posisikan bulu sikat miring sedikit (sekitar 45°) ke arah batas antara gigi dan gusi. Sapukan lembut dari arah gusi ke gigi (merah ke putih) atau dengan gerakan memutar kecil perlahan.',
+    tip: 'Jangan menggosok ke kiri dan kanan dengan keras pada gigi depan karena bisa mengikis leher gigi.',
+  },
+  {
+    id: 'inner',
+    stepNumber: 2,
+    surfaceName: 'Permukaan Gigi Bagian Dalam',
+    locationNote: 'Bagian yang menghadap ke lidah dan langit-langit',
+    movementGuide:
+      'Untuk gigi belakang sisi dalam, sikat dengan arah dari gusi ke gigi. Khusus bagian dalam gigi depan, posisikan gagang sikat agak tegak lalu lakukan gerakan menyapu keluar secara perlahan.',
+    tip: 'Area belakang gigi bawah paling dekat dengan air liur sehingga sering cepat berkarang jika terlewat.',
+  },
+  {
+    id: 'chewing',
+    stepNumber: 3,
+    surfaceName: 'Permukaan Kunyah Gigi',
+    locationNote: 'Bagian atas gigi geraham yang dipakai mengunyah makanan',
+    movementGuide:
+      'Tempelkan bulu sikat tepat di atas permukaan kunyah gigi geraham kanan dan kiri, lalu bersihkan dengan gerakan maju-mundur secara perlahan dan teratur.',
+    tip: 'Gerakan maju-mundur perlahan membantu mengangkat sisa makanan yang terselip di lekukan gigi geraham.',
+  },
+];
+
 export const PUZZLE_LEVELS: PuzzleLevelData[] = [
   {
     id: 1,
@@ -39,6 +121,16 @@ export const PUZZLE_LEVELS: PuzzleLevelData[] = [
     imageSrc: puzzleTeenEnamelImg,
     description: 'Susun ilustrasi gaya vektor remaja menjaga lapisan enamel tetap kuat dan berkilau!',
     rewardPoints: LEVEL_QUIZ_POINTS[1],
+    eduPopupTitle: 'Enamel: Perisai Alami Gigimu!',
+    eduPopupSummary:
+      'Gambar yang baru saja kamu susun menceritakan tentang lapisan terluar gigi bernama Enamel. Enamel adalah pelindung paling keras di tubuh yang menjaga bagian dalam gigi agar tidak mudah berlubang atau ngilu.',
+    eduPopupKeyPoints: [
+      'Sikat gigi minimal 2 kali sehari (pagi setelah sarapan & malam sebelum tidur) agar bakteri tidak membuat asam perusak enamel.',
+      'Gunakan pasta gigi mengandung Fluoride secukupnya untuk memperkuat perisai enamel setiap hari.',
+      'Enamel yang sudah rusak atau berlubang besar tidak bisa tumbuh sendiri, jadi rawat sejak sekarang!',
+    ],
+    eduPopupTakeaway:
+      'Senyum percaya diri dimulai dari enamel yang bersih dan kuat. Yuk uji pemahamanmu di kuis sekarang!',
     quizQuestion: {
       id: 'q1',
       question: 'Apa nama bagian terluar gigi yang berwarna putih berkilau dan berfungsi sebagai pelindung utama dari kuman?',
@@ -49,7 +141,7 @@ export const PUZZLE_LEVELS: PuzzleLevelData[] = [
         'Akar Gigi',
       ],
       correctIndex: 0,
-      explanation: 'Hebat! Enamel adalah lapisan terluar gigi yang paling kuat, berperan melindungi dentin dan saraf dari serangan asam makanan serta bakteri.',
+      explanation: 'Hebat! Enamel adalah lapisan terluar gigi yang paling kuat, berperan melindungi bagian dalam dan saraf gigi dari serangan asam makanan serta bakteri.',
       hint: 'Bagian ini yang terlihat putih mengkilap saat kamu tersenyum di cermin!',
       relatedMaterialTopic: 'Struktur & Lapisan Perlindungan Enamel Gigi',
       materialSummary: 'Enamel adalah jaringan tubuh manusia yang paling keras dan padat mineral kalsium-fosfat. Enamel melindungi dentin dan saraf di dalamnya dari asam bakteri penyebab gigi berlubang.',
@@ -62,8 +154,18 @@ export const PUZZLE_LEVELS: PuzzleLevelData[] = [
     difficulty: 'Menengah (4x4)',
     gridSize: 4,
     imageSrc: puzzleBrushingActionImg,
-    description: 'Susun ilustrasi komik remaja menyikat gigi dengan sudut 45° selama 2 menit di depan cermin!',
+    description: 'Susun ilustrasi komik remaja menyikat gigi dengan miring 45° selama 2 menit di depan cermin!',
     rewardPoints: LEVEL_QUIZ_POINTS[2],
+    eduPopupTitle: 'Rahasia Sikat Gigi 2 Menit yang Benar',
+    eduPopupSummary:
+      'Gambar ini menunjukkan cara menyikat gigi yang tepat untuk anak SMP: tidak terburu-buru dan tidak ditekan keras! Sikat gigi cukup 2 menit (30 detik untuk tiap 4 sisi mulut) agar seluruh permukaan gigi benar-benar bersih.',
+    eduPopupKeyPoints: [
+      'Bersihkan urut mulai dari permukaan luar (menghadap pipi & bibir), permukaan dalam (menghadap lidah & langit-langit), lalu permukaan kunyah gigi.',
+      'Arahkan sikat sedikit miring 45° ke batas antara gigi dan gusi dengan gerakan lembut dari gusi ke gigi (merah ke putih).',
+      'Gunakan sikat berkepala kecil, tangkai lurus nyaman digenggam, dan bulu lembut (soft) agar gusi tidak terluka.',
+    ],
+    eduPopupTakeaway:
+      'Menyikat gigi bukan soal seberapa kuat tenagamu, melainkan ketelitian gerakan selama 2 menit!',
     quizQuestion: {
       id: 'q2',
       question: 'Berapa lama waktu ideal menyikat gigi yang disarankan dokter gigi agar semua kuman terangkat bersih?',
@@ -74,10 +176,10 @@ export const PUZZLE_LEVELS: PuzzleLevelData[] = [
         'Setengah jam',
       ],
       correctIndex: 2,
-      explanation: 'Tepat sekali! 2 menit adalah durasi klinis yang pas. Bagi mulutmu menjadi 4 bagian, lalu sikat masing-masing bagian selama 30 detik.',
+      explanation: 'Tepat sekali! 2 menit adalah waktu yang pas. Bagi mulutmu menjadi 4 bagian, lalu sikat masing-masing bagian selama 30 detik.',
       hint: 'Waktunya sama dengan durasi singkat sekitar 120 detik (30 detik per kuadran).',
       relatedMaterialTopic: 'Durasi & Teknik Sikat Gigi 2 Menit (4 Kuadran)',
-      materialSummary: 'Menyikat gigi idealnya 120 detik (30 detik per kuadran mulut) dengan bulu lembut berujung membulat agar plak terangkat sempurna tanpa mengikis leher gusi.',
+      materialSummary: 'Menyikat gigi idealnya 120 detik (30 detik per sisi mulut) dengan bulu lembut dan rata agar plak terangkat sempurna tanpa mengikis tepi gusi.',
     },
   },
   {
@@ -89,6 +191,16 @@ export const PUZZLE_LEVELS: PuzzleLevelData[] = [
     imageSrc: puzzleTeenNutritionImg,
     description: 'Tantangan 25 keping gaya pop-art! Padukan buah berserat, kalsium susu, dan dental floss.',
     rewardPoints: LEVEL_QUIZ_POINTS[3],
+    eduPopupTitle: 'Combo Makanan Sehat & Benang Gigi!',
+    eduPopupSummary:
+      'Puzzle ini merangkum dua rahasia agar gigi bebas lubang: pilih makanan sahabat gigi serta bersihkan sela-sela sempit memakai benang gigi (dental floss), bukan tusuk gigi kayu.',
+    eduPopupKeyPoints: [
+      'Buah renyah (apel, wortel), sayuran, keju, susu, dan air putih membantu menguatkan gigi dan membilas sisa manis.',
+      'Batasi minuman bersoda, boba ekstra manis, dan permen lengket yang membuat bakteri cepat menghasilkan asam.',
+      'Sikat gigi saja hanya membersihkan sekitar 60% permukaan; pakai benang gigi untuk membersihkan 40% sela antar gigi dengan aman.',
+    ],
+    eduPopupTakeaway:
+      'Pola makan bijak + benang gigi + periksa dokter gigi tiap 6 bulan adalah kombinasi terbaik untuk remaja!',
     quizQuestion: {
       id: 'q3',
       question: 'Kapan waktu yang paling wajib untuk menyikat gigi agar kuman tidak merusak gigi semalaman?',
@@ -102,7 +214,7 @@ export const PUZZLE_LEVELS: PuzzleLevelData[] = [
       explanation: 'Tepat sekali! Saat kita tidur malam, air liur berkurang drastis sehingga kuman sangat mudah merusak gigi. Karena itu wajib menyikat gigi sebelum tidur!',
       hint: 'Lakukan tepat sebelum kamu beristirahat tidur di malam hari.',
       relatedMaterialTopic: 'Jadwal Rutinitas: Pagi Setelah Sarapan & Malam Sebelum Tidur',
-      materialSummary: 'Saat tidur malam, produksi air liur pembersih alami mulut menurun hingga 80%. Sikat gigi malam hari mencegah bakteri memfermentasi sisa makanan menjadi asam perusak gigi.',
+      materialSummary: 'Saat tidur malam, produksi air liur pembersih alami mulut menurun hingga 80%. Sikat gigi malam hari mencegah bakteri mengubah sisa makanan menjadi asam perusak gigi.',
     },
   },
 ];
@@ -131,53 +243,78 @@ export const EDUCATIONAL_ARTICLES: EducationalArticle[] = [
     ],
   },
   {
+    id: 'art-syarat-sikat',
+    category: 'alat',
+    title: 'Syarat Sikat Gigi yang Baik untuk Remaja SMP',
+    summary: 'Kenali 4 ciri utama sikat gigi yang tepat: tangkai lurus nyaman digenggam, kepala sikat kecil, bulu lembut (soft) & rata, serta rutin diganti tiap 3 bulan.',
+    readTime: '2 menit',
+    audioDurationSec: 110,
+    author: 'Tim UKS & Edukasi Gigi SMPN 1 Purwasari',
+    createdAt: '2026-11-10',
+    content: `Memilih sikat gigi tidak bisa asal pilih warna atau merek terkenal saja. Ada syarat penting agar sikat gigi membersihkan kotoran dengan tuntas tanpa melukai gusi:
+
+1. Tangkai Lurus dan Mudah Digenggam:
+Pilih tangkai sikat yang lurus, ergonomis, dan tidak licin saat terkena air. Tangkai yang mudah digenggam membantu tangan mengontrol arah gerakan sikat dengan stabil.
+
+2. Kepala Sikat Kecil atau Ramping dengan Ujung Membulat:
+Kepala sikat yang kecil mampu masuk ke sudut sempit dan menjangkau gigi geraham paling belakang tanpa menyenggol dinding pipi bagian dalam.
+
+3. Bulu Sikat Lembut (Soft) dan Permukaannya Rata:
+Gunakan sikat bertuliskan "Soft" atau "Ultra Soft" dengan potongan bulu yang rata dan ujung halus. Bulu lembut efektif membersihkan sisa makanan di batas antara gigi dan gusi tanpa membuat gusi berdarah atau mengikis lapisan gigi.
+
+4. Ganti Setiap 3 Bulan Sekali:
+Jika bulu sikat sudah mekar atau bengkok ke samping, segera ganti yang baru agar kebersihan mulut tetap terjaga.`,
+    keyTakeaways: [
+      'Tangkai sikat lurus dan nyaman digenggam agar gerakan stabil.',
+      'Kepala sikat kecil agar bisa menjangkau gigi paling belakang.',
+      'Bulu sikat lembut (soft) dan rata supaya tidak melukai gusi.',
+    ],
+  },
+  {
     id: 'art-1',
     category: 'teknik',
-    title: 'Cara Asyik Menyikat Gigi yang Benar untuk Remaja',
-    summary: 'Kenali 3 cara menggosok gigi: Gerakan Gusi ke Gigi, Gerakan Mengunyah, dan Gerakan Memutar Lembut.',
+    title: 'Urutan & Cara Asyik Menyikat Gigi yang Benar untuk Remaja',
+    summary: 'Bersihkan berurutan mulai dari permukaan luar (pipi & bibir), permukaan dalam (lidah & langit-langit), dan permukaan kunyah dengan gerakan lembut.',
     readTime: '2 menit',
     audioDurationSec: 120,
-    content: `Menggosok gigi itu tidak boleh terlalu keras seperti menyikat lantai! Gigi dan gusi kita butuh sentuhan lembut.
+    content: `Menggosok gigi tidak boleh terlalu keras seperti menyikat lantai! Gigi dan gusi kita butuh sentuhan lembut serta urutan yang rapi agar tidak ada sisi yang terlewat:
 
-1. Gerakan dari Gusi ke Gigi (Merah ke Putih):
-Gerakkan sikat dari warna merah (gusi) menuju warna putih (gigi).
-- Untuk gigi atas: sapu sikat ke arah bawah.
-- Untuk gigi bawah: sapu sikat ke arah atas.
-Gerakan ini membuat kotoran di sela gigi keluar tanpa melukai gusi!
+1. Permukaan Gigi Bagian Luar (Menghadap Pipi & Bibir):
+Posisikan sikat sedikit miring (45°) di batas antara gigi dan gusi. Sapukan lembut dari warna merah (gusi) ke warna putih (gigi) atau gerakan memutar kecil. Untuk gigi atas sapu ke bawah, untuk gigi bawah sapu ke atas.
 
-2. Gerakan Maju-Mundur di Gigi Geraham:
-Gunakan gerakan maju-mundur lurus KHUSUS pada permukaan kunyah gigi geraham belakang yang punya parit lekukan. Jangan gunakan cara ini di gigi depan ya, agar leher gigimu tidak terkikis.
+2. Permukaan Gigi Bagian Dalam (Menghadap Lidah & Langit-langit):
+Untuk gigi belakang sisi dalam, sikat dengan arah dari gusi ke gigi. Untuk bagian dalam gigi depan, posisikan sikat agak tegak lalu lakukan gerakan menyapu keluar secara perlahan.
 
-3. Gerakan Memutar Lembut (Sudut Miring 45 Derajat):
-Miringkan bulu sikat 45 derajat menyentuh garis gusi, lalu buat putaran lingkaran kecil secara lembut. Ini adalah cara paling jitu membersihkan sisa makanan yang ngumpet di tepi gusi.`,
+3. Permukaan Kunyah Gigi (Gigi Geraham):
+Letakkan bulu sikat di atas permukaan kunyah gigi geraham, lalu bersihkan dengan gerakan maju-mundur secara perlahan agar sisa makanan di lekukan geraham ikut terangkat bersih.`,
     keyTakeaways: [
-      'Ingat aturan "Merah ke Putih": dari gusi ke gigi.',
-      'Sikat bagian kunyah geraham dengan gerakan maju-mundur.',
-      'Gunakan gerakan memutar lembut dengan sikat berbulu halus.',
+      'Bersihkan urut: permukaan luar, permukaan dalam, lalu permukaan kunyah.',
+      'Ingat aturan "Merah ke Putih": dari gusi ke gigi di batas antara gigi dan gusi.',
+      'Sikat permukaan kunyah geraham dengan gerakan maju-mundur secara perlahan.',
     ],
   },
   {
     id: 'art-2',
     category: 'alat',
     title: 'Memilih Sikat dan Pasta Gigi yang Pas Buat Kamu',
-    summary: 'Pilihlah sikat berbulu lembut (soft) dan pasta gigi berfluoride agar gigimu tetap kuat.',
+    summary: 'Pilihlah sikat berkepala kecil, bertangkai lurus, berbulu lembut (soft) & rata, serta pasta gigi berfluoride.',
     readTime: '2 menit',
     audioDurationSec: 100,
-    content: `Peralatan sikat gigi yang bagus tidak harus mahal, yang penting tepat:
+    content: `Peralatan sikat gigi yang bagus tidak harus mahal, yang penting memenuhi syarat kesehatan:
 
-1. Pilih Bulu Sikat yang Halus dan Lembut (Soft):
-Jangan gunakan bulu sikat yang keras dan kaku karena bisa membuat gusi berdarah dan lapisan gigi terkikis. Cari tulisan "Soft" atau "Ultra Soft" di kemasannya.
+1. Syarat Sikat Gigi yang Baik:
+Pilih tangkai yang lurus agar mudah digenggam, kepala sikat kecil supaya bisa menjangkau gigi paling belakang, serta bulu sikat lembut (Soft) dan rata agar tidak melukai gusi.
 
 2. Pasta Gigi Mengandung Fluoride:
-Fluoride adalah mineral ajaib yang menguatkan kembali lapisan luar gigi dari asam makanan. Gunakan pasta gigi seukuran sebutir kacang polong.
+Fluoride adalah mineral pelindung yang menguatkan kembali lapisan luar gigi dari asam makanan. Gunakan pasta gigi seukuran sebutir kacang polong.
 
 3. Khusus yang Memakai Kawat Gigi (Behel):
-Gunakan sikat gigi khusus behel yang bulu tengahnya berlubang (alur V) dan gunakan sikat kecil (interdental) untuk membersihkan celah di sela kawat.
+Gunakan sikat gigi khusus behel yang bulu tengahnya berbentuk huruf V dan gunakan sikat celah kecil untuk membersihkan kotoran di sela kawat.
 
 4. Ganti Sikat Gigi Setiap 3 Bulan:
 Kalau bulu sikatmu sudah mekar atau bengkok, segera ganti dengan yang baru karena sudah tidak bisa membersihkan gigi dengan bersih.`,
     keyTakeaways: [
-      'Selalu cari sikat bertanda "Soft" atau lembut.',
+      'Tangkai lurus, kepala kecil, dan bulu lembut (soft) & rata.',
       'Pasta gigi fluoride melindungi gigi dari lubang.',
       'Ganti sikat gigi setiap 3 bulan sekali.',
     ],

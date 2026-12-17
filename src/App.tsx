@@ -7,6 +7,10 @@ import {
   recordGoogleUserAccess,
   recordGuestStudentAccess,
   flushPendingGuestLogs,
+  flushPendingGuestPuzzleSyncs,
+  fetchStudentScoreSummary,
+  syncStudentScoreSummary,
+  fetchUserPuzzleAttemptsFromCloud,
   syncUserProgressToCloud,
   fetchOperatorAccessStats,
   OperatorAccessStats,
@@ -24,8 +28,10 @@ import {
   AchievementBadge,
   CustomQuizQuestion,
   EducationalArticle,
+  PuzzleAttemptRecord,
 } from './types';
 import {
+  DEFAULT_PROFILE,
   getLocalDateString,
   loadUserProfile,
   saveUserProfile,
@@ -39,6 +45,15 @@ import {
   saveCustomQuizzes,
   loadEducationalArticles,
   saveEducationalArticles,
+  loadPuzzleAttempts,
+  savePuzzleAttempts,
+  clearActivePuzzleSessionId,
+  loadStudentArchive,
+  saveStudentArchive,
+  mergePuzzleAttemptLists,
+  aggregatePuzzleAttemptsDaily,
+  normalizeStudentNameKey,
+  buildStudentKey,
   GuestSession,
   getOrCreateGuestSessionToken,
   loadGuestSession,
@@ -50,8 +65,7 @@ import { LoginPage } from './components/LoginPage';
 import { AccessMonitorModal } from './components/AccessMonitorModal';
 import { ProfileModal } from './components/ProfileModal';
 import { PuzzleSection } from './components/PuzzleSection';
-import { BrushingInteractiveModule } from './components/BrushingInteractiveModule';
-import { EducationalModules } from './components/EducationalModules';
+import { EducationalModules, EducationSubTab } from './components/EducationalModules';
 import { ToolsAndFoodGuide } from './components/ToolsAndFoodGuide';
 import { OralScannerModal } from './components/OralScannerModal';
 import { DentistConsultation } from './components/DentistConsultation';
@@ -127,10 +141,11 @@ export default function App() {
   const [achievements, setAchievements] = useState<AchievementBadge[]>(loadAchievements);
   const [customQuizzes, setCustomQuizzes] = useState<CustomQuizQuestion[]>(loadCustomQuizzes);
   const [articles, setArticles] = useState<EducationalArticle[]>(loadEducationalArticles);
+  const [savedAttempts, setSavedAttempts] = useState<PuzzleAttemptRecord[]>(loadPuzzleAttempts);
 
-  // Navigation State (5 clean top-level views)
-  const [currentTab, setCurrentTab] = useState<'home' | 'puzzle' | 'brushing' | 'education' | 'tools-hub'>('home');
-  const [puzzleSubTab, setPuzzleSubTab] = useState<'board' | 'quiz'>('board');
+  // Navigation State (5 clean top-level views: Beranda, Materi & Video, Alat & Cek, Games, Kuis)
+  const [currentTab, setCurrentTab] = useState<'home' | 'education' | 'tools-hub' | 'games' | 'quiz'>('home');
+  const [educationSubTab, setEducationSubTab] = useState<EducationSubTab>('ebook');
   const [toolsSubTab, setToolsSubTab] = useState<'tools-food' | 'scanner' | 'consultation' | 'tracker' | 'leaderboard'>('tools-food');
   const [targetMaterial, setTargetMaterial] = useState<{ topic: string; nonce: number } | null>(null);
 
@@ -191,12 +206,15 @@ export default function App() {
     };
   }, [isOperator, accessMonitorOpen]);
 
-  // Flush any queued mobile/tablet/laptop guest access logs on startup, reconnect, or tab focus
+  // Flush any queued mobile/tablet/laptop guest access logs & puzzle syncs on startup, reconnect, or tab focus
   useEffect(() => {
     if (authInitializing) return;
 
     const tryFlush = () => {
       flushPendingGuestLogs().catch(() => {
+        // Retry automatically on next online/focus event
+      });
+      flushPendingGuestPuzzleSyncs().catch(() => {
         // Retry automatically on next online/focus event
       });
     };
@@ -230,13 +248,15 @@ export default function App() {
         try {
           const latestLocal = loadUserProfile();
           const merged = await recordGoogleUserAccess(fbUser, latestLocal);
-          if (merged && Object.keys(merged).length > 0) {
-            setUser((prev) => {
-              const updated = { ...prev, ...merged };
-              saveUserProfile(updated);
-              return updated;
-            });
-          }
+          const resolvedName = merged.name || fbUser.displayName || latestLocal.name;
+          const resolvedGrade = merged.grade || latestLocal.grade;
+          const resolvedAge = merged.age || latestLocal.age;
+          const resolvedGender = merged.gender || latestLocal.gender || 'Laki-laki';
+
+          await restoreStudentProgressForName(resolvedName, resolvedGrade, resolvedAge, resolvedGender, {
+            uid: fbUser.uid,
+            mergedProfile: merged,
+          });
 
           // Load shared quizzes and articles published by Operator
           Promise.all([fetchSharedQuizzesFromCloud(), fetchSharedArticlesFromCloud()])
@@ -350,31 +370,152 @@ export default function App() {
     });
   };
 
+  const restoreStudentProgressForName = async (
+    name: string,
+    grade: string,
+    age: number,
+    gender: 'Laki-laki' | 'Perempuan',
+    options?: {
+      uid?: string;
+      mergedProfile?: Partial<UserProfile>;
+    }
+  ): Promise<{ restoredScore: number; playedSessionsCount: number }> => {
+    const normalizedTarget = normalizeStudentNameKey(name);
+    const localArchive = loadStudentArchive(name);
+    const currentInStorage = loadPuzzleAttempts().filter(
+      (a) =>
+        !a.studentName ||
+        normalizeStudentNameKey(a.studentName) === normalizedTarget ||
+        normalizeStudentNameKey(a.studentName) === 'siswa smp'
+    );
+
+    const [cloudSummary, cloudUserAttempts] = await Promise.all([
+      Promise.race([
+        fetchStudentScoreSummary(name).catch(() => null),
+        new Promise<null>((resolve) => {
+          window.setTimeout(() => resolve(null), 2500);
+        }),
+      ]),
+      options?.uid
+        ? fetchUserPuzzleAttemptsFromCloud(options.uid).catch(() => [])
+        : Promise.resolve([] as PuzzleAttemptRecord[]),
+    ]);
+
+    const summaryAsAttempts: PuzzleAttemptRecord[] = (cloudSummary?.recentSessions || []).map(
+      (s) => ({
+        id: s.id,
+        accessNumber: s.accessNumber || 1,
+        studentName: cloudSummary?.displayName || name,
+        studentGrade: s.grade || cloudSummary?.grade || grade,
+        levelsPlayed: s.levelsPlayed?.length ? s.levelsPlayed : [1],
+        questionsAnswered: s.questionsAnswered || 0,
+        correctAnswers: s.correctAnswers || 0,
+        totalQuestions: s.totalQuestions || 23,
+        earnedPoints: s.earnedPoints || 0,
+        puzzleBonusPoints: 0,
+        finalScorePercent: s.finalScorePercent || 0,
+        answersByQuestionId: {},
+        startedAt: s.updatedAtIso || new Date().toISOString(),
+        updatedAt: s.updatedAtIso || new Date().toISOString(),
+      })
+    );
+
+    let mergedAttempts = mergePuzzleAttemptLists(
+      currentInStorage,
+      localArchive?.puzzleAttempts || []
+    );
+    mergedAttempts = mergePuzzleAttemptLists(mergedAttempts, cloudUserAttempts);
+    mergedAttempts = mergePuzzleAttemptLists(mergedAttempts, summaryAsAttempts);
+
+    savePuzzleAttempts(mergedAttempts);
+    setSavedAttempts(mergedAttempts);
+
+    const dailyPuzzleAgg = aggregatePuzzleAttemptsDaily(mergedAttempts);
+    const sumAttemptsPoints = mergedAttempts.reduce(
+      (sum, a) => sum + (a.earnedPoints || 0) + (a.puzzleBonusPoints || 0),
+      0
+    );
+    const legacyBaseline = Math.max(sumAttemptsPoints, cloudSummary?.totalEarnedPoints || 0);
+    const nonPuzzleBonus = Math.max(
+      0,
+      Math.max(
+        localArchive?.totalScore || 0,
+        options?.mergedProfile?.totalScore || 0,
+        cloudSummary?.totalScore || 0
+      ) - legacyBaseline
+    );
+    const restoredScore = dailyPuzzleAgg.totalPoints + nonPuzzleBonus;
+
+    let nextLevel = Math.max(localArchive?.avatarLevel || 1, options?.mergedProfile?.avatarLevel || 1);
+    if (restoredScore >= 1000) nextLevel = Math.max(nextLevel, 4);
+    else if (restoredScore >= 600) nextLevel = Math.max(nextLevel, 3);
+    else if (restoredScore >= 250) nextLevel = Math.max(nextLevel, 2);
+
+    const restoredStars = Math.max(
+      localArchive?.stars || 0,
+      options?.mergedProfile?.stars || 0,
+      Math.floor(restoredScore / 50)
+    );
+    const restoredStreak = Math.max(
+      localArchive?.streakDays || 0,
+      options?.mergedProfile?.streakDays || 0
+    );
+
+    const baseProfile = loadUserProfile();
+    const updatedUser: UserProfile = {
+      ...baseProfile,
+      ...(options?.mergedProfile || {}),
+      name: name.trim(),
+      grade: grade || localArchive?.grade || options?.mergedProfile?.grade || baseProfile.grade,
+      age: age || localArchive?.age || options?.mergedProfile?.age || baseProfile.age,
+      gender: gender || localArchive?.gender || options?.mergedProfile?.gender || baseProfile.gender,
+      totalScore: restoredScore,
+      stars: restoredStars,
+      streakDays: restoredStreak,
+      avatarLevel: nextLevel,
+    };
+
+    saveUserProfile(updatedUser);
+    setUser(updatedUser);
+    saveStudentArchive(updatedUser, mergedAttempts);
+
+    const playedSessionsCount = dailyPuzzleAgg.countedDaysCount;
+
+    return { restoredScore, playedSessionsCount };
+  };
+
   const handleDirectStudentEnter = async (
     name: string,
     grade: string,
     age: number,
     gender: 'Laki-laki' | 'Perempuan'
   ) => {
+    const prevProfile = loadUserProfile();
+    if (
+      normalizeStudentNameKey(prevProfile.name) &&
+      normalizeStudentNameKey(prevProfile.name) !== normalizeStudentNameKey(name)
+    ) {
+      saveStudentArchive(prevProfile, loadPuzzleAttempts());
+      savePuzzleAttempts([]);
+      setSavedAttempts([]);
+    }
+
+    clearActivePuzzleSessionId();
+
     const sessionToken = getOrCreateGuestSessionToken();
     const session: GuestSession = {
       sessionToken,
-      name,
+      name: name.trim(),
       grade,
       age,
       gender,
       enteredAt: new Date().toISOString(),
     };
     saveGuestSession(session);
-    setUser((prev) => {
-      const updated = { ...prev, name, grade, age, gender };
-      saveUserProfile(updated);
-      return updated;
-    });
 
-    const syncWrite = recordGuestStudentAccess({
+    const syncAccessWrite = recordGuestStudentAccess({
       sessionToken,
-      displayName: name,
+      displayName: name.trim(),
       grade,
       age,
       gender,
@@ -390,20 +531,52 @@ export default function App() {
         console.error('Failed to record guest student access immediately (queued for retry):', err);
       });
 
-    await Promise.race([
-      syncWrite,
-      new Promise<void>((resolve) => {
-        window.setTimeout(resolve, 3500);
-      }),
+    const restorePromise = restoreStudentProgressForName(name, grade, age, gender);
+
+    const [, restoredInfo] = await Promise.all([
+      Promise.race([
+        syncAccessWrite,
+        new Promise<void>((resolve) => {
+          window.setTimeout(resolve, 3500);
+        }),
+      ]),
+      restorePromise,
     ]);
 
     setGuestSession(session);
-    showToast(`Selamat datang, ${name.split(' ')[0]}! Selamat belajar.`);
+    if (restoredInfo.playedSessionsCount > 0 || restoredInfo.restoredScore > 0) {
+      showToast(
+        `Selamat datang kembali, ${name.split(' ')[0]}! Riwayat ${restoredInfo.playedSessionsCount} sesi (${restoredInfo.restoredScore} Poin) terbaca.`
+      );
+    } else {
+      showToast(`Selamat datang, ${name.split(' ')[0]}! Selamat belajar.`);
+    }
   };
 
   const handleSignOut = async () => {
     try {
+      const currentAttempts = loadPuzzleAttempts();
+      saveStudentArchive(user, currentAttempts);
+      if (
+        normalizeStudentNameKey(user.name) &&
+        normalizeStudentNameKey(user.name) !== 'siswa smp' &&
+        currentAttempts.some((a) => a.questionsAnswered > 0 || a.earnedPoints > 0)
+      ) {
+        syncStudentScoreSummary({
+          displayName: user.name,
+          grade: user.grade,
+          totalScore: user.totalScore,
+          attempts: currentAttempts,
+        }).catch(() => {});
+      }
+
       clearGuestSession();
+      clearActivePuzzleSessionId();
+      savePuzzleAttempts([]);
+      setSavedAttempts([]);
+      saveUserProfile(DEFAULT_PROFILE);
+      setUser(DEFAULT_PROFILE);
+
       try {
         sessionStorage.removeItem('gigisehat_visit_logged_session_v1');
       } catch {
@@ -414,7 +587,7 @@ export default function App() {
         await signOut(auth);
       }
       setCurrentTab('home');
-      showToast('Berhasil keluar ke halaman masuk.');
+      showToast('Poin & nilai sesi tersimpan. Berhasil keluar ke halaman masuk.');
     } catch (err) {
       console.error('Sign out error:', err);
     }
@@ -437,6 +610,7 @@ export default function App() {
         avatarLevel: nextLevel,
       };
       saveUserProfile(updated);
+      saveStudentArchive(updated, loadPuzzleAttempts());
       syncCloudQuietly(updated);
       return updated;
     });
@@ -642,12 +816,19 @@ export default function App() {
   const handleNavigateTab = (tabId: string) => {
     if (
       tabId === 'home' ||
-      tabId === 'puzzle' ||
-      tabId === 'brushing' ||
       tabId === 'education' ||
-      tabId === 'tools-hub'
+      tabId === 'tools-hub' ||
+      tabId === 'games' ||
+      tabId === 'quiz'
     ) {
       setCurrentTab(tabId);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (tabId === 'puzzle') {
+      setCurrentTab('games');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (tabId === 'brushing') {
+      setEducationSubTab('brushing');
+      setCurrentTab('education');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
@@ -655,6 +836,7 @@ export default function App() {
   // Deep-link from wrong quiz answer to exact study material
   const handleOpenMaterialFromQuiz = (topic: string) => {
     setTargetMaterial({ topic, nonce: Date.now() });
+    setEducationSubTab('ebook');
     setCurrentTab('education');
     window.scrollTo({ top: 0, behavior: 'smooth' });
     showToast(`Membuka materi: ${topic}`);
@@ -796,8 +978,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => {
-                      setPuzzleSubTab('quiz');
-                      setCurrentTab('puzzle');
+                      setCurrentTab('quiz');
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
                     className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
@@ -853,6 +1034,30 @@ export default function App() {
                         {unlockedBadgesCount}/{achievements.length} Lencana
                       </span>
                     </div>
+                    {(() => {
+                      const playedSessions = savedAttempts.filter(
+                        (a) => a.questionsAnswered > 0 || a.earnedPoints > 0
+                      );
+                      if (playedSessions.length === 0) return null;
+                      const dailyAgg = aggregatePuzzleAttemptsDaily(playedSessions);
+                      const bestScore = dailyAgg.bestScorePercent;
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCurrentTab('games');
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }}
+                          className="px-3.5 py-2 rounded-xl bg-violet-50 hover:bg-violet-100 dark:bg-slate-800 dark:hover:bg-slate-700 border border-violet-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition-colors"
+                          title="Hanya 1 sesi nilai tertinggi per hari yang masuk rekap poin Juara"
+                        >
+                          <CheckCircle2 className="w-4 h-4 text-violet-600 dark:text-violet-400" />
+                          <span className="text-xs font-extrabold text-slate-900 dark:text-white font-mono tabular-nums">
+                            {dailyAgg.countedDaysCount} Hari Valid ({playedSessions.length}x Main) · Terbaik {bestScore}/100
+                          </span>
+                        </button>
+                      );
+                    })()}
                   </div>
                 </div>
 
@@ -905,87 +1110,13 @@ export default function App() {
               </div>
             </div>
 
-            {/* 4 Interactive Learning Hub Cards (High-Contrast Card & Logo Frame Pairings) */}
+            {/* 4 Interactive Learning Hub Cards matching the new Navigation Flow */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Card 01: Mint Puzzle Logo on Warm Butter-Amber Card + Peach Frame */}
+              {/* Card 01: Materi, Video, Syarat Sikat & Sikat 2 Menit */}
               <button
                 type="button"
                 onClick={() => {
-                  setPuzzleSubTab('board');
-                  setCurrentTab('puzzle');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className="text-left bg-[#FFFDF2] dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-amber-300/90 dark:border-slate-800 hover:bg-amber-100 hover:border-amber-400 active:bg-amber-200 dark:hover:bg-amber-300 dark:active:bg-amber-300 shadow-xs hover:shadow-md transition-all group cursor-pointer flex flex-col justify-between gap-4"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-16 h-16 sm:w-18 sm:h-18 p-1.5 rounded-2xl shrink-0 border-2 border-orange-400 dark:border-slate-700 bg-orange-200 shadow-xs group-hover:scale-105 transition-transform">
-                      <div className="w-full h-full rounded-xl overflow-hidden">
-                        <img
-                          src={cardPuzzleImg}
-                          alt="Ikon Gigi Permainan Kognitif"
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                    </div>
-                    <div className="min-w-0 space-y-0.5">
-                      <span className="text-base sm:text-lg font-extrabold text-amber-800 dark:text-amber-300 dark:group-hover:text-slate-950 block leading-snug">
-                        01. Permainan Kognitif
-                      </span>
-                      <h2 className="text-base sm:text-lg font-extrabold text-slate-950 dark:text-white dark:group-hover:text-slate-950 leading-snug">
-                        Puzzle Digital & Kuis 23 Soal
-                      </h2>
-                    </div>
-                  </div>
-                  <ArrowRight className="w-5 h-5 text-amber-600 group-hover:text-slate-950 group-hover:translate-x-1 transition-all shrink-0 mt-1" />
-                </div>
-                <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 group-hover:text-slate-950 dark:group-hover:text-slate-950 leading-relaxed">
-                  Susun puzzle gambar animasi gigi, jawab kuis pilihan ganda, dan langsung klik materi terkait jika ingin memperdalam pemahamanmu.
-                </p>
-              </button>
-
-              {/* Card 02: Peach Brushing Logo on Mint-Emerald Card + Lavender Frame */}
-              <button
-                type="button"
-                onClick={() => {
-                  setCurrentTab('brushing');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className="text-left bg-[#F2FBF6] dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-emerald-300/90 dark:border-slate-800 hover:bg-emerald-100 hover:border-emerald-400 active:bg-emerald-200 dark:hover:bg-emerald-300 dark:active:bg-emerald-300 shadow-xs hover:shadow-md transition-all group cursor-pointer flex flex-col justify-between gap-4"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-16 h-16 sm:w-18 sm:h-18 p-1.5 rounded-2xl shrink-0 border-2 border-violet-400 dark:border-slate-700 bg-violet-200 shadow-xs group-hover:scale-105 transition-transform">
-                      <div className="w-full h-full rounded-full overflow-hidden">
-                        <img
-                          src={cardBrushingImg}
-                          alt="Ikon Gigi Sikat 2 Menit"
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover scale-[1.18]"
-                        />
-                      </div>
-                    </div>
-                    <div className="min-w-0 space-y-0.5">
-                      <span className="text-base sm:text-lg font-extrabold text-emerald-800 dark:text-emerald-300 dark:group-hover:text-slate-950 block leading-snug">
-                        02. Praktik Harian
-                      </span>
-                      <h2 className="text-base sm:text-lg font-extrabold text-slate-950 dark:text-white dark:group-hover:text-slate-950 leading-snug">
-                        Sikat 2 Menit & Tutorial Teknik
-                      </h2>
-                    </div>
-                  </div>
-                  <ArrowRight className="w-5 h-5 text-emerald-600 group-hover:text-slate-950 group-hover:translate-x-1 transition-all shrink-0 mt-1" />
-                </div>
-                <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 group-hover:text-slate-950 dark:group-hover:text-slate-950 leading-relaxed">
-                  Gunakan timer 4 kuadran (30 detik per sisi) lengkap dengan video tutorial dan panduan tertulis teknik vertikal, horizontal, & kombinasi.
-                </p>
-              </button>
-
-              {/* Card 03: Lavender Education Logo on Warm Peach Card + Amber Frame */}
-              <button
-                type="button"
-                onClick={() => {
+                  setEducationSubTab('ebook');
                   setCurrentTab('education');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
@@ -997,7 +1128,7 @@ export default function App() {
                       <div className="w-full h-full rounded-xl overflow-hidden">
                         <img
                           src={cardEducationImg}
-                          alt="Ikon Gigi E-Book Poster dan Video"
+                          alt="Ikon Materi Video dan Sikat 2 Menit"
                           referrerPolicy="no-referrer"
                           className="w-full h-full object-cover"
                         />
@@ -1005,21 +1136,21 @@ export default function App() {
                     </div>
                     <div className="min-w-0 space-y-0.5">
                       <span className="text-base sm:text-lg font-extrabold text-orange-800 dark:text-orange-300 dark:group-hover:text-slate-950 block leading-snug">
-                        03. Wawasan & Sumber Resmi
+                        01. Materi &amp; Video
                       </span>
                       <h2 className="text-base sm:text-lg font-extrabold text-slate-950 dark:text-white dark:group-hover:text-slate-950 leading-snug">
-                        Buku Saku E-Book, Poster & Video
+                        Buku Saku, Sikat 2 Menit &amp; Syarat Sikat
                       </h2>
                     </div>
                   </div>
                   <ArrowRight className="w-5 h-5 text-orange-600 group-hover:text-slate-950 group-hover:translate-x-1 transition-all shrink-0 mt-1" />
                 </div>
                 <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 group-hover:text-slate-950 dark:group-hover:text-slate-950 leading-relaxed">
-                  Baca 6 bab buku saku kesehatan gigi kelas 9 dengan narator suara, poster infografis, dan video YouTube terhubung langsung.
+                  Pelajari E-Book 6 bab, syarat sikat gigi yang baik, urutan permukaan luar-dalam-kunyah, timer sikat 2 menit, poster, dan video edukasi.
                 </p>
               </button>
 
-              {/* Card 04: Butter-Yellow Tools Logo on Soft Lavender Card + Peach Frame */}
+              {/* Card 02: Alat & Cek Kesehatan Gigi */}
               <button
                 type="button"
                 onClick={() => {
@@ -1042,17 +1173,91 @@ export default function App() {
                     </div>
                     <div className="min-w-0 space-y-0.5">
                       <span className="text-base sm:text-lg font-extrabold text-violet-800 dark:text-violet-300 dark:group-hover:text-slate-950 block leading-snug">
-                        04. Alat, Pemindaian & Peringkat
+                        02. Alat &amp; Cek
                       </span>
                       <h2 className="text-base sm:text-lg font-extrabold text-slate-950 dark:text-white dark:group-hover:text-slate-950 leading-snug">
-                        Cek Alat, Pindai Gigi & Tanya Dokter
+                        Cek Alat, Pindai Gigi &amp; Tanya Dokter
                       </h2>
                     </div>
                   </div>
                   <ArrowRight className="w-5 h-5 text-violet-600 group-hover:text-slate-950 group-hover:translate-x-1 transition-all shrink-0 mt-1" />
                 </div>
                 <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 group-hover:text-slate-950 dark:group-hover:text-slate-950 leading-relaxed">
-                  Pilih sikat & makanan ramah enamel, simulasi pemindaian gigi, konsultasi dokter gigi, pantau jadwal 6 bulan, dan lihat peringkat teman.
+                  Pilih sikat &amp; makanan ramah enamel, simulasi pemindaian gigi, tanya dokter gigi, pantau jadwal 6 bulan, dan lihat peringkat teman.
+                </p>
+              </button>
+
+              {/* Card 03: Games (Permainan Puzzle Digital) */}
+              <button
+                type="button"
+                onClick={() => {
+                  setCurrentTab('games');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="text-left bg-[#FFFDF2] dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-amber-300/90 dark:border-slate-800 hover:bg-amber-100 hover:border-amber-400 active:bg-amber-200 dark:hover:bg-amber-300 dark:active:bg-amber-300 shadow-xs hover:shadow-md transition-all group cursor-pointer flex flex-col justify-between gap-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-16 h-16 sm:w-18 sm:h-18 p-1.5 rounded-2xl shrink-0 border-2 border-orange-400 dark:border-slate-700 bg-orange-200 shadow-xs group-hover:scale-105 transition-transform">
+                      <div className="w-full h-full rounded-xl overflow-hidden">
+                        <img
+                          src={cardPuzzleImg}
+                          alt="Ikon Gigi Games Puzzle"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    </div>
+                    <div className="min-w-0 space-y-0.5">
+                      <span className="text-base sm:text-lg font-extrabold text-amber-800 dark:text-amber-300 dark:group-hover:text-slate-950 block leading-snug">
+                        03. Games
+                      </span>
+                      <h2 className="text-base sm:text-lg font-extrabold text-slate-950 dark:text-white dark:group-hover:text-slate-950 leading-snug">
+                        Permainan Puzzle Digital (3x3 → 5x5)
+                      </h2>
+                    </div>
+                  </div>
+                  <ArrowRight className="w-5 h-5 text-amber-600 group-hover:text-slate-950 group-hover:translate-x-1 transition-all shrink-0 mt-1" />
+                </div>
+                <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 group-hover:text-slate-950 dark:group-hover:text-slate-950 leading-relaxed">
+                  Susun kepingan puzzle bertema kesehatan gigi, baca pesan edukasi gambar setelah selesai, dan buka kunci soal secara bertahap.
+                </p>
+              </button>
+
+              {/* Card 04: Kuis Evaluasi 23 Soal */}
+              <button
+                type="button"
+                onClick={() => {
+                  setCurrentTab('quiz');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="text-left bg-[#F2FBF6] dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-emerald-300/90 dark:border-slate-800 hover:bg-emerald-100 hover:border-emerald-400 active:bg-emerald-200 dark:hover:bg-emerald-300 dark:active:bg-emerald-300 shadow-xs hover:shadow-md transition-all group cursor-pointer flex flex-col justify-between gap-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-16 h-16 sm:w-18 sm:h-18 p-1.5 rounded-2xl shrink-0 border-2 border-violet-400 dark:border-slate-700 bg-violet-200 shadow-xs group-hover:scale-105 transition-transform">
+                      <div className="w-full h-full rounded-full overflow-hidden">
+                        <img
+                          src={quizLogoImg}
+                          alt="Ikon Kuis Gigi"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover scale-[1.16]"
+                        />
+                      </div>
+                    </div>
+                    <div className="min-w-0 space-y-0.5">
+                      <span className="text-base sm:text-lg font-extrabold text-emerald-800 dark:text-emerald-300 dark:group-hover:text-slate-950 block leading-snug">
+                        04. Kuis
+                      </span>
+                      <h2 className="text-base sm:text-lg font-extrabold text-slate-950 dark:text-white dark:group-hover:text-slate-950 leading-snug">
+                        Kuis 23 Soal &amp; Pembahasan
+                      </h2>
+                    </div>
+                  </div>
+                  <ArrowRight className="w-5 h-5 text-emerald-600 group-hover:text-slate-950 group-hover:translate-x-1 transition-all shrink-0 mt-1" />
+                </div>
+                <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 group-hover:text-slate-950 dark:group-hover:text-slate-950 leading-relaxed">
+                  Jawab kuis pilihan ganda seputar kebersihan gigi, lihat pembahasan lengkap, dan buka materi belajar terkait.
                 </p>
               </button>
             </div>
@@ -1121,96 +1326,7 @@ export default function App() {
         )}
 
         {/* ======================================================== */}
-        {/* VIEW 2: PUZZLE & KUIS PENELITIAN                         */}
-        {/* ======================================================== */}
-        {currentTab === 'puzzle' && (
-          <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-[#FFFDF9] dark:bg-slate-900 p-2 rounded-2xl border border-amber-200/90 dark:border-slate-800 shadow-2xs">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setPuzzleSubTab('board')}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-all cursor-pointer flex items-center gap-2 ${
-                    puzzleSubTab === 'board'
-                      ? 'bg-amber-200 text-slate-950 border-amber-500 shadow-xs dark:bg-amber-300 dark:text-slate-950'
-                      : 'border-transparent text-slate-700 dark:text-slate-200 hover:bg-amber-100 hover:text-slate-950 active:bg-amber-200 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <span className="w-6 h-6 p-0.5 rounded-lg bg-orange-200 border border-orange-400 shrink-0 inline-flex items-center justify-center">
-                    <img
-                      src={cardPuzzleImg}
-                      alt="Puzzle Digital"
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full rounded-sm object-cover"
-                    />
-                  </span>
-                  <span>Susun Puzzle Digital</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPuzzleSubTab('quiz')}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-all cursor-pointer flex items-center gap-2 ${
-                    puzzleSubTab === 'quiz'
-                      ? 'bg-emerald-200 text-slate-950 border-emerald-500 shadow-xs dark:bg-emerald-300 dark:text-slate-950'
-                      : 'border-transparent text-slate-700 dark:text-slate-200 hover:bg-emerald-100 hover:text-slate-950 active:bg-emerald-200 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <span className="w-6 h-6 p-0.5 rounded-full bg-amber-200 shrink-0 inline-flex items-center justify-center border border-amber-400">
-                    <img
-                      src={quizLogoImg}
-                      alt="Kuis Gigi"
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full rounded-full object-cover scale-[1.16]"
-                    />
-                  </span>
-                  <span>{isOperator ? 'Bank Soal & Kunci Jawaban (Operator)' : 'Kuis 23 Soal Penelitian'}</span>
-                </button>
-              </div>
-              <button
-                type="button"
-                onClick={() => handleNavigateTab('home')}
-                className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-emerald-700 dark:text-slate-400 cursor-pointer"
-              >
-                ← Beranda
-              </button>
-            </div>
-
-            {puzzleSubTab === 'board' ? (
-              <PuzzleSection
-                user={user}
-                customQuizzes={customQuizzes}
-                isOperator={isOperator}
-                onUpdateScore={handleUpdateScore}
-                onUnlockAchievement={handleUnlockAchievement}
-                onOpenMaterial={handleOpenMaterialFromQuiz}
-              />
-            ) : (
-              <CustomQuizMaker
-                user={user}
-                customQuizzes={customQuizzes}
-                onSaveQuizzes={handleSaveCustomQuizzes}
-                onAddScore={(p, s) => handleUpdateScore(p, s)}
-                onUnlockAchievement={handleUnlockAchievement}
-                isOperator={isOperator}
-                onOpenMaterial={handleOpenMaterialFromQuiz}
-              />
-            )}
-          </div>
-        )}
-
-        {/* ======================================================== */}
-        {/* VIEW 3: SIKAT GIGI 2 MENIT & TUTORIAL TEKNIK              */}
-        {/* ======================================================== */}
-        {currentTab === 'brushing' && (
-          <BrushingInteractiveModule
-            user={user}
-            onLogBrushing={handleLogBrushing}
-            onUnlockAchievement={handleUnlockAchievement}
-          />
-        )}
-
-        {/* ======================================================== */}
-        {/* VIEW 4: MATERI EDUKASI, E-BOOK & VIDEO YOUTUBE           */}
+        {/* VIEW 2: MATERI, VIDEO, SIKAT 2 MENIT & SYARAT SIKAT GIGI */}
         {/* ======================================================== */}
         {currentTab === 'education' && (
           <EducationalModules
@@ -1219,16 +1335,20 @@ export default function App() {
             onAddScore={(p) => handleUpdateScore(p, 1)}
             targetMaterial={targetMaterial}
             isOperator={isOperator}
+            user={user}
+            onLogBrushing={handleLogBrushing}
+            onUnlockAchievement={handleUnlockAchievement}
+            activeSubTab={educationSubTab}
+            onSubTabChange={setEducationSubTab}
             onNavigateToQuiz={() => {
-              setPuzzleSubTab('quiz');
-              setCurrentTab('puzzle');
+              setCurrentTab('quiz');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           />
         )}
 
         {/* ======================================================== */}
-        {/* VIEW 5: ALAT, PEMINDAIAN, KONSULTASI, JADWAL & PERINGKAT */}
+        {/* VIEW 3: ALAT, PEMINDAIAN, KONSULTASI, JADWAL & PERINGKAT */}
         {/* ======================================================== */}
         {currentTab === 'tools-hub' && (
           <div className="space-y-5">
@@ -1330,11 +1450,114 @@ export default function App() {
                 achievements={achievements}
                 onUpdateSettings={handleSaveSettings}
                 onQuickBrushToggle={handleQuickBrushToggle}
-                onNavigateToBrushing={() => handleNavigateTab('brushing')}
+                onNavigateToBrushing={() => {
+                  setEducationSubTab('brushing');
+                  setCurrentTab('education');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
               />
             )}
 
             {toolsSubTab === 'leaderboard' && <LeaderboardAndAvatar user={user} />}
+          </div>
+        )}
+
+        {/* ======================================================== */}
+        {/* VIEW 4: GAMES (PERMAINAN PUZZLE DIGITAL)                 */}
+        {/* ======================================================== */}
+        {currentTab === 'games' && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#FFFDF9] dark:bg-slate-900 px-3.5 py-2.5 rounded-2xl border border-amber-200/90 dark:border-slate-800 shadow-2xs">
+              <div className="flex items-center gap-2.5">
+                <span className="w-7 h-7 p-0.5 rounded-lg bg-orange-200 border border-orange-400 shrink-0 inline-flex items-center justify-center">
+                  <img
+                    src={cardPuzzleImg}
+                    alt="Puzzle Digital"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full rounded-sm object-cover"
+                  />
+                </span>
+                <span className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">
+                  Games: Puzzle Edukasi Gigi (Level 3x3 → 5x5)
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleNavigateTab('quiz')}
+                  className="px-3 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-emerald-900 dark:text-emerald-300 text-xs font-extrabold border border-emerald-300 dark:border-slate-700 cursor-pointer transition-colors"
+                >
+                  Ke Menu Kuis →
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleNavigateTab('home')}
+                  className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-emerald-700 dark:text-slate-400 cursor-pointer"
+                >
+                  ← Beranda
+                </button>
+              </div>
+            </div>
+
+            <PuzzleSection
+              key={buildStudentKey(user.name)}
+              user={user}
+              customQuizzes={customQuizzes}
+              isOperator={isOperator}
+              onUpdateScore={handleUpdateScore}
+              onUnlockAchievement={handleUnlockAchievement}
+              onOpenMaterial={handleOpenMaterialFromQuiz}
+              onAttemptsUpdated={setSavedAttempts}
+            />
+          </div>
+        )}
+
+        {/* ======================================================== */}
+        {/* VIEW 5: KUIS 23 SOAL & PEMBAHASAN                        */}
+        {/* ======================================================== */}
+        {currentTab === 'quiz' && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#FFFDF9] dark:bg-slate-900 px-3.5 py-2.5 rounded-2xl border border-amber-200/90 dark:border-slate-800 shadow-2xs">
+              <div className="flex items-center gap-2.5">
+                <span className="w-7 h-7 p-0.5 rounded-full bg-amber-200 border border-amber-400 shrink-0 inline-flex items-center justify-center">
+                  <img
+                    src={quizLogoImg}
+                    alt="Kuis Gigi"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full rounded-full object-cover scale-[1.16]"
+                  />
+                </span>
+                <span className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">
+                  {isOperator ? 'Bank Soal & Kunci Jawaban (Operator)' : 'Kuis 23 Soal Kesehatan Gigi'}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleNavigateTab('games')}
+                  className="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-amber-950 dark:text-amber-300 text-xs font-extrabold border border-amber-300 dark:border-slate-700 cursor-pointer transition-colors"
+                >
+                  Main Puzzle (Games) →
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleNavigateTab('home')}
+                  className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-emerald-700 dark:text-slate-400 cursor-pointer"
+                >
+                  ← Beranda
+                </button>
+              </div>
+            </div>
+
+            <CustomQuizMaker
+              user={user}
+              customQuizzes={customQuizzes}
+              onSaveQuizzes={handleSaveCustomQuizzes}
+              onAddScore={(p, s) => handleUpdateScore(p, s)}
+              onUnlockAchievement={handleUnlockAchievement}
+              isOperator={isOperator}
+              onOpenMaterial={handleOpenMaterialFromQuiz}
+            />
           </div>
         )}
       </main>

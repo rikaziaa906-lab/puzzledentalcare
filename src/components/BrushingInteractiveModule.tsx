@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { UserProfile } from '../types';
 import { sounds, TextToSpeechReader } from '../utils/soundEffects';
 import { triggerVictoryShower } from '../utils/confetti';
+import { TOOTH_SURFACE_ORDER } from '../data/educationalContent';
 import {
   Play,
   Pause,
@@ -13,6 +14,7 @@ import {
   Volume2,
   Square,
   AlertTriangle,
+  Sparkles,
 } from 'lucide-react';
 import cardBrushingImg from '../assets/images/icon_card_brushing_peach_1796963844619.jpg';
 import brandLogoImg from '../assets/images/logo_gigisehat_brand_warm_1796963844077.jpg';
@@ -62,11 +64,11 @@ const TECHNIQUE_TUTORIALS: Record<'vertical' | 'horizontal' | 'combination', Tec
         detail: 'Untuk rahang atas, sapukan ke arah bawah. Untuk rahang bawah, sapukan ke arah atas sebanyak 8–10 kali per bagian gigi.',
       },
       {
-        title: 'Ulangi di Sisi Dalam Gigi Depan (Mencungkil)',
-        detail: 'Berdirikan gagang sikat secara tegak untuk bagian dalam gigi depan, lalu lakukan gerakan mencungkil lembut ke arah luar.',
+        title: 'Ulangi di Sisi Dalam Gigi Depan (Sapuan Keluar)',
+        detail: 'Berdirikan gagang sikat secara tegak untuk bagian dalam gigi depan, lalu lakukan gerakan menyapu lembut ke arah luar.',
       },
     ],
-    cautionText: 'Jangan menyikat dari arah gigi ke gusi karena dapat mendorong plak masuk ke dalam kantung gusi!',
+    cautionText: 'Jangan menyikat dari arah gigi ke gusi karena dapat mendorong kotoran masuk ke batas antara gigi dan gusi!',
     videoTitle: 'Langkah Menyikat Gigi yang Tepat (BKGN PDGI)',
     videoChannel: 'PDGI Cabang Jakarta Selatan',
     embedUrl: 'https://www.youtube-nocookie.com/embed/xFB5gK6q1nY',
@@ -74,27 +76,27 @@ const TECHNIQUE_TUTORIALS: Record<'vertical' | 'horizontal' | 'combination', Tec
   },
   horizontal: {
     id: 'horizontal',
-    tabLabel: '2. Horizontal',
-    title: 'Teknik Horizontal (Maju-Mundur Pendek)',
-    subtitle: 'Khusus permukaan kunyah (oklusal) gigi geraham belakang',
-    badge: '↔ Maju-Mundur',
-    visualLabel: 'Dataran Kunyah Geraham',
+    tabLabel: '2. Maju-Mundur',
+    title: 'Gerakan Maju-Mundur Perlahan (Bagian Kunyah)',
+    subtitle: 'Khusus permukaan kunyah gigi geraham belakang',
+    badge: '↔ Maju-Mundur Perlahan',
+    visualLabel: 'Permukaan Kunyah Geraham',
     visualHint: 'Mengeluarkan sisa makanan yang terjebak di lekukan geraham.',
     steps: [
       {
         title: 'Arahkan Bulu Sikat Tegak Lurus ke Permukaan Kunyah',
-        detail: 'Buka mulut secukupnya dan tempelkan bulu sikat tepat di atas dataran kunyah gigi geraham (molar) paling belakang.',
+        detail: 'Buka mulut secukupnya dan tempelkan bulu sikat tepat di atas permukaan kunyah gigi geraham paling belakang.',
       },
       {
-        title: 'Gerakkan Maju-Mundur Pendek Secara Terkendali',
-        detail: 'Lakukan gerakan maju-mundur pendek sekitar 8–10 kali dengan tekanan sedang agar bulu sikat masuk ke ceruk pit dan fisur.',
+        title: 'Gerakkan Maju-Mundur Secara Perlahan',
+        detail: 'Lakukan gerakan maju-mundur secara perlahan sekitar 8–10 kali dengan tekanan sedang agar bulu sikat membersihkan lekukan gigi kunyah.',
       },
       {
         title: 'Bilas & Lanjut ke Sisi Geraham Lainnya',
         detail: 'Pastikan keempat sisi geraham (kanan atas, kiri atas, kiri bawah, kanan bawah) mendapat giliran yang sama rata.',
       },
     ],
-    cautionText: 'Jangan gunakan gerakan horizontal keras pada leher gigi depan karena bisa mengikis enamel (abrasi gigi) dan membuat ngilu!',
+    cautionText: 'Jangan gunakan gerakan kiri-kanan yang keras pada leher gigi depan karena bisa mengikis lapisan luar gigi dan membuat ngilu!',
     videoTitle: 'Tips Gosok Gigi yang Benar (Permukaan Kunyah & Depan)',
     videoChannel: 'Klinik Baitul Hikmah · drg. Anggita',
     embedUrl: 'https://www.youtube-nocookie.com/embed/0l2E_YLDK-o',
@@ -103,26 +105,26 @@ const TECHNIQUE_TUTORIALS: Record<'vertical' | 'horizontal' | 'combination', Tec
   combination: {
     id: 'combination',
     tabLabel: '3. Kombinasi',
-    title: 'Teknik Kombinasi (Modified Bass 45°)',
-    subtitle: 'Standar emas kedokteran gigi untuk remaja SMP (mengangkat plak 98%)',
-    badge: '🌀 Sudut 45° & Putar',
-    visualLabel: 'Getaran Halus + Sapuan Roll',
-    visualHint: 'Membersihkan kantung gusi sekaligus permukaan gigi tanpa melukai.',
+    title: 'Teknik Kombinasi (Miring 45° & Putar Lembut)',
+    subtitle: 'Cara menyikat paling efektif dan nyaman untuk remaja SMP',
+    badge: '🌀 Miring 45° & Putar',
+    visualLabel: 'Putar Halus + Sapuan Keluar',
+    visualHint: 'Membersihkan batas antara gigi dan gusi tanpa melukai.',
     steps: [
       {
-        title: 'Miringkan Bulu Sikat 45° ke Arah Gusi',
-        detail: 'Arahkan ujung bulu sikat membentuk sudut 45 derajat tepat di batas gusi sehingga ujung bulu lembut masuk ke saku gusi.',
+        title: 'Miringkan Bulu Sikat 45° ke Batas Gigi & Gusi',
+        detail: 'Arahkan ujung bulu sikat sedikit miring (sekitar 45 derajat) tepat di batas antara gigi dan gusi dengan sentuhan lembut.',
       },
       {
-        title: 'Getaran Memutar Kecil 10 Kali, Lalu Sapu Keluar',
-        detail: 'Lakukan getaran melingkar halus di tempat selama 10 hitungan, kemudian akhiri dengan sapuan ke arah tepi kunyah gigi.',
+        title: 'Putar Halus 10 Kali, Lalu Sapu ke Arah Gigi',
+        detail: 'Lakukan gerakan memutar kecil yang lembut selama 10 hitungan, kemudian akhiri dengan sapuan dari arah gusi ke ujung gigi.',
       },
       {
-        title: 'Kombinasikan dengan Gerakan Kunyah & Lidah',
-        detail: 'Selesaikan permukaan kunyah dengan horizontal pendek, lalu gosok lembut permukaan lidah agar nafas tetap segar seharian.',
+        title: 'Lanjutkan ke Permukaan Dalam & Kunyah',
+        detail: 'Sikat bagian dalam dengan gerakan menyapu lembut keluar, lalu bersihkan permukaan kunyah dengan gerakan maju-mundur secara perlahan dan gosok lidah dengan ringan.',
       },
     ],
-    cautionText: 'Pilih bulu sikat bertipe Soft dan cukup tekan sekuat memegang pensil agar gusi tetap sehat dan tidak berdarah.',
+    cautionText: 'Pilih bulu sikat lembut (Soft) dan cukup tekan ringan seperti memegang pensil agar gusi tetap sehat dan tidak berdarah.',
     videoTitle: 'Video Edukasi Cara Menyikat Gigi yang Baik dan Benar (2 Menit)',
     videoChannel: 'IKGM FKG UNPAD Media',
     embedUrl: 'https://www.youtube-nocookie.com/embed/d1wToQ1rugg',
@@ -137,7 +139,9 @@ export const BrushingInteractiveModule: React.FC<BrushingInteractiveModuleProps>
   const [activeTechnique, setActiveTechnique] = useState<'vertical' | 'horizontal' | 'combination'>('combination');
   const [tutorialMode, setTutorialMode] = useState<'written' | 'video'>('written');
   const [activeStepIndex, setActiveStepIndex] = useState<number>(0);
+  const [activeSurfaceIndex, setActiveSurfaceIndex] = useState<number>(0);
   const [isSpeakingGuide, setIsSpeakingGuide] = useState<boolean>(false);
+  const [isSpeakingSurface, setIsSpeakingSurface] = useState<boolean>(false);
 
   // 2-minute Brushing Timer State (120s total, 4 quadrants x 30s)
   const TOTAL_DURATION = 120;
@@ -244,12 +248,30 @@ export const BrushingInteractiveModule: React.FC<BrushingInteractiveModuleProps>
       setIsSpeakingGuide(false);
       return;
     }
+    setIsSpeakingSurface(false);
     const stepsText = currentTutorial.steps
       .map((s, idx) => `Langkah ${idx + 1}: ${s.title}. ${s.detail}`)
       .join(' ');
     const speech = `${currentTutorial.title}. ${stepsText} Perhatian: ${currentTutorial.cautionText}`;
     setIsSpeakingGuide(true);
     TextToSpeechReader.speak(speech, () => setIsSpeakingGuide(false));
+  };
+
+  const handleToggleSurfaceOrderAudio = () => {
+    if (isSpeakingSurface) {
+      TextToSpeechReader.stop();
+      setIsSpeakingSurface(false);
+      return;
+    }
+    setIsSpeakingGuide(false);
+    const surfaceSpeech = TOOTH_SURFACE_ORDER.map(
+      (item) => `Urutan ${item.stepNumber}, ${item.surfaceName}, yaitu ${item.locationNote}. ${item.movementGuide}`
+    ).join(' ');
+    setIsSpeakingSurface(true);
+    TextToSpeechReader.speak(
+      `Urutan menyikat seluruh permukaan gigi yang benar. ${surfaceSpeech}`,
+      () => setIsSpeakingSurface(false)
+    );
   };
 
   return (
@@ -305,6 +327,125 @@ export const BrushingInteractiveModule: React.FC<BrushingInteractiveModuleProps>
               🌙 Malam
             </button>
           </div>
+        </div>
+      </div>
+
+      {/* Systematic Guide: Urutan 3 Permukaan Gigi yang Harus Dibersihkan */}
+      <div className="bg-[#FFFDF9] dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-amber-200/90 dark:border-slate-800 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-amber-100 dark:border-slate-800">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-200 dark:bg-amber-300 text-slate-950 flex items-center justify-center shrink-0 border border-amber-400">
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <div>
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 block">
+                Urutan Menyikat Gigi yang Benar
+              </span>
+              <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-snug">
+                3 Permukaan Gigi yang Wajib Dibersihkan Berurutan
+              </h3>
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                Supaya tidak ada bagian yang terlewat, ikuti urutan mulai dari sisi luar, sisi dalam, lalu bagian kunyah.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleToggleSurfaceOrderAudio}
+            className={`px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 border transition-colors cursor-pointer shrink-0 ${
+              isSpeakingSurface
+                ? 'bg-rose-500 text-white border-rose-500'
+                : 'bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border-emerald-400 dark:bg-slate-800 dark:text-emerald-300 dark:border-slate-700'
+            }`}
+          >
+            {isSpeakingSurface ? (
+              <>
+                <Square className="w-3.5 h-3.5 fill-current" />
+                <span>Stop Suara</span>
+              </>
+            ) : (
+              <>
+                <Volume2 className="w-4 h-4" />
+                <span>Dengar Urutan</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {TOOTH_SURFACE_ORDER.map((item, idx) => {
+            const isSelected = activeSurfaceIndex === idx;
+            const activeCls =
+              idx === 0
+                ? 'bg-amber-200 border-amber-500 dark:bg-amber-300 ring-1 ring-amber-400 shadow-xs'
+                : idx === 1
+                ? 'bg-emerald-200 border-emerald-500 dark:bg-emerald-300 ring-1 ring-emerald-400 shadow-xs'
+                : 'bg-violet-200 border-violet-500 dark:bg-violet-300 ring-1 ring-violet-400 shadow-xs';
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveSurfaceIndex(idx)}
+                className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-2.5 ${
+                  isSelected
+                    ? activeCls
+                    : 'bg-stone-50/70 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:bg-amber-50 hover:border-amber-300 dark:hover:bg-slate-800'
+                }`}
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold ${
+                        isSelected
+                          ? 'bg-slate-950 text-white'
+                          : 'bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-600'
+                      }`}
+                    >
+                      Urutan {item.stepNumber}
+                    </span>
+                    <span
+                      className={`text-[11px] font-bold ${
+                        isSelected ? 'text-slate-900' : 'text-emerald-700 dark:text-emerald-400'
+                      }`}
+                    >
+                      {idx === 0 ? '45° Merah → Putih' : idx === 1 ? 'Sapuan Keluar' : 'Maju-Mundur'}
+                    </span>
+                  </div>
+                  <h4
+                    className={`text-sm font-black leading-snug ${
+                      isSelected ? 'text-slate-950' : 'text-slate-900 dark:text-white'
+                    }`}
+                  >
+                    {item.surfaceName}
+                  </h4>
+                  <p
+                    className={`text-xs font-bold ${
+                      isSelected ? 'text-slate-900' : 'text-emerald-800 dark:text-emerald-300'
+                    }`}
+                  >
+                    ({item.locationNote})
+                  </p>
+                  <p
+                    className={`text-xs leading-relaxed ${
+                      isSelected ? 'text-slate-900 font-medium' : 'text-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    {item.movementGuide}
+                  </p>
+                </div>
+                <div
+                  className={`pt-2 border-t text-[11px] font-semibold leading-relaxed ${
+                    isSelected
+                      ? 'border-slate-900/15 text-slate-900'
+                      : 'border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  Tips: {item.tip}
+                </div>
+              </button>
+            );
+          })}
         </div>
       </div>
 

@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { EducationalArticle } from '../types';
+import { EducationalArticle, UserProfile } from '../types';
 import { TextToSpeechReader, sounds } from '../utils/soundEffects';
 import { triggerConfetti } from '../utils/confetti';
 import { EBookReader } from './EBookReader';
 import { VideoEducationSection } from './VideoEducationSection';
+import { BrushingInteractiveModule } from './BrushingInteractiveModule';
+import { GOOD_TOOTHBRUSH_CRITERIA } from '../data/educationalContent';
 import {
   Play,
   Pause,
@@ -18,10 +20,18 @@ import {
   X,
   BookOpen,
   Maximize2,
+  Sparkles,
+  Volume2,
+  ArrowRight,
+  AlertTriangle,
 } from 'lucide-react';
 import cardEducationImg from '../assets/images/icon_card_education_lavender_1796963845264.jpg';
+import cardBrushingImg from '../assets/images/icon_card_brushing_peach_1796963844619.jpg';
+import cardToolsImg from '../assets/images/icon_card_tools_butter_1796963844315.jpg';
 import brandLogoImg from '../assets/images/logo_gigisehat_brand_warm_1796963844077.jpg';
 import posterSampleImg from '../assets/images/poster_infografis_gigi_sehat_1792930456839.jpg';
+
+export type EducationSubTab = 'ebook' | 'brushing' | 'brush-guide' | 'posters' | 'videos';
 
 interface EducationalModulesProps {
   articles: EducationalArticle[];
@@ -30,6 +40,15 @@ interface EducationalModulesProps {
   onNavigateToQuiz?: () => void;
   targetMaterial?: { topic: string; nonce: number } | null;
   isOperator?: boolean;
+  user?: UserProfile;
+  onLogBrushing?: (
+    sessionType: 'morning' | 'night',
+    durationSec: number,
+    technique: 'vertical' | 'horizontal' | 'combination'
+  ) => void;
+  onUnlockAchievement?: (badgeId: string) => void;
+  activeSubTab?: EducationSubTab;
+  onSubTabChange?: (tab: EducationSubTab) => void;
 }
 
 function matchTopicToEbookChapter(topic: string): number {
@@ -50,14 +69,26 @@ export const EducationalModules: React.FC<EducationalModulesProps> = ({
   onNavigateToQuiz,
   targetMaterial,
   isOperator = false,
+  user,
+  onLogBrushing,
+  onUnlockAchievement,
+  activeSubTab: controlledSubTab,
+  onSubTabChange,
 }) => {
   const [selectedArticleId, setSelectedArticleId] = useState<string>(
     articles[0]?.id || 'art-poster-1'
   );
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [activeSubTab, setActiveSubTab] = useState<'posters' | 'ebook' | 'videos'>(
-    targetMaterial ? 'ebook' : 'ebook'
-  );
+  const [internalSubTab, setInternalSubTab] = useState<EducationSubTab>('ebook');
+  const activeSubTab: EducationSubTab = controlledSubTab || internalSubTab;
+  const setActiveSubTab = (tab: EducationSubTab) => {
+    setInternalSubTab(tab);
+    onSubTabChange?.(tab);
+  };
+
+  const [brushChecks, setBrushChecks] = useState<Record<string, boolean>>({});
+  const [isSpeakingBrushGuide, setIsSpeakingBrushGuide] = useState<boolean>(false);
+
   const [targetChapter, setTargetChapter] = useState<{ index: number; topic?: string; nonce: number } | null>(
     targetMaterial
       ? {
@@ -80,6 +111,7 @@ export const EducationalModules: React.FC<EducationalModulesProps> = ({
         nonce: targetMaterial.nonce,
       });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetMaterial]);
 
   // Modal State for adding/editing material or poster
@@ -249,14 +281,91 @@ export const EducationalModules: React.FC<EducationalModulesProps> = ({
         return a.category === selectedCategory;
       });
 
+  const handleToggleBrushGuideAudio = () => {
+    if (isSpeakingBrushGuide) {
+      TextToSpeechReader.stop();
+      setIsSpeakingBrushGuide(false);
+      return;
+    }
+    const text = GOOD_TOOTHBRUSH_CRITERIA.map(
+      (item) => `${item.title}. ${item.description}`
+    ).join(' ');
+    setIsSpeakingBrushGuide(true);
+    TextToSpeechReader.speak(`Syarat Sikat Gigi yang Baik untuk Remaja. ${text}`, () =>
+      setIsSpeakingBrushGuide(false)
+    );
+  };
+
+  const checkedBrushCount = GOOD_TOOTHBRUSH_CRITERIA.filter((c) => brushChecks[c.id]).length;
+
   return (
     <div className="space-y-6">
-      {/* Sub-tab Navigation: Poster & Infografis, Buku Saku (E-Book), Video YouTube */}
+      {/* Sub-tab Navigation inside Materi & Video (Includes Sikat 2 Menit & Syarat Sikat Gigi yang Baik) */}
       <div className="flex items-center gap-2 p-2 bg-[#FFFDF9] dark:bg-slate-900 rounded-2xl border border-amber-200/90 dark:border-slate-800 shadow-2xs overflow-x-auto scrollbar-none">
         <button
           type="button"
+          onClick={() => setActiveSubTab('ebook')}
+          className={`py-2 px-3.5 rounded-xl text-xs sm:text-sm font-extrabold border transition-all flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer ${
+            activeSubTab === 'ebook'
+              ? 'bg-emerald-200 dark:bg-emerald-300 text-slate-950 border-emerald-500 shadow-xs'
+              : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-emerald-100 hover:text-slate-950 active:bg-emerald-200 active:text-slate-950 dark:hover:bg-slate-800 dark:hover:text-white'
+          }`}
+        >
+          <span className="w-6 h-6 p-0.5 rounded-lg bg-amber-200 border border-amber-400 shrink-0 inline-flex items-center justify-center">
+            <img
+              src={cardEducationImg}
+              alt="Ikon Buku Saku Gigi"
+              referrerPolicy="no-referrer"
+              className="w-full h-full rounded-sm object-cover"
+            />
+          </span>
+          <span>Buku Saku (6 Bab)</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('brushing')}
+          className={`py-2 px-3.5 rounded-xl text-xs sm:text-sm font-extrabold border transition-all flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer ${
+            activeSubTab === 'brushing'
+              ? 'bg-orange-200 dark:bg-orange-300 text-slate-950 border-orange-500 shadow-xs'
+              : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-orange-100 hover:text-slate-950 active:bg-orange-200 active:text-slate-950 dark:hover:bg-slate-800 dark:hover:text-white'
+          }`}
+        >
+          <span className="w-6 h-6 p-0.5 rounded-full bg-violet-200 border border-violet-400 shrink-0 inline-flex items-center justify-center">
+            <img
+              src={cardBrushingImg}
+              alt="Ikon Sikat 2 Menit"
+              referrerPolicy="no-referrer"
+              className="w-full h-full rounded-full object-cover scale-[1.16]"
+            />
+          </span>
+          <span>Sikat 2 Menit &amp; Teknik</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('brush-guide')}
+          className={`py-2 px-3.5 rounded-xl text-xs sm:text-sm font-extrabold border transition-all flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer ${
+            activeSubTab === 'brush-guide'
+              ? 'bg-violet-200 dark:bg-violet-300 text-slate-950 border-violet-500 shadow-xs'
+              : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-violet-100 hover:text-slate-950 active:bg-violet-200 active:text-slate-950 dark:hover:bg-slate-800 dark:hover:text-white'
+          }`}
+        >
+          <span className="w-6 h-6 p-0.5 rounded-lg bg-orange-200 border border-orange-400 shrink-0 inline-flex items-center justify-center">
+            <img
+              src={cardToolsImg}
+              alt="Ikon Syarat Sikat Gigi yang Baik"
+              referrerPolicy="no-referrer"
+              className="w-full h-full rounded-sm object-cover"
+            />
+          </span>
+          <span>Syarat Sikat yang Baik</span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => setActiveSubTab('posters')}
-          className={`py-2 px-4 rounded-xl text-xs sm:text-sm font-extrabold border transition-all flex items-center gap-2.5 whitespace-nowrap cursor-pointer ${
+          className={`py-2 px-3.5 rounded-xl text-xs sm:text-sm font-extrabold border transition-all flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer ${
             activeSubTab === 'posters'
               ? 'bg-amber-200 dark:bg-amber-300 text-slate-950 border-amber-500 shadow-xs'
               : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-amber-100 hover:text-slate-950 active:bg-amber-200 active:text-slate-950 dark:hover:bg-slate-800 dark:hover:text-white'
@@ -268,33 +377,13 @@ export const EducationalModules: React.FC<EducationalModulesProps> = ({
             referrerPolicy="no-referrer"
             className="w-6 h-6 rounded-md object-cover border border-amber-300/70 shrink-0"
           />
-          <span>Infografis &amp; Poster Edukasi</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveSubTab('ebook')}
-          className={`py-2 px-4 rounded-xl text-xs sm:text-sm font-extrabold border transition-all flex items-center gap-2.5 whitespace-nowrap cursor-pointer ${
-            activeSubTab === 'ebook'
-              ? 'bg-emerald-200 dark:bg-emerald-300 text-slate-950 border-emerald-500 shadow-xs'
-              : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-emerald-100 hover:text-slate-950 active:bg-emerald-200 active:text-slate-950 dark:hover:bg-slate-800 dark:hover:text-white'
-          }`}
-        >
-          <span className="w-7 h-7 p-0.5 rounded-lg bg-amber-200 border border-amber-400 shrink-0 inline-flex items-center justify-center">
-            <img
-              src={cardEducationImg}
-              alt="Ikon Buku Saku Gigi"
-              referrerPolicy="no-referrer"
-              className="w-full h-full rounded-sm object-cover"
-            />
-          </span>
-          <span>Buku Saku Digital (E-Book 6 Bab)</span>
+          <span>Poster &amp; Artikel</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveSubTab('videos')}
-          className={`py-2 px-4 rounded-xl text-xs sm:text-sm font-extrabold border transition-all flex items-center gap-2.5 whitespace-nowrap cursor-pointer ${
+          className={`py-2 px-3.5 rounded-xl text-xs sm:text-sm font-extrabold border transition-all flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer ${
             activeSubTab === 'videos'
               ? 'bg-rose-200 dark:bg-rose-300 text-slate-950 border-rose-500 shadow-xs'
               : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-rose-100 hover:text-slate-950 active:bg-rose-200 active:text-slate-950 dark:hover:bg-slate-800 dark:hover:text-white'
@@ -303,16 +392,308 @@ export const EducationalModules: React.FC<EducationalModulesProps> = ({
           <div className="w-6 h-6 rounded-md bg-rose-500 text-white flex items-center justify-center border border-rose-600/50 shrink-0">
             <Play className="w-3.5 h-3.5 fill-white ml-0.5" />
           </div>
-          <span>Video YouTube Edukasi</span>
+          <span>Video YouTube</span>
         </button>
       </div>
 
       {activeSubTab === 'ebook' && (
-        <EBookReader
-          onAddScore={onAddScore}
-          onNavigateToQuiz={onNavigateToQuiz}
-          targetChapter={targetChapter}
+        <div className="space-y-6">
+          <EBookReader
+            onAddScore={onAddScore}
+            onNavigateToQuiz={onNavigateToQuiz}
+            targetChapter={targetChapter}
+          />
+
+          {/* Featured Card: Syarat Sikat Gigi yang Baik (Langsung tampil di Materi & Video) */}
+          <div className="bg-[#FFFDF9] dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-violet-200/90 dark:border-slate-800 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-violet-100 dark:border-slate-800">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="w-12 h-12 p-1 rounded-2xl border-2 border-orange-400 bg-orange-200 shrink-0">
+                  <div className="w-full h-full rounded-xl overflow-hidden">
+                    <img
+                      src={cardToolsImg}
+                      alt="Ikon Syarat Sikat Gigi yang Baik"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                </div>
+                <div className="min-w-0">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-violet-700 dark:text-violet-400 block">
+                    Materi Khusus Alat Kebersihan Gigi
+                  </span>
+                  <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-snug">
+                    Syarat Sikat Gigi yang Baik untuk Remaja SMP
+                  </h3>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setActiveSubTab('brush-guide')}
+                  className="px-3.5 py-2 rounded-xl bg-violet-200 hover:bg-violet-300 text-slate-950 font-extrabold text-xs border border-violet-400 flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <span>Cek Sikat Gigimu</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveSubTab('brushing')}
+                  className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <span>Praktik Sikat 2 Menit</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {GOOD_TOOTHBRUSH_CRITERIA.map((item, idx) => {
+                const badgeCls =
+                  idx === 0
+                    ? 'bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/50 dark:text-amber-200 dark:border-amber-800'
+                    : idx === 1
+                    ? 'bg-emerald-100 text-emerald-900 border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-200 dark:border-emerald-800'
+                    : idx === 2
+                    ? 'bg-violet-100 text-violet-900 border-violet-300 dark:bg-violet-950/50 dark:text-violet-200 dark:border-violet-800'
+                    : 'bg-rose-100 text-rose-900 border-rose-300 dark:bg-rose-950/50 dark:text-rose-200 dark:border-rose-800';
+                return (
+                  <div
+                    key={item.id}
+                    className="p-4 rounded-2xl bg-white dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2 flex flex-col justify-between"
+                  >
+                    <div className="space-y-1.5">
+                      <span
+                        className={`inline-block px-2 py-0.5 rounded-md text-[11px] font-extrabold border ${badgeCls}`}
+                      >
+                        {item.highlight}
+                      </span>
+                      <h4 className="text-sm font-black text-slate-900 dark:text-white leading-snug">
+                        {item.title}
+                      </h4>
+                      <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                        {item.description}
+                      </p>
+                    </div>
+                    <p className="text-[11px] font-semibold text-amber-800 dark:text-amber-300 pt-2 border-t border-slate-100 dark:border-slate-700">
+                      Hindari: {item.avoidTip}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeSubTab === 'brushing' && user && onLogBrushing && onUnlockAchievement && (
+        <BrushingInteractiveModule
+          user={user}
+          onLogBrushing={onLogBrushing}
+          onUnlockAchievement={onUnlockAchievement}
         />
+      )}
+
+      {activeSubTab === 'brush-guide' && (
+        <div className="space-y-6 animate-in fade-in">
+          {/* Header Banner */}
+          <div className="bg-gradient-to-r from-violet-100 via-amber-50 to-emerald-100 dark:from-slate-800 dark:via-slate-900 dark:to-slate-800 rounded-3xl p-5 sm:p-6 border-2 border-violet-300 dark:border-slate-700 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start sm:items-center gap-4 min-w-0">
+              <div className="w-16 h-16 p-1.5 rounded-2xl border-2 border-orange-400 bg-orange-200 shadow-sm shrink-0">
+                <div className="w-full h-full rounded-xl overflow-hidden">
+                  <img
+                    src={cardToolsImg}
+                    alt="Ikon Syarat Sikat Gigi yang Baik"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              </div>
+              <div className="min-w-0">
+                <span className="text-xs sm:text-sm font-extrabold text-violet-800 dark:text-violet-300 block">
+                  Panduan Memilih Alat · Remaja Usia 14–15 Tahun
+                </span>
+                <h2 className="text-xl sm:text-2xl font-black text-slate-950 dark:text-white leading-snug">
+                  Syarat Sikat Gigi yang Baik
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 mt-1 max-w-xl">
+                  Sikat gigi yang pas bikin kegiatan sikat 2 menit jadi nyaman, bersih sampai gigi belakang, dan aman untuk gusi.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleToggleBrushGuideAudio}
+              className={`px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 border transition-colors cursor-pointer shrink-0 ${
+                isSpeakingBrushGuide
+                  ? 'bg-rose-500 text-white border-rose-500'
+                  : 'bg-white dark:bg-slate-800 text-violet-800 dark:text-violet-300 border-violet-300 dark:border-slate-700 hover:bg-violet-50'
+              }`}
+            >
+              {isSpeakingBrushGuide ? (
+                <>
+                  <Square className="w-3.5 h-3.5 fill-current" />
+                  <span>Stop Suara</span>
+                </>
+              ) : (
+                <>
+                  <Volume2 className="w-4 h-4" />
+                  <span>Dengar Materi</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* Detailed Anatomy & 4 Criteria Cards */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Left: Visual Diagram + Self-Check Checklist */}
+            <div className="lg:col-span-5 bg-[#FFFDF9] dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-amber-200/90 dark:border-slate-800 shadow-xs space-y-5">
+              <div>
+                <h3 className="text-base font-black text-slate-900 dark:text-white">
+                  Anatomi Sikat Gigi Ideal
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                  Perhatikan 3 bagian utama sikat gigi yang tepat untuk anak SMP:
+                </p>
+              </div>
+
+              {/* Clean Custom SVG Toothbrush Diagram */}
+              <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-50 to-emerald-50/70 dark:from-slate-800 dark:to-slate-800/60 border border-amber-200 dark:border-slate-700">
+                <svg viewBox="0 0 360 130" className="w-full h-auto" aria-label="Diagram Bagian Sikat Gigi yang Baik">
+                  {/* Handle */}
+                  <rect x="20" y="66" width="215" height="22" rx="11" fill="#10b981" stroke="#047857" strokeWidth="2.5" />
+                  {/* Neck */}
+                  <path d="M235 72 L272 68 L272 82 L235 82 Z" fill="#34d399" stroke="#047857" strokeWidth="2" />
+                  {/* Rounded small head */}
+                  <rect x="270" y="62" width="66" height="24" rx="12" fill="#fef3c7" stroke="#d97706" strokeWidth="2.5" />
+                  {/* Flat soft bristles */}
+                  <g fill="#f59e0b" stroke="#b45309" strokeWidth="1.2">
+                    <rect x="277" y="36" width="6" height="26" rx="3" />
+                    <rect x="286" y="36" width="6" height="26" rx="3" />
+                    <rect x="295" y="36" width="6" height="26" rx="3" />
+                    <rect x="304" y="36" width="6" height="26" rx="3" />
+                    <rect x="313" y="36" width="6" height="26" rx="3" />
+                    <rect x="322" y="36" width="6" height="26" rx="3" />
+                  </g>
+                  {/* Labels */}
+                  <text x="125" y="109" textAnchor="middle" fill="#065f46" fontSize="11" fontWeight="800">
+                    Tangkai Lurus &amp; Nyaman
+                  </text>
+                  <text x="303" y="24" textAnchor="middle" fill="#b45309" fontSize="11" fontWeight="800">
+                    Bulu Lembut &amp; Rata
+                  </text>
+                  <text x="303" y="109" textAnchor="middle" fill="#7c3aed" fontSize="11" fontWeight="800">
+                    Kepala Kecil Bulat
+                  </text>
+                </svg>
+              </div>
+
+              {/* Interactive Checklist */}
+              <div className="space-y-2.5 pt-2 border-t border-amber-100 dark:border-slate-800">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-amber-500" />
+                    Cek Kondisi Sikat Gigimu Sekarang
+                  </span>
+                  <span className="text-xs font-mono font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                    {checkedBrushCount}/4 Sesuai
+                  </span>
+                </div>
+                <div className="space-y-2">
+                  {GOOD_TOOTHBRUSH_CRITERIA.map((item) => {
+                    const checked = Boolean(brushChecks[item.id]);
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() =>
+                          setBrushChecks((prev) => ({
+                            ...prev,
+                            [item.id]: !prev[item.id],
+                          }))
+                        }
+                        className={`w-full p-3 rounded-xl border text-left text-xs font-bold flex items-center gap-2.5 transition-all cursor-pointer ${
+                          checked
+                            ? 'bg-emerald-200 border-emerald-500 text-slate-950 dark:bg-emerald-300'
+                            : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-amber-50'
+                        }`}
+                      >
+                        <CheckCircle2
+                          className={`w-4 h-4 shrink-0 ${
+                            checked ? 'text-emerald-700' : 'text-slate-300 dark:text-slate-600'
+                          }`}
+                        />
+                        <span>{item.title}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {checkedBrushCount === 4 ? (
+                  <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 text-xs font-bold text-emerald-900 dark:text-emerald-200">
+                    Keren! Sikat gigimu sudah memenuhi semua syarat sikat gigi yang baik.
+                  </div>
+                ) : (
+                  <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-[11px] text-amber-900 dark:text-amber-200 flex items-start gap-2">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                    <span>
+                      Centang ciri-ciri di atas yang sesuai dengan sikat gigimu di rumah. Jika belum sesuai, pertimbangkan untuk menggantinya ya!
+                    </span>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setActiveSubTab('brushing')}
+                  className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-lime-600 hover:from-emerald-700 hover:to-lime-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xs cursor-pointer"
+                >
+                  <span>Lanjut Praktik Sikat 2 Menit</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Right: 4 Full Criteria Cards */}
+            <div className="lg:col-span-7 space-y-3.5">
+              {GOOD_TOOTHBRUSH_CRITERIA.map((item, idx) => {
+                const accentCls =
+                  idx === 0
+                    ? 'border-amber-300 bg-amber-50/60 dark:bg-slate-900 dark:border-slate-800'
+                    : idx === 1
+                    ? 'border-emerald-300 bg-emerald-50/60 dark:bg-slate-900 dark:border-slate-800'
+                    : idx === 2
+                    ? 'border-violet-300 bg-violet-50/60 dark:bg-slate-900 dark:border-slate-800'
+                    : 'border-rose-300 bg-rose-50/60 dark:bg-slate-900 dark:border-slate-800';
+                return (
+                  <div
+                    key={item.id}
+                    className={`rounded-3xl p-5 border shadow-xs space-y-2 ${accentCls}`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h4 className="text-base font-black text-slate-950 dark:text-white">
+                        {item.title}
+                      </h4>
+                      <span className="px-2.5 py-0.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-extrabold text-emerald-700 dark:text-emerald-400">
+                        {item.highlight}
+                      </span>
+                    </div>
+                    <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                      {item.description}
+                    </p>
+                    <div className="p-2.5 rounded-xl bg-white/90 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 flex items-start gap-2">
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                      <span>
+                        <strong>Tips:</strong> {item.avoidTip}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
       )}
 
       {activeSubTab === 'videos' && (

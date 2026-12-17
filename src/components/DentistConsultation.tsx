@@ -55,31 +55,31 @@ export const DentistConsultation: React.FC = () => {
       const lower = text.toLowerCase();
 
       if (lower.includes('ngilu') || lower.includes('dingin') || lower.includes('sensitif')) {
-        reply = `Rasa ngilu saat minum dingin umumnya terjadi karena lapisan terluar enamel terkikis atau gusi sedikit menyusut, sehingga saluran saraf kecil di lapisan dentin (dentinal tubules) terekspos.
+        reply = `Rasa ngilu saat minum dingin umumnya terjadi karena lapisan pelindung luar gigi (enamel) terkikis atau gusi sedikit menyusut, sehingga bagian dalam gigi yang peka menjadi terbuka.
 
 Langkah yang disarankan:
-1. Hindari sikat gigi berbulu keras (hard) dan jangan menyikat dengan gerakan horizontal menggosok kencang.
-2. Gunakan pasta gigi khusus gigi sensitif yang mengandung Potassium Nitrate 5% atau NovaMin selama 2-4 minggu secara teratur.
+1. Hindari sikat gigi berbulu keras (hard) dan jangan menyikat dengan gerakan ke kiri-kanan secara kencang.
+2. Gunakan pasta gigi khusus gigi sensitif selama 2-4 minggu secara teratur.
 3. Hindari makanan/minuman yang terlalu asam seperti soda atau jeruk tanpa berkumur air putih setelahnya.`;
       } else if (lower.includes('behel') || lower.includes('kawat') || lower.includes('orto')) {
-        reply = `Untuk pengguna behel, kebersihan gigi harus 2x lebih teliti karena sisa makanan sangat mudah tersangkut di braket:
+        reply = `Untuk pengguna behel, kebersihan gigi harus 2x lebih teliti karena sisa makanan sangat mudah tersangkut di kawat dan karetnya:
 
-1. Gunakan sikat gigi khusus ortodonti dengan bulu berbentuk huruf 'V' (alur tengah lebih pendek).
-2. Bersihkan celah di bawah kawat menggunakan 'sikat interdental' mini.
-3. Selalu bersihkan dengan sudut 45 derajat dari atas braket ke bawah, dan dari bawah braket ke atas.
-4. Gunakan dental floss benang gigi khusus dengan threader minimal setiap malam sebelum tidur!`;
+1. Gunakan sikat gigi khusus behel dengan bulu berbentuk huruf 'V' (alur tengah lebih pendek).
+2. Bersihkan celah di bawah kawat menggunakan sikat celah ukuran mini.
+3. Selalu bersihkan dengan posisi sikat miring 45° dari atas kawat ke bawah, dan dari bawah kawat ke atas.
+4. Gunakan benang gigi khusus minimal setiap malam sebelum tidur!`;
       } else if (lower.includes('berdarah') || lower.includes('gusi') || lower.includes('radang')) {
-        reply = `Gusi yang mudah berdarah saat menyikat gigi adalah tanda awal Gingivitis (radang gusi), yang disebabkan oleh tumpukan plak bakteri di garis gusi.
+        reply = `Gusi yang mudah berdarah saat menyikat gigi biasanya tanda awal radang gusi, yang disebabkan oleh tumpukan kotoran dan bakteri di batas antara gigi dan gusi.
 
 Jangan takut untuk menyikat gigi! Justru bila tidak disikat, bakteri akan semakin banyak dan gusi makin bengkak.
-Gunakan sikat berbulu 'Soft', lakukan teknik 'Modified Bass' (sudut 45 derajat memutar lembut), dan berkumurlah dengan air garam hangat atau obat kumur antiseptik tanpa alkohol. Bila dalam 1 minggu masih berdarah, segera periksa untuk pembersihan karang gigi (scaling).`;
+Gunakan sikat berbulu 'Soft', sikat dengan gerakan miring 45° sambil memutar lembut dari gusi ke arah gigi, dan berkumurlah dengan air garam hangat. Bila dalam 1 minggu masih berdarah, segera periksa ke dokter gigi untuk pembersihan karang gigi.`;
       } else if (lower.includes('ganti') || lower.includes('sikat gigi')) {
         reply = `Sikat gigi wajib diganti setiap 3 bulan sekali, atau LEBIH CEPAT jika bulu sikat sudah mekar/bengkok!
-Bulu sikat yang sudah mekar tidak lagi efektif mengangkat plak, malah bisa melukai jaringan gusi yang lembut.`;
+Bulu sikat yang sudah mekar tidak lagi efektif mengangkat kotoran, malah bisa melukai jaringan gusi yang lembut.`;
       } else if (lower.includes('sembuh') || lower.includes('lubang') || lower.includes('karies')) {
-        reply = `Gigi yang sudah berlubang (terbentuk kavitasi/rongga) TIDAK BISA menutup atau sembuh sendiri seperti luka kulit, karena sel enamel tidak memiliki kemampuan regenerasi langsung.
+        reply = `Gigi yang sudah berlubang TIDAK BISA menutup atau sembuh sendiri seperti luka di kulit, karena lapisan enamel gigi tidak bisa tumbuh kembali.
 
-Lubang gigi harus dibersihkan oleh dokter gigi dan ditambal dengan bahan sewarna gigi (resin komposit). Namun, jika baru berupa bercak putih (white spot) awal, proses demineralisasi masih bisa diperbaiki dengan aplikasi Fluoride rutin!`;
+Lubang gigi harus dibersihkan oleh dokter gigi lalu ditambal dengan bahan khusus sewarna gigi. Namun, jika baru berupa bercak putih awal, lapisan gigi masih bisa diperkuat kembali dengan rutin memakai pasta gigi berfluoride!`;
       } else {
         reply = `Pertanyaan yang sangat bagus! Menjaga kebersihan gigi dan mulut di masa remaja (12-15 tahun) adalah fondasi senyum sehat seumur hidup.
 

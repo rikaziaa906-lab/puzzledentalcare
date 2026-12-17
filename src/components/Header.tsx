@@ -38,22 +38,6 @@ export const Header: React.FC<HeaderProps> = ({
         'hover:bg-amber-100 hover:text-slate-950 active:bg-amber-300 dark:hover:bg-amber-900/50 dark:hover:text-amber-200',
     },
     {
-      id: 'puzzle',
-      label: 'Puzzle & Kuis',
-      activeCls:
-        'bg-emerald-200 text-slate-950 border-emerald-500 shadow-xs dark:bg-emerald-300 dark:text-slate-950 dark:border-emerald-400',
-      hoverCls:
-        'hover:bg-emerald-100 hover:text-slate-950 active:bg-emerald-300 dark:hover:bg-emerald-900/50 dark:hover:text-emerald-200',
-    },
-    {
-      id: 'brushing',
-      label: 'Sikat 2 Menit',
-      activeCls:
-        'bg-rose-200 text-slate-950 border-rose-500 shadow-xs dark:bg-rose-300 dark:text-slate-950 dark:border-rose-400',
-      hoverCls:
-        'hover:bg-rose-100 hover:text-slate-950 active:bg-rose-300 dark:hover:bg-rose-900/50 dark:hover:text-rose-200',
-    },
-    {
       id: 'education',
       label: 'Materi & Video',
       activeCls:
@@ -68,6 +52,22 @@ export const Header: React.FC<HeaderProps> = ({
         'bg-violet-200 text-slate-950 border-violet-500 shadow-xs dark:bg-violet-300 dark:text-slate-950 dark:border-violet-400',
       hoverCls:
         'hover:bg-violet-100 hover:text-slate-950 active:bg-violet-300 dark:hover:bg-violet-900/50 dark:hover:text-violet-200',
+    },
+    {
+      id: 'games',
+      label: 'Games',
+      activeCls:
+        'bg-emerald-200 text-slate-950 border-emerald-500 shadow-xs dark:bg-emerald-300 dark:text-slate-950 dark:border-emerald-400',
+      hoverCls:
+        'hover:bg-emerald-100 hover:text-slate-950 active:bg-emerald-300 dark:hover:bg-emerald-900/50 dark:hover:text-emerald-200',
+    },
+    {
+      id: 'quiz',
+      label: 'Kuis',
+      activeCls:
+        'bg-rose-200 text-slate-950 border-rose-500 shadow-xs dark:bg-rose-300 dark:text-slate-950 dark:border-rose-400',
+      hoverCls:
+        'hover:bg-rose-100 hover:text-slate-950 active:bg-rose-300 dark:hover:bg-rose-900/50 dark:hover:text-rose-200',
     },
   ];
 

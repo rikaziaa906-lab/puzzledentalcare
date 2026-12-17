@@ -67,6 +67,10 @@ export interface PuzzleLevelData {
   imageSrc: string;
   description: string;
   rewardPoints: number;
+  eduPopupTitle: string;
+  eduPopupSummary: string;
+  eduPopupKeyPoints: string[];
+  eduPopupTakeaway: string;
   quizQuestion: PuzzleQuizQuestion;
 }
 
@@ -209,5 +213,32 @@ export interface PuzzleAttemptRecord {
   answersByQuestionId: Record<string, PuzzleQuizAnswerRecord>;
   startedAt: string;
   updatedAt: string;
+}
+
+export interface StudentSessionSummaryItem {
+  id: string;
+  accessNumber: number;
+  grade: string;
+  levelsPlayed: number[];
+  questionsAnswered: number;
+  correctAnswers: number;
+  totalQuestions: number;
+  earnedPoints: number;
+  finalScorePercent: number;
+  updatedAtIso: string;
+}
+
+export interface StudentScoreSummary {
+  studentKey: string;
+  displayName: string;
+  grade: string;
+  sessionsCount: number;
+  totalScore: number;
+  totalEarnedPoints: number;
+  bestScorePercent: number;
+  latestScorePercent: number;
+  latestAnsweredCount: number;
+  latestCorrectCount: number;
+  recentSessions: StudentSessionSummaryItem[];
 }
 
