@@ -1202,12 +1202,12 @@ export async function fetchAllAccessMonitorData(): Promise<AccessMonitorBundle> 
       guestAttemptsSnap,
       summariesSnap,
     ] = await Promise.all([
-      getDocs(query(collection(db, 'users'), limit(300))),
-      getDocs(query(collection(db, 'access_logs'), limit(300))),
-      getDocs(query(collection(db, 'guest_access_logs'), limit(400))),
-      getDocs(query(collection(db, 'puzzle_attempts'), limit(400))),
-      getDocs(query(collection(db, 'guest_puzzle_attempts'), limit(500))),
-      getDocs(query(collection(db, 'student_score_summaries'), limit(300))),
+      getDocs(query(collection(db, 'users'), limit(500))),
+      getDocs(query(collection(db, 'access_logs'), limit(2500))),
+      getDocs(query(collection(db, 'guest_access_logs'), limit(2500))),
+      getDocs(query(collection(db, 'puzzle_attempts'), limit(2500))),
+      getDocs(query(collection(db, 'guest_puzzle_attempts'), limit(2500))),
+      getDocs(query(collection(db, 'student_score_summaries'), limit(500))),
     ]);
 
     return {

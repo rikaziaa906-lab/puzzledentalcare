@@ -20,9 +20,12 @@ import {
 } from '../firebase';
 import {
   normalizeStudentNameKey,
-  aggregateDailyBestSessions,
-  getLocalDateKeyFromTimestamp,
-  DailySessionCandidate,
+  STUDY_TARGET_DATES,
+  getJakartaDateKey,
+  aggregateStudyCompetitionSessions,
+  StudySessionCandidate,
+  StudySessionSelectionReason,
+  StudyDateBreakdown,
 } from '../utils/storage';
 import {
   X,
@@ -46,6 +49,8 @@ import {
   Medal,
   Award,
   Lock,
+  Calendar,
+  Layers,
 } from 'lucide-react';
 import brandLogoImg from '../assets/images/logo_gigisehat_brand_warm_1796963844077.jpg';
 
@@ -56,8 +61,11 @@ interface AccessMonitorModalProps {
   onLogsCleared?: () => void;
 }
 
+type DateFilterValue = 'all' | '2026-12-15' | '2026-12-17' | '2026-12-19' | '2026-12-20' | 'other';
+
 interface UnifiedVisitorRow {
   rowKey: string;
+  studentKey: string;
   source: 'google' | 'direct';
   displayName: string;
   subtitle: string;
@@ -68,15 +76,20 @@ interface UnifiedVisitorRow {
   userAgentSummary: string;
   visitCount: number;
   totalScore: number;
+  puzzleFairPoints: number;
   puzzleAccessCount: number;
-  rawPuzzleAccessCount?: number;
+  rawPuzzleAccessCount: number;
   lastPuzzlePoints: number;
   lastPuzzleAnsweredCount: number;
   lastAccessedAt?: Timestamp | null;
+  lastAccessedMs: number;
+  activeDates: Set<string>;
+  perDateBreakdown: StudyDateBreakdown<StudySessionCandidate>[];
 }
 
 interface UnifiedAccessLogRow {
   rowKey: string;
+  studentKey: string;
   source: 'google' | 'direct';
   displayName: string;
   identityLabel: string;
@@ -84,11 +97,14 @@ interface UnifiedAccessLogRow {
   deviceType: 'Mobile (HP)' | 'Tablet' | 'Desktop';
   userAgentSummary: string;
   accessedAt?: Timestamp | null;
+  accessedMs: number;
+  dateKey: string;
 }
 
 interface UnifiedPuzzleAttemptRow {
   rowKey: string;
   sessionId: string;
+  studentKey: string;
   source: 'google' | 'direct';
   displayName: string;
   identityLabel: string;
@@ -100,8 +116,11 @@ interface UnifiedPuzzleAttemptRow {
   totalQuestions: number;
   earnedPoints: number;
   finalScorePercent: number;
-  isDailyWinner?: boolean;
+  selectionReason: StudySessionSelectionReason;
+  dateKey: string;
+  startedMs: number;
   timestamp?: Timestamp | null;
+  timestampMs: number;
 }
 
 interface ChampionStandingRow {
@@ -118,14 +137,106 @@ interface ChampionStandingRow {
   totalCorrect: number;
   totalAnswered: number;
   qualified4x: boolean;
+  perDateBreakdown: StudyDateBreakdown<StudySessionCandidate>[];
+}
+
+interface DateScopedVisitorRow {
+  rowKey: string;
+  dateKey: string;
+  studentKey: string;
+  displayName: string;
+  grade: string;
+  source: 'google' | 'direct';
+  subtitle: string;
+  deviceType: 'Mobile (HP)' | 'Tablet' | 'Desktop';
+  userAgentSummary: string;
+  loginCountOnDate: number;
+  firstAccessedMs: number;
+  lastAccessedMs: number;
+  playedOnDate: number;
+  countedOnDate: number;
+  usedAsMakeup: boolean;
+  pointsOnDate: number;
+  scorePercentOnDate: number;
+  answeredOnDate: number;
 }
 
 const GRADE_FILTERS = ['all', '9A', '9B', '9C', '9D', '9E', '9F', '9G', '9H'];
+const TARGET_DATE_SET = new Set<string>(STUDY_TARGET_DATES);
+
+const DATE_META: Record<string, { short: string; full: string }> = {
+  '2026-12-15': { short: '15 Des', full: 'Selasa, 15 Desember 2026' },
+  '2026-12-17': { short: '17 Des', full: 'Kamis, 17 Desember 2026' },
+  '2026-12-19': { short: '19 Des', full: 'Sabtu, 19 Desember 2026' },
+  '2026-12-20': { short: '20 Des', full: 'Minggu, 20 Desember 2026' },
+};
+
+function formatStudyDateShort(dateKey: string): string {
+  if (DATE_META[dateKey]) return DATE_META[dateKey].short;
+  const parts = dateKey.split('-');
+  if (parts.length === 3) {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const mIdx = Math.max(0, Math.min(11, Number(parts[1]) - 1));
+    return `${Number(parts[2])} ${months[mIdx]}`;
+  }
+  return dateKey;
+}
+
+function formatStudyDateFull(dateKey: string): string {
+  if (DATE_META[dateKey]) return DATE_META[dateKey].full;
+  try {
+    const d = new Date(`${dateKey}T12:00:00+07:00`);
+    if (!Number.isNaN(d.getTime())) {
+      return d.toLocaleDateString('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      });
+    }
+  } catch {
+    // Fallback below
+  }
+  return dateKey;
+}
 
 function formatFirestoreDate(ts?: Timestamp | null): string {
   if (!ts || typeof ts.toDate !== 'function') return 'Baru saja';
   try {
     return ts.toDate().toLocaleString('id-ID', {
+      timeZone: 'Asia/Jakarta',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return 'Baru saja';
+  }
+}
+
+function formatMillisTimeWib(ms: number): string {
+  if (!ms) return '-';
+  try {
+    return (
+      new Date(ms).toLocaleTimeString('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        hour: '2-digit',
+        minute: '2-digit',
+      }) + ' WIB'
+    );
+  } catch {
+    return '-';
+  }
+}
+
+function formatMillisDateTimeWib(ms: number): string {
+  if (!ms) return 'Baru saja';
+  try {
+    return new Date(ms).toLocaleString('id-ID', {
+      timeZone: 'Asia/Jakarta',
       day: '2-digit',
       month: 'short',
       year: 'numeric',
@@ -146,6 +257,33 @@ function getTimestampMillis(ts?: Timestamp | null): number {
   }
 }
 
+function getCanonicalAttemptId(rawId: string, uid?: string): string {
+  if (uid) {
+    const prefix = `${uid.slice(0, 20)}_`;
+    if (rawId.startsWith(prefix)) {
+      return rawId.slice(prefix.length);
+    }
+  }
+  return rawId;
+}
+
+function matchesDateFilter(dateKey: string, filter: DateFilterValue): boolean {
+  if (filter === 'all') return true;
+  if (filter === 'other') return !TARGET_DATE_SET.has(dateKey);
+  return dateKey === filter;
+}
+
+function sortDateKeys(keys: string[]): string[] {
+  return [...keys].sort((a, b) => {
+    const idxA = STUDY_TARGET_DATES.indexOf(a as (typeof STUDY_TARGET_DATES)[number]);
+    const idxB = STUDY_TARGET_DATES.indexOf(b as (typeof STUDY_TARGET_DATES)[number]);
+    if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+    if (idxA !== -1) return -1;
+    if (idxB !== -1) return 1;
+    return b.localeCompare(a);
+  });
+}
+
 export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
   isOpen,
   onClose,
@@ -159,6 +297,8 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
   const [guestAttemptsList, setGuestAttemptsList] = useState<CloudGuestPuzzleAttempt[]>([]);
   const [studentSummariesList, setStudentSummariesList] = useState<CloudStudentScoreSummary[]>([]);
   const [activeView, setActiveView] = useState<'users' | 'champions' | 'attempts' | 'logs'>('users');
+  const [visitorGroupMode, setVisitorGroupMode] = useState<'by-date' | 'unified'>('by-date');
+  const [dateFilter, setDateFilter] = useState<DateFilterValue>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [deviceFilter, setDeviceFilter] = useState<string>('all');
   const [gradeFilter, setGradeFilter] = useState<string>('all');
@@ -169,13 +309,13 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
   const [confirmClearOpen, setConfirmClearOpen] = useState<boolean>(false);
   const [clearingLogs, setClearingLogs] = useState<boolean>(false);
   const [clearNotice, setClearNotice] = useState<string | null>(null);
-  const [exactTotalUsers, setExactTotalUsers] = useState<number | null>(null);
   const [exactTotalLogs, setExactTotalLogs] = useState<number | null>(null);
 
   const stampSyncTime = () => {
     try {
       setLastSyncedAt(
         new Date().toLocaleTimeString('id-ID', {
+          timeZone: 'Asia/Jakarta',
           hour: '2-digit',
           minute: '2-digit',
           second: '2-digit',
@@ -202,7 +342,6 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
       setGuestAttemptsList(bundle.guestAttempts);
       setStudentSummariesList(bundle.studentSummaries || []);
       if (stats) {
-        setExactTotalUsers(stats.totalUsers);
         setExactTotalLogs(stats.totalAccessLogs);
       }
       stampSyncTime();
@@ -222,14 +361,13 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
     setSyncError(null);
     handleManualSync();
 
-    // Index-free queries so Firestore Enterprise never rejects queries due to missing indexes;
-    // rows are sorted descending client-side via getTimestampMillis.
-    const usersQ = query(collection(db, 'users'), limit(300));
-    const logsQ = query(collection(db, 'access_logs'), limit(300));
-    const guestLogsQ = query(collection(db, 'guest_access_logs'), limit(400));
-    const attemptsQ = query(collection(db, 'puzzle_attempts'), limit(400));
-    const guestAttemptsQ = query(collection(db, 'guest_puzzle_attempts'), limit(500));
-    const summariesQ = query(collection(db, 'student_score_summaries'), limit(300));
+    // Index-free queries with sufficient limits for 86+ students across 4 study dates
+    const usersQ = query(collection(db, 'users'), limit(500));
+    const logsQ = query(collection(db, 'access_logs'), limit(2500));
+    const guestLogsQ = query(collection(db, 'guest_access_logs'), limit(2500));
+    const attemptsQ = query(collection(db, 'puzzle_attempts'), limit(2500));
+    const guestAttemptsQ = query(collection(db, 'guest_puzzle_attempts'), limit(2500));
+    const summariesQ = query(collection(db, 'student_score_summaries'), limit(500));
 
     const handleSnapshotErr = (colName: string) => (err: unknown) => {
       console.error(`Snapshot listener error (${colName}):`, err);
@@ -322,16 +460,24 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
 
   if (!isOpen || !isOwnerAdmin) return null;
 
-  // Deduplicate direct-link puzzle attempts by attemptClientId (keeping highest progress/points)
+  // Deduplicate direct-link puzzle attempts by attemptClientId (keeping highest progress/points & earliest start)
   const dedupedGuestAttemptsMap = new Map<string, CloudGuestPuzzleAttempt>();
   guestAttemptsList.forEach((g) => {
     const existing = dedupedGuestAttemptsMap.get(g.attemptClientId);
-    if (
-      !existing ||
-      g.questionsAnswered > existing.questionsAnswered ||
-      g.earnedPoints > existing.earnedPoints
-    ) {
+    if (!existing) {
       dedupedGuestAttemptsMap.set(g.attemptClientId, g);
+      return;
+    }
+    const gStart = getTimestampMillis(g.createdAt) || getTimestampMillis(g.updatedAt);
+    const eStart = getTimestampMillis(existing.createdAt) || getTimestampMillis(existing.updatedAt);
+    const isBetter =
+      g.questionsAnswered > existing.questionsAnswered ||
+      g.earnedPoints > existing.earnedPoints;
+    if (isBetter) {
+      dedupedGuestAttemptsMap.set(g.attemptClientId, {
+        ...g,
+        createdAt: eStart > 0 && (gStart === 0 || eStart < gStart) ? existing.createdAt : g.createdAt,
+      });
     }
   });
   const dedupedGuestAttempts = Array.from(dedupedGuestAttemptsMap.values()).sort(
@@ -340,14 +486,14 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
       Math.max(getTimestampMillis(a.updatedAt), getTimestampMillis(a.createdAt))
   );
 
-  // Build Champion Standings FIRST so daily-best winnerIds can also badge attempts & visitor totals
+  // Build Champion Standings using exact 4-Date First-Access + Make-Up 2x rule (Dec 15, 17, 19, 20)
   const championMap = new Map<
     string,
     {
       displayName: string;
       grade: string;
       source: 'google' | 'direct';
-      sessionsById: Map<string, DailySessionCandidate>;
+      sessionsById: Map<string, StudySessionCandidate>;
       summaryTotalPoints: number;
       summarySessionsCount: number;
     }
@@ -381,51 +527,80 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
   };
 
   const upsertSessionCandidate = (
-    map: Map<string, DailySessionCandidate>,
-    candidate: DailySessionCandidate
+    map: Map<string, StudySessionCandidate>,
+    candidate: StudySessionCandidate,
+    hasExactCreatedAt: boolean
   ) => {
     const existing = map.get(candidate.id);
-    if (
-      !existing ||
+    if (!existing) {
+      map.set(candidate.id, candidate);
+      return;
+    }
+    const earliestStartedMs =
+      existing.startedMs > 0 && candidate.startedMs > 0
+        ? Math.min(existing.startedMs, candidate.startedMs)
+        : existing.startedMs || candidate.startedMs;
+    const isBetterStats =
       candidate.questionsAnswered > existing.questionsAnswered ||
       candidate.earnedPoints > existing.earnedPoints ||
-      candidate.finalScorePercent > existing.finalScorePercent
-    ) {
-      map.set(candidate.id, candidate);
-    }
+      candidate.finalScorePercent > existing.finalScorePercent;
+
+    map.set(candidate.id, {
+      ...(isBetterStats ? candidate : existing),
+      startedMs: earliestStartedMs,
+      dateKey: hasExactCreatedAt ? candidate.dateKey : existing.dateKey,
+      accessNumber: existing.accessNumber || candidate.accessNumber,
+    });
   };
 
   attemptsList.forEach((a) => {
     if ((a.questionsAnswered || 0) <= 0 && (a.earnedPoints || 0) <= 0) return;
     const key = normalizeStudentNameKey(a.displayName) || a.uid;
     const entry = ensureChampionEntry(key, a.displayName, a.grade, 'google');
-    const ms = Math.max(getTimestampMillis(a.updatedAt), getTimestampMillis(a.createdAt));
-    upsertSessionCandidate(entry.sessionsById, {
-      id: a.id,
-      earnedPoints: a.earnedPoints || 0,
-      finalScorePercent: a.finalScorePercent || 0,
-      correctAnswers: a.correctAnswers || 0,
-      questionsAnswered: a.questionsAnswered || 0,
-      dateKey: getLocalDateKeyFromTimestamp(ms || Date.now()),
-      timestampMs: ms,
-    });
+    const createdMs = getTimestampMillis(a.createdAt);
+    const updatedMs = getTimestampMillis(a.updatedAt);
+    const startedMs = createdMs || updatedMs;
+    const canonicalId = getCanonicalAttemptId(a.id, a.uid);
+    upsertSessionCandidate(
+      entry.sessionsById,
+      {
+        id: canonicalId,
+        earnedPoints: a.earnedPoints || 0,
+        finalScorePercent: a.finalScorePercent || 0,
+        correctAnswers: a.correctAnswers || 0,
+        questionsAnswered: a.questionsAnswered || 0,
+        dateKey: getJakartaDateKey(startedMs || Date.now()),
+        startedMs,
+        timestampMs: Math.max(updatedMs, createdMs),
+        accessNumber: a.accessNumber,
+      },
+      Boolean(createdMs)
+    );
   });
 
   dedupedGuestAttempts.forEach((g) => {
     if ((g.questionsAnswered || 0) <= 0 && (g.earnedPoints || 0) <= 0) return;
     const key = normalizeStudentNameKey(g.displayName) || g.sessionToken;
     const entry = ensureChampionEntry(key, g.displayName, g.grade, 'direct');
-    const ms = Math.max(getTimestampMillis(g.updatedAt), getTimestampMillis(g.createdAt));
+    const createdMs = getTimestampMillis(g.createdAt);
+    const updatedMs = getTimestampMillis(g.updatedAt);
+    const startedMs = createdMs || updatedMs;
     const sid = g.attemptClientId || g.id;
-    upsertSessionCandidate(entry.sessionsById, {
-      id: sid,
-      earnedPoints: g.earnedPoints || 0,
-      finalScorePercent: g.finalScorePercent || 0,
-      correctAnswers: g.correctAnswers || 0,
-      questionsAnswered: g.questionsAnswered || 0,
-      dateKey: getLocalDateKeyFromTimestamp(ms || Date.now()),
-      timestampMs: ms,
-    });
+    upsertSessionCandidate(
+      entry.sessionsById,
+      {
+        id: sid,
+        earnedPoints: g.earnedPoints || 0,
+        finalScorePercent: g.finalScorePercent || 0,
+        correctAnswers: g.correctAnswers || 0,
+        questionsAnswered: g.questionsAnswered || 0,
+        dateKey: getJakartaDateKey(startedMs || Date.now()),
+        startedMs,
+        timestampMs: Math.max(updatedMs, createdMs),
+        accessNumber: g.accessNumber,
+      },
+      Boolean(createdMs)
+    );
   });
 
   studentSummariesList.forEach((s) => {
@@ -437,38 +612,45 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
     (s.recentSessions || []).forEach((rs) => {
       if ((rs.questionsAnswered || 0) <= 0 && (rs.earnedPoints || 0) <= 0) return;
       const ms = rs.updatedAtIso ? new Date(rs.updatedAtIso).getTime() : 0;
-      upsertSessionCandidate(entry.sessionsById, {
-        id: rs.id,
-        earnedPoints: rs.earnedPoints || 0,
-        finalScorePercent: rs.finalScorePercent || 0,
-        correctAnswers: rs.correctAnswers || 0,
-        questionsAnswered: rs.questionsAnswered || 0,
-        dateKey: getLocalDateKeyFromTimestamp(rs.updatedAtIso || Date.now()),
-        timestampMs: Number.isNaN(ms) ? 0 : ms,
-      });
+      const safeMs = Number.isNaN(ms) ? 0 : ms;
+      upsertSessionCandidate(
+        entry.sessionsById,
+        {
+          id: rs.id,
+          earnedPoints: rs.earnedPoints || 0,
+          finalScorePercent: rs.finalScorePercent || 0,
+          correctAnswers: rs.correctAnswers || 0,
+          questionsAnswered: rs.questionsAnswered || 0,
+          dateKey: getJakartaDateKey(rs.updatedAtIso || Date.now()),
+          startedMs: safeMs,
+          timestampMs: safeMs,
+          accessNumber: rs.accessNumber,
+        },
+        false
+      );
     });
   });
 
-  const dailyWinnerIds = new Set<string>();
+  const sessionReasonByCompositeKey = new Map<string, StudySessionSelectionReason>();
+  const sessionReasonById = new Map<string, StudySessionSelectionReason>();
 
   const allChampionStandings: ChampionStandingRow[] = Array.from(championMap.entries())
     .map(([studentKey, entry]) => {
       const candidates = Array.from(entry.sessionsById.values());
-      const dailyAgg = aggregateDailyBestSessions(candidates);
-      dailyAgg.winnerIds.forEach((id) => dailyWinnerIds.add(id));
+      const studyAgg = aggregateStudyCompetitionSessions(candidates, STUDY_TARGET_DATES);
+      studyAgg.reasonById.forEach((reason, sessionId) => {
+        sessionReasonByCompositeKey.set(`${studentKey}::${sessionId}`, reason);
+        sessionReasonById.set(sessionId, reason);
+      });
 
-      const hasSessionDetails = dailyAgg.rawSessionsCount > 0;
+      const hasSessionDetails = studyAgg.rawAllSessionsCount > 0;
       const sessionsCount = hasSessionDetails
-        ? dailyAgg.countedDaysCount
-        : entry.summarySessionsCount;
+        ? studyAgg.countedSessionsCount
+        : Math.min(4, entry.summarySessionsCount);
       const rawSessionsCount = hasSessionDetails
-        ? dailyAgg.rawSessionsCount
+        ? studyAgg.rawAllSessionsCount
         : entry.summarySessionsCount;
-      const totalPoints = hasSessionDetails ? dailyAgg.totalPoints : entry.summaryTotalPoints;
-      const averageScorePercent = dailyAgg.averageScorePercent;
-      const bestScorePercent = dailyAgg.bestScorePercent;
-      const totalCorrect = dailyAgg.totalCorrect;
-      const totalAnswered = dailyAgg.totalAnswered;
+      const totalPoints = hasSessionDetails ? studyAgg.totalPoints : entry.summaryTotalPoints;
 
       return {
         rank: 0,
@@ -479,11 +661,12 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
         sessionsCount,
         rawSessionsCount,
         totalPoints,
-        averageScorePercent,
-        bestScorePercent,
-        totalCorrect,
-        totalAnswered,
+        averageScorePercent: studyAgg.averageScorePercent,
+        bestScorePercent: studyAgg.bestScorePercent,
+        totalCorrect: studyAgg.totalCorrect,
+        totalAnswered: studyAgg.totalAnswered,
         qualified4x: sessionsCount >= 4,
+        perDateBreakdown: studyAgg.perDate,
       };
     })
     .sort((a, b) => {
@@ -496,39 +679,66 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
     })
     .map((row, idx) => ({ ...row, rank: idx + 1 }));
 
-  const totalPlayedSessionsAll = allChampionStandings.reduce((s, r) => s + r.sessionsCount, 0);
+  const standingByKey = new Map(allChampionStandings.map((c) => [c.studentKey, c]));
+  const qualified4xCount = allChampionStandings.filter((c) => c.qualified4x).length;
   const maxStudentSessionsCount = allChampionStandings.reduce(
     (m, r) => Math.max(m, r.sessionsCount),
     0
   );
+  const totalPlayedSessionsAll = allChampionStandings.reduce((s, r) => s + r.sessionsCount, 0);
   const podiumUnlocked = maxStudentSessionsCount >= 4 || totalPlayedSessionsAll >= 4;
   const top3Champions = podiumUnlocked ? allChampionStandings.slice(0, 3) : [];
 
-  // Build unified puzzle attempts list with daily-winner badge
+  // Build unified puzzle attempts list with exact selection reason ('first' | 'makeup' | 'extra_ignored' | 'outside_dates')
   const unifiedAttempts: UnifiedPuzzleAttemptRow[] = [
-    ...attemptsList.map((a) => ({
-      rowKey: `google-${a.id}`,
-      sessionId: a.id,
-      source: 'google' as const,
-      displayName: a.displayName,
-      identityLabel: a.email,
-      grade: a.grade,
-      accessNumber: a.accessNumber,
-      levelsPlayed: a.levelsPlayed || [1],
-      questionsAnswered: a.questionsAnswered,
-      correctAnswers: a.correctAnswers,
-      totalQuestions: a.totalQuestions,
-      earnedPoints: a.earnedPoints,
-      finalScorePercent: a.finalScorePercent,
-      isDailyWinner:
-        (a.questionsAnswered > 0 || a.earnedPoints > 0) && dailyWinnerIds.has(a.id),
-      timestamp: a.updatedAt,
-    })),
+    ...attemptsList.map((a) => {
+      const studentKey = normalizeStudentNameKey(a.displayName) || a.uid;
+      const canonicalId = getCanonicalAttemptId(a.id, a.uid);
+      const createdMs = getTimestampMillis(a.createdAt);
+      const updatedMs = getTimestampMillis(a.updatedAt);
+      const startedMs = createdMs || updatedMs;
+      const dateKey = getJakartaDateKey(startedMs || Date.now());
+      const reason =
+        sessionReasonByCompositeKey.get(`${studentKey}::${canonicalId}`) ||
+        sessionReasonById.get(canonicalId) ||
+        (TARGET_DATE_SET.has(dateKey) ? 'extra_ignored' : 'outside_dates');
+      return {
+        rowKey: `google-${a.id}`,
+        sessionId: canonicalId,
+        studentKey,
+        source: 'google' as const,
+        displayName: a.displayName,
+        identityLabel: a.email,
+        grade: a.grade,
+        accessNumber: a.accessNumber,
+        levelsPlayed: a.levelsPlayed || [1],
+        questionsAnswered: a.questionsAnswered,
+        correctAnswers: a.correctAnswers,
+        totalQuestions: a.totalQuestions,
+        earnedPoints: a.earnedPoints,
+        finalScorePercent: a.finalScorePercent,
+        selectionReason: reason,
+        dateKey,
+        startedMs,
+        timestamp: a.createdAt || a.updatedAt,
+        timestampMs: Math.max(updatedMs, createdMs),
+      };
+    }),
     ...dedupedGuestAttempts.map((g) => {
+      const studentKey = normalizeStudentNameKey(g.displayName) || g.sessionToken;
       const sid = g.attemptClientId || g.id;
+      const createdMs = getTimestampMillis(g.createdAt);
+      const updatedMs = getTimestampMillis(g.updatedAt);
+      const startedMs = createdMs || updatedMs;
+      const dateKey = getJakartaDateKey(startedMs || Date.now());
+      const reason =
+        sessionReasonByCompositeKey.get(`${studentKey}::${sid}`) ||
+        sessionReasonById.get(sid) ||
+        (TARGET_DATE_SET.has(dateKey) ? 'extra_ignored' : 'outside_dates');
       return {
         rowKey: `direct-${g.id}`,
         sessionId: sid,
+        studentKey,
         source: 'direct' as const,
         displayName: g.displayName,
         identityLabel: 'Masuk Langsung (Tanpa Google)',
@@ -540,12 +750,50 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
         totalQuestions: g.totalQuestions,
         earnedPoints: g.earnedPoints,
         finalScorePercent: g.finalScorePercent,
-        isDailyWinner:
-          (g.questionsAnswered > 0 || g.earnedPoints > 0) && dailyWinnerIds.has(sid),
-        timestamp: g.updatedAt || g.createdAt,
+        selectionReason: reason,
+        dateKey,
+        startedMs,
+        timestamp: g.createdAt || g.updatedAt,
+        timestampMs: Math.max(updatedMs, createdMs),
       };
     }),
-  ].sort((a, b) => getTimestampMillis(b.timestamp) - getTimestampMillis(a.timestamp));
+  ].sort((a, b) => (a.startedMs || a.timestampMs) - (b.startedMs || b.timestampMs));
+
+  // Build unified access logs list with WIB date key
+  const unifiedLogs: UnifiedAccessLogRow[] = [
+    ...logsList.map((l) => {
+      const ms = getTimestampMillis(l.accessedAt);
+      return {
+        rowKey: `glog-${l.id}`,
+        studentKey: normalizeStudentNameKey(l.displayName) || l.uid,
+        source: 'google' as const,
+        displayName: l.displayName,
+        identityLabel: l.email,
+        grade: l.grade,
+        deviceType: l.deviceType,
+        userAgentSummary: l.userAgentSummary,
+        accessedAt: l.accessedAt,
+        accessedMs: ms,
+        dateKey: getJakartaDateKey(ms || Date.now()),
+      };
+    }),
+    ...guestLogsList.map((g) => {
+      const ms = getTimestampMillis(g.accessedAt);
+      return {
+        rowKey: `dlog-${g.id}`,
+        studentKey: normalizeStudentNameKey(g.displayName) || g.sessionToken,
+        source: 'direct' as const,
+        displayName: g.displayName,
+        identityLabel: `Tanpa Google · ${g.age} Thn`,
+        grade: g.grade,
+        deviceType: g.deviceType,
+        userAgentSummary: g.userAgentSummary,
+        accessedAt: g.accessedAt,
+        accessedMs: ms,
+        dateKey: getJakartaDateKey(ms || Date.now()),
+      };
+    }),
+  ].sort((a, b) => b.accessedMs - a.accessedMs);
 
   // Index student_score_summaries by normalized name
   const summaryByName = new Map<string, CloudStudentScoreSummary>();
@@ -562,60 +810,78 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
     }
   });
 
-  // Group direct-link guest logs by normalized student name (so re-entering with same name combines all sessions)
+  // Group direct-link guest logs by normalized student name
   const guestSummaryByName = new Map<
     string,
     {
       latest: CloudGuestAccessLog;
       visitCount: number;
+      activeDates: Set<string>;
     }
   >();
   guestLogsList.forEach((log) => {
     const key = normalizeStudentNameKey(log.displayName) || log.sessionToken;
+    const logMs = getTimestampMillis(log.accessedAt);
+    const dateKey = getJakartaDateKey(logMs || Date.now());
     const existing = guestSummaryByName.get(key);
     if (!existing) {
-      guestSummaryByName.set(key, { latest: log, visitCount: 1 });
+      guestSummaryByName.set(key, {
+        latest: log,
+        visitCount: 1,
+        activeDates: new Set([dateKey]),
+      });
     } else {
       existing.visitCount += 1;
-      if (getTimestampMillis(log.accessedAt) > getTimestampMillis(existing.latest.accessedAt)) {
+      existing.activeDates.add(dateKey);
+      if (logMs > getTimestampMillis(existing.latest.accessedAt)) {
         existing.latest = log;
       }
     }
   });
 
-  const standingByKey = new Map(allChampionStandings.map((c) => [c.studentKey, c]));
+  // Track activeDates per student across both login logs and puzzle attempts
+  const allActiveDatesByStudent = new Map<string, Set<string>>();
+  unifiedLogs.forEach((l) => {
+    const set = allActiveDatesByStudent.get(l.studentKey) || new Set<string>();
+    set.add(l.dateKey);
+    allActiveDatesByStudent.set(l.studentKey, set);
+  });
+  unifiedAttempts.forEach((a) => {
+    const set = allActiveDatesByStudent.get(a.studentKey) || new Set<string>();
+    set.add(a.dateKey);
+    allActiveDatesByStudent.set(a.studentKey, set);
+  });
 
-  const unifiedVisitors: UnifiedVisitorRow[] = [
+  const googleNormKeys = new Set(
+    usersList.map((u) => normalizeStudentNameKey(u.displayName) || u.uid)
+  );
+  const visitorKeysIncluded = new Set<string>();
+
+  const defaultPerDate: StudyDateBreakdown<StudySessionCandidate>[] = STUDY_TARGET_DATES.map(
+    (dateKey) => ({
+      dateKey,
+      playedCount: 0,
+      countedSessions: [],
+      ignoredSessions: [],
+      usedAsMakeup: false,
+    })
+  );
+
+  const unifiedVisitorsBase: UnifiedVisitorRow[] = [
     ...usersList.map((u) => {
-      const normName = normalizeStudentNameKey(u.displayName);
-      const userAttempts = attemptsList.filter(
-        (a) => a.uid === u.uid && (a.questionsAnswered > 0 || a.earnedPoints > 0)
-      );
+      const normName = normalizeStudentNameKey(u.displayName) || u.uid;
+      visitorKeysIncluded.add(normName);
       const summary = summaryByName.get(normName);
       const champEntry = standingByKey.get(normName) || standingByKey.get(u.uid);
+      const activeDates = allActiveDatesByStudent.get(normName) || new Set<string>();
+      const loginMs = getTimestampMillis(u.lastLoginAt);
+      if (loginMs > 0) activeDates.add(getJakartaDateKey(loginMs));
 
-      const rawUserAttemptsSum = userAttempts.reduce((s, r) => s + (r.earnedPoints || 0), 0);
-      const legacySum = Math.max(rawUserAttemptsSum, summary?.totalEarnedPoints ?? 0);
-      const nonPuzzleBonus = Math.max(0, (u.totalScore || 0) - legacySum);
-      const dailyPoints = champEntry
-        ? champEntry.totalPoints
-        : aggregateDailyBestSessions(
-            userAttempts.map((a) => {
-              const ms = Math.max(getTimestampMillis(a.updatedAt), getTimestampMillis(a.createdAt));
-              return {
-                id: a.id,
-                earnedPoints: a.earnedPoints || 0,
-                finalScorePercent: a.finalScorePercent || 0,
-                correctAnswers: a.correctAnswers || 0,
-                questionsAnswered: a.questionsAnswered || 0,
-                dateKey: getLocalDateKeyFromTimestamp(ms || Date.now()),
-                timestampMs: ms,
-              };
-            })
-          ).totalPoints;
+      const fairPoints = champEntry ? champEntry.totalPoints : 0;
 
       return {
         rowKey: `google-${u.uid}`,
+        studentKey: normName,
         source: 'google' as const,
         displayName: u.displayName,
         subtitle: u.email,
@@ -625,106 +891,220 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
         deviceType: u.deviceType,
         userAgentSummary: u.userAgentSummary || u.deviceType,
         visitCount: u.loginCount,
-        totalScore: dailyPoints + nonPuzzleBonus,
-        puzzleAccessCount: champEntry ? champEntry.sessionsCount : u.puzzleAccessCount ?? 0,
-        rawPuzzleAccessCount: champEntry
-          ? champEntry.rawSessionsCount
-          : Math.max(u.puzzleAccessCount ?? 0, userAttempts.length),
+        totalScore: fairPoints,
+        puzzleFairPoints: fairPoints,
+        puzzleAccessCount: champEntry ? champEntry.sessionsCount : 0,
+        rawPuzzleAccessCount: champEntry ? champEntry.rawSessionsCount : 0,
         lastPuzzlePoints: u.lastPuzzlePoints ?? summary?.recentSessions?.[0]?.earnedPoints ?? 0,
         lastPuzzleAnsweredCount: u.lastPuzzleAnsweredCount ?? summary?.latestAnsweredCount ?? 0,
         lastAccessedAt: u.lastLoginAt,
+        lastAccessedMs: loginMs,
+        activeDates,
+        perDateBreakdown: champEntry?.perDateBreakdown || defaultPerDate,
       };
     }),
-    ...Array.from(guestSummaryByName.entries()).map(([normName, { latest, visitCount }]) => {
-      const guestPuzzleRows = dedupedGuestAttempts.filter((p) => {
-        const pNorm = normalizeStudentNameKey(p.displayName);
-        return pNorm ? pNorm === normName : p.sessionToken === latest.sessionToken;
-      });
-      const playedGuestRows = guestPuzzleRows.filter(
-        (r) => r.questionsAnswered > 0 || r.earnedPoints > 0
-      );
-      const latestPuzzle = guestPuzzleRows[0];
-      const summary = summaryByName.get(normName);
-      const champEntry = standingByKey.get(normName);
+    ...Array.from(guestSummaryByName.entries()).map(
+      ([normName, { latest, visitCount, activeDates: logDates }]) => {
+        visitorKeysIncluded.add(normName);
+        const guestPuzzleRows = dedupedGuestAttempts.filter((p) => {
+          const pNorm = normalizeStudentNameKey(p.displayName);
+          return pNorm ? pNorm === normName : p.sessionToken === latest.sessionToken;
+        });
+        const latestPuzzle = guestPuzzleRows[0];
+        const summary = summaryByName.get(normName);
+        const champEntry = standingByKey.get(normName);
 
-      const fallbackDailyAgg = aggregateDailyBestSessions(
-        playedGuestRows.map((g) => {
-          const ms = Math.max(getTimestampMillis(g.updatedAt), getTimestampMillis(g.createdAt));
-          return {
-            id: g.attemptClientId || g.id,
-            earnedPoints: g.earnedPoints || 0,
-            finalScorePercent: g.finalScorePercent || 0,
-            correctAnswers: g.correctAnswers || 0,
-            questionsAnswered: g.questionsAnswered || 0,
-            dateKey: getLocalDateKeyFromTimestamp(ms || Date.now()),
-            timestampMs: ms,
-          };
-        })
-      );
+        const activeDates = new Set(logDates);
+        (allActiveDatesByStudent.get(normName) || new Set<string>()).forEach((d) =>
+          activeDates.add(d)
+        );
 
-      const totalScore = champEntry
-        ? champEntry.totalPoints
-        : fallbackDailyAgg.rawSessionsCount > 0
-        ? fallbackDailyAgg.totalPoints
-        : summary?.totalEarnedPoints ?? 0;
+        const fairPoints = champEntry ? champEntry.totalPoints : summary?.totalEarnedPoints ?? 0;
 
-      const puzzleAccessCount = champEntry
-        ? champEntry.sessionsCount
-        : fallbackDailyAgg.rawSessionsCount > 0
-        ? fallbackDailyAgg.countedDaysCount
-        : summary?.sessionsCount ?? 0;
+        return {
+          rowKey: `direct-${normName}`,
+          studentKey: normName,
+          source: 'direct' as const,
+          displayName: latest.displayName,
+          subtitle: `Masuk Langsung (${latest.gender})`,
+          grade: latest.grade,
+          age: latest.age,
+          deviceType: latest.deviceType,
+          userAgentSummary: latest.userAgentSummary || latest.deviceType,
+          visitCount,
+          totalScore: fairPoints,
+          puzzleFairPoints: fairPoints,
+          puzzleAccessCount: champEntry ? champEntry.sessionsCount : summary?.sessionsCount ?? 0,
+          rawPuzzleAccessCount: champEntry
+            ? champEntry.rawSessionsCount
+            : guestPuzzleRows.length,
+          lastPuzzlePoints:
+            latestPuzzle?.earnedPoints ?? summary?.recentSessions?.[0]?.earnedPoints ?? 0,
+          lastPuzzleAnsweredCount:
+            latestPuzzle?.questionsAnswered ?? summary?.latestAnsweredCount ?? 0,
+          lastAccessedAt: latest.accessedAt,
+          lastAccessedMs: getTimestampMillis(latest.accessedAt),
+          activeDates,
+          perDateBreakdown: champEntry?.perDateBreakdown || defaultPerDate,
+        };
+      }
+    ),
+  ];
 
-      const rawPuzzleAccessCount = champEntry
-        ? champEntry.rawSessionsCount
-        : Math.max(playedGuestRows.length, summary?.recentSessions?.length ?? 0);
+  // Include any student present in puzzle attempts/summaries whose guest access log was missing
+  allChampionStandings.forEach((c) => {
+    if (visitorKeysIncluded.has(c.studentKey) || googleNormKeys.has(c.studentKey)) return;
+    visitorKeysIncluded.add(c.studentKey);
+    const activeDates = allActiveDatesByStudent.get(c.studentKey) || new Set<string>();
+    const latestAtt = unifiedAttempts.find((a) => a.studentKey === c.studentKey);
+    unifiedVisitorsBase.push({
+      rowKey: `puzzleonly-${c.studentKey}`,
+      studentKey: c.studentKey,
+      source: c.source,
+      displayName: c.displayName,
+      subtitle: 'Tercatat dari Sesi Puzzle',
+      grade: c.grade,
+      age: 14,
+      deviceType: 'Mobile (HP)',
+      userAgentSummary: 'Tersinkron dari Sesi Puzzle',
+      visitCount: Math.max(1, c.rawSessionsCount),
+      totalScore: c.totalPoints,
+      puzzleFairPoints: c.totalPoints,
+      puzzleAccessCount: c.sessionsCount,
+      rawPuzzleAccessCount: c.rawSessionsCount,
+      lastPuzzlePoints: latestAtt?.earnedPoints ?? 0,
+      lastPuzzleAnsweredCount: latestAtt?.questionsAnswered ?? 0,
+      lastAccessedAt: latestAtt?.timestamp ?? null,
+      lastAccessedMs: latestAtt?.timestampMs ?? 0,
+      activeDates,
+      perDateBreakdown: c.perDateBreakdown,
+    });
+  });
 
-      return {
-        rowKey: `direct-${normName}`,
-        source: 'direct' as const,
-        displayName: latest.displayName,
-        subtitle: `Masuk Langsung (${latest.gender})`,
-        grade: latest.grade,
-        age: latest.age,
-        deviceType: latest.deviceType,
-        userAgentSummary: latest.userAgentSummary || latest.deviceType,
-        visitCount,
-        totalScore,
-        puzzleAccessCount,
-        rawPuzzleAccessCount,
-        lastPuzzlePoints: latestPuzzle?.earnedPoints ?? summary?.recentSessions?.[0]?.earnedPoints ?? 0,
-        lastPuzzleAnsweredCount: latestPuzzle?.questionsAnswered ?? summary?.latestAnsweredCount ?? 0,
-        lastAccessedAt: latest.accessedAt,
+  const unifiedVisitors = unifiedVisitorsBase.sort((a, b) => b.lastAccessedMs - a.lastAccessedMs);
+  const visitorByKey = new Map(unifiedVisitors.map((v) => [v.studentKey, v]));
+
+  // Build per-date unique student roster across all dates (so each date 15, 17, 19, 20 Des is cleanly separated)
+  const dateScopedMap = new Map<string, DateScopedVisitorRow>();
+
+  const ensureDateVisitor = (
+    dateKey: string,
+    studentKey: string,
+    fallback: {
+      displayName: string;
+      grade: string;
+      source: 'google' | 'direct';
+      subtitle: string;
+      deviceType: 'Mobile (HP)' | 'Tablet' | 'Desktop';
+      userAgentSummary: string;
+    }
+  ): DateScopedVisitorRow => {
+    const compositeKey = `${dateKey}::${studentKey}`;
+    let row = dateScopedMap.get(compositeKey);
+    if (!row) {
+      const visitor = visitorByKey.get(studentKey);
+      const standing = standingByKey.get(studentKey);
+      const dayBreakdown = standing?.perDateBreakdown.find((d) => d.dateKey === dateKey);
+      const counted = dayBreakdown?.countedSessions || [];
+      const pointsOnDate = counted.reduce((sum, s) => sum + (s.earnedPoints || 0), 0);
+      const scorePercentOnDate =
+        counted.length > 0
+          ? Math.round(
+              counted.reduce((sum, s) => sum + (s.finalScorePercent || 0), 0) / counted.length
+            )
+          : 0;
+      const answeredOnDate = counted.reduce((sum, s) => sum + (s.questionsAnswered || 0), 0);
+
+      row = {
+        rowKey: compositeKey,
+        dateKey,
+        studentKey,
+        displayName: visitor?.displayName || fallback.displayName,
+        grade: visitor?.grade || fallback.grade,
+        source: visitor?.source || fallback.source,
+        subtitle: visitor?.subtitle || fallback.subtitle,
+        deviceType: fallback.deviceType,
+        userAgentSummary: fallback.userAgentSummary,
+        loginCountOnDate: 0,
+        firstAccessedMs: 0,
+        lastAccessedMs: 0,
+        playedOnDate: dayBreakdown?.playedCount ?? 0,
+        countedOnDate: counted.length,
+        usedAsMakeup: Boolean(dayBreakdown?.usedAsMakeup),
+        pointsOnDate,
+        scorePercentOnDate,
+        answeredOnDate,
       };
-    }),
-  ].sort((a, b) => getTimestampMillis(b.lastAccessedAt) - getTimestampMillis(a.lastAccessedAt));
+      dateScopedMap.set(compositeKey, row);
+    }
+    return row;
+  };
 
-  const unifiedLogs: UnifiedAccessLogRow[] = [
-    ...logsList.map((l) => ({
-      rowKey: `glog-${l.id}`,
-      source: 'google' as const,
+  unifiedLogs.forEach((l) => {
+    const row = ensureDateVisitor(l.dateKey, l.studentKey, {
       displayName: l.displayName,
-      identityLabel: l.email,
       grade: l.grade,
+      source: l.source,
+      subtitle: l.identityLabel,
       deviceType: l.deviceType,
       userAgentSummary: l.userAgentSummary,
-      accessedAt: l.accessedAt,
-    })),
-    ...guestLogsList.map((g) => ({
-      rowKey: `dlog-${g.id}`,
-      source: 'direct' as const,
-      displayName: g.displayName,
-      identityLabel: `Tanpa Google · ${g.age} Thn`,
-      grade: g.grade,
-      deviceType: g.deviceType,
-      userAgentSummary: g.userAgentSummary,
-      accessedAt: g.accessedAt,
-    })),
-  ].sort((a, b) => getTimestampMillis(b.accessedAt) - getTimestampMillis(a.accessedAt));
+    });
+    row.loginCountOnDate += 1;
+    if (l.accessedMs > 0) {
+      row.firstAccessedMs =
+        row.firstAccessedMs === 0 ? l.accessedMs : Math.min(row.firstAccessedMs, l.accessedMs);
+      if (l.accessedMs >= row.lastAccessedMs) {
+        row.lastAccessedMs = l.accessedMs;
+        row.deviceType = l.deviceType;
+        row.userAgentSummary = l.userAgentSummary;
+      }
+    }
+  });
+
+  unifiedAttempts.forEach((a) => {
+    const row = ensureDateVisitor(a.dateKey, a.studentKey, {
+      displayName: a.displayName,
+      grade: a.grade,
+      source: a.source,
+      subtitle: a.identityLabel,
+      deviceType: 'Mobile (HP)',
+      userAgentSummary: 'Sesi Puzzle',
+    });
+    const t = a.startedMs || a.timestampMs;
+    if (t > 0) {
+      row.firstAccessedMs = row.firstAccessedMs === 0 ? t : Math.min(row.firstAccessedMs, t);
+      row.lastAccessedMs = Math.max(row.lastAccessedMs, t);
+    }
+    // If outside target dates, still show actual points on that date for clarity
+    if (!TARGET_DATE_SET.has(a.dateKey) && row.pointsOnDate === 0 && (a.earnedPoints > 0 || a.questionsAnswered > 0)) {
+      row.pointsOnDate += a.earnedPoints;
+      row.answeredOnDate += a.questionsAnswered;
+      row.scorePercentOnDate = Math.max(row.scorePercentOnDate, a.finalScorePercent);
+      row.playedOnDate += 1;
+    }
+  });
+
+  const dateScopedRows = Array.from(dateScopedMap.values()).sort(
+    (a, b) => b.lastAccessedMs - a.lastAccessedMs
+  );
+
+  // Per-date unique student counts for Date Filter Pills
+  const uniqueStudentsCountByDate = new Map<string, Set<string>>();
+  STUDY_TARGET_DATES.forEach((d) => uniqueStudentsCountByDate.set(d, new Set()));
+  const otherDateStudents = new Set<string>();
+
+  dateScopedRows.forEach((r) => {
+    if (TARGET_DATE_SET.has(r.dateKey)) {
+      uniqueStudentsCountByDate.get(r.dateKey)?.add(r.studentKey);
+    } else {
+      otherDateStudents.add(r.studentKey);
+    }
+  });
 
   const mobileUsersCount = unifiedVisitors.filter((u) => u.deviceType === 'Mobile (HP)').length;
   const tabletUsersCount = unifiedVisitors.filter((u) => u.deviceType === 'Tablet').length;
   const desktopUsersCount = unifiedVisitors.filter((u) => u.deviceType === 'Desktop').length;
-  const totalUsersDisplay = Math.max(unifiedVisitors.length, exactTotalUsers ?? 0);
+  const totalUsersDisplay = unifiedVisitors.length;
   const totalSessionsCount = Math.max(unifiedLogs.length, exactTotalLogs ?? 0);
 
   const handleConfirmClearAll = async () => {
@@ -738,7 +1118,6 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
       setAttemptsList([]);
       setGuestAttemptsList([]);
       setStudentSummariesList([]);
-      setExactTotalUsers(0);
       setExactTotalLogs(0);
       setConfirmClearOpen(false);
       setClearNotice(
@@ -757,44 +1136,61 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
   const matchesGrade = (gradeStr: string) =>
     gradeFilter === 'all' || gradeStr.toLowerCase().includes(gradeFilter.toLowerCase());
 
+  const q = searchQuery.trim().toLowerCase();
+
   const filteredVisitors = unifiedVisitors.filter((u) => {
     const matchDevice = deviceFilter === 'all' || u.deviceType === deviceFilter;
     const matchGradeOk = matchesGrade(u.grade);
-    const q = searchQuery.toLowerCase();
+    const matchDate =
+      dateFilter === 'all' ||
+      (dateFilter === 'other'
+        ? Array.from(u.activeDates).some((d) => !TARGET_DATE_SET.has(d))
+        : u.activeDates.has(dateFilter));
     const matchText =
       !q ||
       u.displayName.toLowerCase().includes(q) ||
       u.subtitle.toLowerCase().includes(q) ||
       u.grade.toLowerCase().includes(q);
-    return matchDevice && matchGradeOk && matchText;
+    return matchDevice && matchGradeOk && matchDate && matchText;
+  });
+
+  const filteredDateScopedVisitors = dateScopedRows.filter((r) => {
+    const matchDevice = deviceFilter === 'all' || r.deviceType === deviceFilter;
+    const matchGradeOk = matchesGrade(r.grade);
+    const matchDate = matchesDateFilter(r.dateKey, dateFilter);
+    const matchText =
+      !q ||
+      r.displayName.toLowerCase().includes(q) ||
+      r.subtitle.toLowerCase().includes(q) ||
+      r.grade.toLowerCase().includes(q);
+    return matchDevice && matchGradeOk && matchDate && matchText;
   });
 
   const filteredLogs = unifiedLogs.filter((l) => {
     const matchDevice = deviceFilter === 'all' || l.deviceType === deviceFilter;
     const matchGradeOk = matchesGrade(l.grade);
-    const q = searchQuery.toLowerCase();
+    const matchDate = matchesDateFilter(l.dateKey, dateFilter);
     const matchText =
       !q ||
       l.displayName.toLowerCase().includes(q) ||
       l.identityLabel.toLowerCase().includes(q) ||
       l.grade.toLowerCase().includes(q);
-    return matchDevice && matchGradeOk && matchText;
+    return matchDevice && matchGradeOk && matchDate && matchText;
   });
 
   const filteredAttempts = unifiedAttempts.filter((a) => {
     const matchGradeOk = matchesGrade(a.grade);
-    const q = searchQuery.toLowerCase();
+    const matchDate = matchesDateFilter(a.dateKey, dateFilter);
     const matchText =
       !q ||
       a.displayName.toLowerCase().includes(q) ||
       a.identityLabel.toLowerCase().includes(q) ||
       a.grade.toLowerCase().includes(q);
-    return matchGradeOk && matchText;
+    return matchGradeOk && matchDate && matchText;
   });
 
   const filteredChampions = allChampionStandings.filter((c) => {
     const matchGradeOk = matchesGrade(c.grade);
-    const q = searchQuery.toLowerCase();
     const matchText =
       !q ||
       c.displayName.toLowerCase().includes(q) ||
@@ -802,95 +1198,196 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
     return matchGradeOk && matchText;
   });
 
+  // Group rows cleanly by dateKey
+  const groupByDate = <T extends { dateKey: string }>(items: T[]) => {
+    const map = new Map<string, T[]>();
+    items.forEach((item) => {
+      const list = map.get(item.dateKey) || [];
+      list.push(item);
+      map.set(item.dateKey, list);
+    });
+    const orderedKeys = sortDateKeys(Array.from(map.keys()));
+    return orderedKeys.map((dateKey) => ({
+      dateKey,
+      items: map.get(dateKey) || [],
+    }));
+  };
+
+  const groupedDateVisitors = groupByDate(filteredDateScopedVisitors);
+  const groupedAttempts = groupByDate(filteredAttempts);
+  const groupedLogs = groupByDate(filteredLogs);
+
   const handleExportCsv = () => {
     let csv = '';
-    let filename = `daftar_akses_gigisehat_${new Date().toISOString().split('T')[0]}.csv`;
+    const dateSuffix = dateFilter === 'all' ? 'semua_tgl' : dateFilter;
+    let filename = `daftar_akses_gigisehat_${dateSuffix}_${new Date().toISOString().split('T')[0]}.csv`;
+
+    const reasonLabel = (r: StudySessionSelectionReason) =>
+      r === 'first'
+        ? 'Diambil (Akses ke-1)'
+        : r === 'makeup'
+        ? 'Diambil (Susulan 2x)'
+        : r === 'extra_ignored'
+        ? 'Cadangan (Tidak Dihitung)'
+        : 'Di Luar 4 Tgl';
 
     if (activeView === 'champions') {
       const headers = [
         'Peringkat',
         'Nama Siswa',
         'Kelas',
-        'Hari Valid (1x/Hari)',
-        'Total Main Mentah',
-        'Status 4x Sesi (4 Hari)',
-        'Total Poin (1x Terbaik/Hari)',
+        'Total Sesi Fair (/4)',
+        'Status 4x Sesi',
+        '15 Des (Sesi & Poin)',
+        '17 Des (Sesi & Poin)',
+        '19 Des (Sesi & Poin)',
+        '20 Des (Sesi & Poin)',
+        'Total Poin Fair (4x)',
         'Rata-rata Nilai (0-100)',
         'Nilai Terbaik',
-        'Total Soal Terjawab (Rekap)',
-        'Total Jawaban Benar (Rekap)',
+        'Total Soal Terjawab',
+        'Total Benar',
       ];
-      const rows = filteredChampions.map((c) => [
-        c.rank,
-        `"${(c.displayName || '').replace(/"/g, '""')}"`,
-        `"${(c.grade || '').replace(/"/g, '""')}"`,
-        c.sessionsCount,
-        c.rawSessionsCount,
-        c.qualified4x ? 'Terpenuhi (4+ Hari)' : 'Belum 4 Hari',
-        c.totalPoints,
-        c.averageScorePercent,
-        c.bestScorePercent,
-        c.totalAnswered,
-        c.totalCorrect,
-      ]);
+      const rows = filteredChampions.map((c) => {
+        const dayCells = STUDY_TARGET_DATES.map((dk) => {
+          const d = c.perDateBreakdown.find((x) => x.dateKey === dk);
+          if (!d || d.countedSessions.length === 0) return `"0x (0 Pts)"`;
+          const pts = d.countedSessions.reduce((s, item) => s + (item.earnedPoints || 0), 0);
+          return `"${d.countedSessions.length}x${d.usedAsMakeup ? ' Susulan' : ''} (${pts} Pts)"`;
+        });
+        return [
+          c.rank,
+          `"${(c.displayName || '').replace(/"/g, '""')}"`,
+          `"${(c.grade || '').replace(/"/g, '""')}"`,
+          c.sessionsCount,
+          c.qualified4x ? 'Tuntas 4x' : `Belum (${c.sessionsCount}/4)`,
+          ...dayCells,
+          c.totalPoints,
+          c.averageScorePercent,
+          c.bestScorePercent,
+          c.totalAnswered,
+          c.totalCorrect,
+        ];
+      });
       csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-      filename = `peringkat_juara_gigisehat_${new Date().toISOString().split('T')[0]}.csv`;
+      filename = `peringkat_juara_4tgl_gigisehat_${new Date().toISOString().split('T')[0]}.csv`;
     } else if (activeView === 'attempts') {
       const headers = [
+        'Tanggal',
+        'Status Perhitungan',
         'Nama Siswa',
         'Jalur Masuk',
         'Kelas',
         'Akses Puzzle Ke',
-        'Level Dimainkan',
         'Soal Dikerjakan',
         'Jawaban Benar',
         'Total Soal',
         'Nilai (0-100)',
-        'Poin Akhir',
-        'Terakhir Diperbarui',
+        'Poin',
+        'Waktu WIB',
       ];
       const rows = filteredAttempts.map((a) => [
+        `"${formatStudyDateShort(a.dateKey)}"`,
+        `"${reasonLabel(a.selectionReason)}"`,
         `"${(a.displayName || '').replace(/"/g, '""')}"`,
         `"${(a.identityLabel || '').replace(/"/g, '""')}"`,
         `"${(a.grade || '').replace(/"/g, '""')}"`,
         a.accessNumber,
-        `"Lv ${(a.levelsPlayed || []).join(', ')}"`,
         a.questionsAnswered,
         a.correctAnswers,
         a.totalQuestions,
         a.finalScorePercent,
         a.earnedPoints,
-        `"${formatFirestoreDate(a.timestamp)}"`,
+        `"${formatMillisDateTimeWib(a.startedMs || a.timestampMs)}"`,
       ]);
       csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-      filename = `poin_akses_puzzle_gigisehat_${new Date().toISOString().split('T')[0]}.csv`;
-    } else {
+      filename = `poin_puzzle_pertanggal_${dateSuffix}_${new Date().toISOString().split('T')[0]}.csv`;
+    } else if (activeView === 'logs') {
       const headers = [
-        'Nama',
-        'Jalur Masuk / Email',
+        'Tanggal Masuk',
+        'Waktu Masuk WIB',
+        'Nama Siswa',
         'Kelas',
-        'Umur',
+        'Jalur Masuk',
         'Perangkat',
         'Browser/OS',
-        'Total Masuk',
-        'Akses Puzzle',
-        'Poin Puzzle Terakhir',
-        'Total Poin',
-        'Terakhir Akses',
       ];
-      const rows = filteredVisitors.map((u) => [
-        `"${(u.displayName || '').replace(/"/g, '""')}"`,
-        `"${(u.subtitle || '').replace(/"/g, '""')}"`,
-        `"${(u.grade || '').replace(/"/g, '""')}"`,
-        u.age,
-        `"${u.deviceType}"`,
-        `"${(u.userAgentSummary || '').replace(/"/g, '""')}"`,
-        u.visitCount,
-        u.puzzleAccessCount ?? 0,
-        u.lastPuzzlePoints ?? 0,
-        u.totalScore,
-        `"${formatFirestoreDate(u.lastAccessedAt)}"`,
+      const rows = filteredLogs.map((l) => [
+        `"${formatStudyDateShort(l.dateKey)}"`,
+        `"${formatMillisDateTimeWib(l.accessedMs)}"`,
+        `"${(l.displayName || '').replace(/"/g, '""')}"`,
+        `"${(l.grade || '').replace(/"/g, '""')}"`,
+        `"${l.source === 'google' ? 'Google' : 'Masuk Langsung'}"`,
+        `"${l.deviceType}"`,
+        `"${(l.userAgentSummary || '').replace(/"/g, '""')}"`,
       ]);
+      csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+      filename = `waktu_akses_pertanggal_${dateSuffix}_${new Date().toISOString().split('T')[0]}.csv`;
+    } else if (visitorGroupMode === 'by-date' || dateFilter !== 'all') {
+      const headers = [
+        'Tanggal Masuk',
+        'Nama Siswa',
+        'Kelas',
+        'Perangkat',
+        'Jumlah Masuk Hari Ini',
+        'Sesi Dihitung',
+        'Keterangan Sesi',
+        'Soal Terjawab',
+        'Nilai (0-100)',
+        'Poin Diambil',
+        'Jam Masuk WIB',
+      ];
+      const rows = filteredDateScopedVisitors.map((r) => [
+        `"${formatStudyDateShort(r.dateKey)}"`,
+        `"${(r.displayName || '').replace(/"/g, '""')}"`,
+        `"${(r.grade || '').replace(/"/g, '""')}"`,
+        `"${r.deviceType}"`,
+        Math.max(1, r.loginCountOnDate),
+        r.countedOnDate,
+        r.usedAsMakeup
+          ? '"Susulan 2x"'
+          : r.countedOnDate === 1
+          ? '"Akses ke-1"'
+          : '"Hanya Login / Belum Jawab"',
+        r.answeredOnDate,
+        r.scorePercentOnDate,
+        r.pointsOnDate,
+        `"${formatMillisTimeWib(r.firstAccessedMs || r.lastAccessedMs)}"`,
+      ]);
+      csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+      filename = `akses_siswa_pertanggal_${dateSuffix}_${new Date().toISOString().split('T')[0]}.csv`;
+    } else {
+      const headers = [
+        'Nama Siswa',
+        'Kelas',
+        '15 Des',
+        '17 Des',
+        '19 Des',
+        '20 Des',
+        'Total Sesi Fair (/4)',
+        'Total Poin Fair (4x)',
+        'Perangkat Terakhir',
+        'Terakhir Akses WIB',
+      ];
+      const rows = filteredVisitors.map((u) => {
+        const dayCells = STUDY_TARGET_DATES.map((dk) => {
+          const d = u.perDateBreakdown.find((x) => x.dateKey === dk);
+          if (!d || d.countedSessions.length === 0) {
+            return u.activeDates.has(dk) ? '"Hadir (0 Pts)"' : '"Tidak Akses"';
+          }
+          const pts = d.countedSessions.reduce((s, item) => s + (item.earnedPoints || 0), 0);
+          return `"${d.countedSessions.length}x${d.usedAsMakeup ? ' Susulan' : ''} (${pts} Pts)"`;
+        });
+        return [
+          `"${(u.displayName || '').replace(/"/g, '""')}"`,
+          `"${(u.grade || '').replace(/"/g, '""')}"`,
+          ...dayCells,
+          u.puzzleAccessCount,
+          u.puzzleFairPoints,
+          `"${u.deviceType}"`,
+          `"${formatFirestoreDate(u.lastAccessedAt)}"`,
+        ];
+      });
       csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
     }
 
@@ -909,9 +1406,53 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
     return <Monitor className="w-3.5 h-3.5 text-amber-600" />;
   };
 
+  const renderSelectionBadge = (reason: StudySessionSelectionReason) => {
+    if (reason === 'first') {
+      return (
+        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md border bg-emerald-100 text-emerald-900 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300">
+          ✓ Diambil (Akses ke-1)
+        </span>
+      );
+    }
+    if (reason === 'makeup') {
+      return (
+        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md border bg-sky-100 text-sky-900 border-sky-300 dark:bg-sky-950/60 dark:text-sky-300">
+          ✓ Diambil (Susulan 2x)
+        </span>
+      );
+    }
+    if (reason === 'outside_dates') {
+      return (
+        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md border bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300">
+          Di Luar Tgl 15, 17, 19, 20 Des
+        </span>
+      );
+    }
+    return (
+      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md border bg-stone-100 text-slate-600 border-stone-200 dark:bg-slate-800 dark:text-slate-400">
+        Cadangan (Akses Ulang Dihiraukan)
+      </span>
+    );
+  };
+
+  const dateFilterButtons: { key: DateFilterValue; label: string; count: number }[] = [
+    { key: 'all', label: 'Semua (4 Tanggal)', count: totalUsersDisplay },
+    { key: '2026-12-15', label: '15 Des', count: uniqueStudentsCountByDate.get('2026-12-15')?.size ?? 0 },
+    { key: '2026-12-17', label: '17 Des', count: uniqueStudentsCountByDate.get('2026-12-17')?.size ?? 0 },
+    { key: '2026-12-19', label: '19 Des', count: uniqueStudentsCountByDate.get('2026-12-19')?.size ?? 0 },
+    { key: '2026-12-20', label: '20 Des', count: uniqueStudentsCountByDate.get('2026-12-20')?.size ?? 0 },
+  ];
+  if (otherDateStudents.size > 0) {
+    dateFilterButtons.push({
+      key: 'other',
+      label: 'Tgl Lain',
+      count: otherDateStudents.size,
+    });
+  }
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
-      <div className="relative w-full max-w-4xl bg-[#FFFDF9] dark:bg-slate-900 rounded-3xl border border-amber-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="relative w-full max-w-4xl bg-[#FFFDF9] dark:bg-slate-900 rounded-3xl border border-amber-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
         {/* Header */}
         <div className="px-6 py-4 bg-gradient-to-r from-orange-100 via-rose-50 to-emerald-50 dark:from-slate-800 dark:via-slate-900 dark:to-slate-800 border-b border-orange-200 dark:border-slate-700 text-slate-950 dark:text-white flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
@@ -932,7 +1473,7 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
               <p className="text-[11px] text-slate-700 dark:text-slate-300 truncate flex items-center gap-1.5">
                 <Database className="w-3 h-3 text-emerald-700 dark:text-emerald-400 shrink-0" />
                 <span>
-                  Tersimpan real-time di Firestore (HP, Tablet, Laptop · Kelas 9A–9H)
+                  15, 17, 19 &amp; 20 Des 2026 · Akses Ke-1/Tanggal + Susulan 2x (Maks 4x)
                   {lastSyncedAt ? ` · Sinkron: ${lastSyncedAt}` : ''}
                 </span>
               </p>
@@ -949,15 +1490,20 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
         </div>
 
         {/* Summary KPI Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 sm:px-6 bg-stone-50/90 dark:bg-slate-800/50 border-b border-amber-100 dark:border-slate-800">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3.5 sm:px-6 bg-stone-50/90 dark:bg-slate-800/50 border-b border-amber-100 dark:border-slate-800">
           <div className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-slate-800">
-            <span className="text-[10px] font-bold uppercase text-slate-500 block">Total Pengakses</span>
-            <span className="text-lg font-black text-slate-900 dark:text-white font-mono">
-              {totalUsersDisplay}
-            </span>
+            <span className="text-[10px] font-bold uppercase text-slate-500 block">Total Siswa Unik</span>
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-lg font-black text-slate-900 dark:text-white font-mono">
+                {totalUsersDisplay}
+              </span>
+              <span className="text-[10px] font-semibold text-slate-500">
+                ({totalSessionsCount}x masuk)
+              </span>
+            </div>
           </div>
           <div className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-violet-200 dark:border-slate-800">
-            <span className="text-[10px] font-bold uppercase text-slate-500 block">Perangkat Masuk</span>
+            <span className="text-[10px] font-bold uppercase text-slate-500 block">Perangkat Siswa</span>
             <div className="flex flex-wrap items-center gap-2 mt-1 text-[11px] font-bold font-mono">
               <span className="text-emerald-700 dark:text-emerald-400">HP: {mobileUsersCount}</span>
               <span className="text-violet-700 dark:text-violet-400">Tab: {tabletUsersCount}</span>
@@ -965,16 +1511,24 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
             </div>
           </div>
           <div className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-slate-800">
-            <span className="text-[10px] font-bold uppercase text-slate-500 block">Total Sesi Masuk</span>
-            <span className="text-lg font-black text-emerald-700 dark:text-emerald-400 font-mono">
-              {totalSessionsCount}
-            </span>
+            <span className="text-[10px] font-bold uppercase text-slate-500 block">Tuntas 4x Sesi</span>
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-lg font-black text-emerald-700 dark:text-emerald-400 font-mono">
+                {qualified4xCount}
+              </span>
+              <span className="text-[10px] font-semibold text-slate-500">
+                / {totalUsersDisplay} Siswa
+              </span>
+            </div>
           </div>
           <div className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800">
-            <span className="text-[10px] font-bold uppercase text-slate-500 block">Akses Puzzle Tercatat</span>
-            <span className="text-lg font-black text-amber-600 dark:text-amber-400 font-mono">
-              {unifiedAttempts.length}x
-            </span>
+            <span className="text-[10px] font-bold uppercase text-slate-500 block">Siswa / Tanggal</span>
+            <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 mt-0.5 text-[10px] font-bold font-mono text-slate-700 dark:text-slate-300">
+              <span>15 Des: {uniqueStudentsCountByDate.get('2026-12-15')?.size ?? 0}</span>
+              <span>17 Des: {uniqueStudentsCountByDate.get('2026-12-17')?.size ?? 0}</span>
+              <span>19 Des: {uniqueStudentsCountByDate.get('2026-12-19')?.size ?? 0}</span>
+              <span>20 Des: {uniqueStudentsCountByDate.get('2026-12-20')?.size ?? 0}</span>
+            </div>
           </div>
         </div>
 
@@ -1043,8 +1597,8 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
         )}
 
         {/* Controls Bar */}
-        <div className="p-4 sm:px-6 border-b border-slate-100 dark:border-slate-800 flex flex-col gap-3">
-          <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+        <div className="p-3.5 sm:px-6 border-b border-slate-100 dark:border-slate-800 flex flex-col gap-2.5">
+          <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5">
             <div className="flex flex-wrap items-center gap-1 p-1 bg-stone-100 dark:bg-slate-800 rounded-xl text-xs font-bold">
               <button
                 type="button"
@@ -1068,7 +1622,7 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
                 }`}
               >
                 <Crown className="w-3.5 h-3.5 text-amber-700" />
-                <span>Juara 1–3 (4x Sesi)</span>
+                <span>Juara 1–3 (4x Fair)</span>
               </button>
               <button
                 type="button"
@@ -1097,13 +1651,13 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative flex-1 min-w-[160px] sm:w-44">
+              <div className="relative flex-1 min-w-[150px] sm:w-44">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Cari nama / email / kelas..."
+                  placeholder="Cari nama / kelas..."
                   className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-800 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
@@ -1139,7 +1693,7 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
                 onClick={handleManualSync}
                 disabled={syncing}
                 className="px-3 py-1.5 rounded-xl bg-amber-200 hover:bg-amber-300 dark:bg-amber-400/90 dark:hover:bg-amber-300 text-slate-950 border border-amber-400 text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-60"
-                title="Sinkronkan data akses terbaru dari HP, Tablet, dan Laptop"
+                title="Sinkronkan data akses terbaru"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
                 <span>{syncing ? 'Sinkron...' : 'Sinkronkan'}</span>
@@ -1166,15 +1720,71 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
                 title="Kosongkan seluruh riwayat akses masuk siswa"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Kosongkan Akses</span>
+                <span className="hidden sm:inline">Kosongkan</span>
               </button>
             </div>
           </div>
+
+          {/* Date Separation Filter Bar (15, 17, 19, 20 Desember) */}
+          {activeView !== 'champions' && (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1 mr-1">
+                  <Calendar className="w-3.5 h-3.5 text-emerald-600" />
+                  Tanggal Masuk:
+                </span>
+                {dateFilterButtons.map((btn) => (
+                  <button
+                    key={btn.key}
+                    type="button"
+                    onClick={() => setDateFilter(btn.key)}
+                    className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border transition-colors cursor-pointer ${
+                      dateFilter === btn.key
+                        ? 'bg-emerald-600 text-white border-emerald-700 shadow-2xs'
+                        : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-stone-200 dark:border-slate-700 hover:bg-emerald-50 dark:hover:bg-slate-700'
+                    }`}
+                  >
+                    {btn.label}{' '}
+                    <span className="opacity-80 font-mono">({btn.count})</span>
+                  </button>
+                ))}
+              </div>
+
+              {activeView === 'users' && (
+                <div className="flex items-center gap-1 p-0.5 rounded-xl bg-stone-100 dark:bg-slate-800 border border-stone-200 dark:border-slate-700 text-[11px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => setVisitorGroupMode('by-date')}
+                    className={`px-2.5 py-1 rounded-lg flex items-center gap-1 cursor-pointer transition-colors ${
+                      visitorGroupMode === 'by-date'
+                        ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-300 shadow-2xs'
+                        : 'text-slate-600 dark:text-slate-400'
+                    }`}
+                  >
+                    <Calendar className="w-3 h-3" />
+                    <span>Dipisah Per Tanggal</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVisitorGroupMode('unified')}
+                    className={`px-2.5 py-1 rounded-lg flex items-center gap-1 cursor-pointer transition-colors ${
+                      visitorGroupMode === 'unified'
+                        ? 'bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-300 shadow-2xs'
+                        : 'text-slate-600 dark:text-slate-400'
+                    }`}
+                  >
+                    <Layers className="w-3 h-3" />
+                    <span>Gabungan ({totalUsersDisplay} Siswa)</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* List Body */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-3">
-          {/* Podium Juara 1, 2 & 3 Banner (Visible on Daftar Pengakses & dedicated Juara 1-3 tab) */}
+          {/* Podium Juara 1, 2 & 3 Banner */}
           {!loading && (activeView === 'users' || activeView === 'champions') && (
             <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-br from-amber-50 via-[#FFFDF6] to-emerald-50 dark:from-slate-800/80 dark:via-slate-900 dark:to-slate-800/70 border border-amber-300/90 dark:border-amber-700/60 space-y-3.5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1184,12 +1794,10 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
                   </div>
                   <div>
                     <h4 className="text-sm font-black text-slate-950 dark:text-white">
-                      Juara 1, 2 &amp; 3 Siswa (1x Nilai Tertinggi/Hari · Target 4x Sesi)
+                      Juara 1, 2 &amp; 3 Siswa (15, 17, 19 &amp; 20 Des · Akses Ke-1/Hari · 4x Sesi)
                     </h4>
                     <p className="text-[11px] text-slate-600 dark:text-slate-300">
-                      {podiumUnlocked
-                        ? `Terbuka! Poin & nilai dibatasi 1x sesi nilai tertinggi per hari (${totalPlayedSessionsAll} sesi harian valid) agar kesempatan menang adil bagi semua siswa.`
-                        : `Podium terbuka setelah 4x sesi harian valid selesai (${totalPlayedSessionsAll}/4 sesi · tertinggi ${maxStudentSessionsCount}/4 hari). Maks. 1x nilai tertinggi per hari.`}
+                      Hanya nilai akses permainan ke-1 (yang pertama) di setiap tanggal yang dihitung. Jika tidak mengakses di suatu tanggal, tanggal berikutnya dihitung 2x hingga genap 4x sesi per siswa.
                     </p>
                   </div>
                 </div>
@@ -1201,8 +1809,8 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
                   }`}
                 >
                   {podiumUnlocked
-                    ? '✓ Terbuka (4+ Hari Valid)'
-                    : `Progres: ${Math.min(4, Math.max(maxStudentSessionsCount, totalPlayedSessionsAll))}/4 Hari`}
+                    ? `✓ Terbuka (${qualified4xCount} Siswa 4x)`
+                    : `Progres: ${Math.min(4, maxStudentSessionsCount)}/4 Sesi`}
                 </span>
               </div>
 
@@ -1251,7 +1859,7 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
                                   : 'bg-white/80 text-slate-700 border-slate-300'
                               }`}
                             >
-                              {champ.sessionsCount} Hari Valid
+                              {champ.sessionsCount}/4 Sesi
                             </span>
                           )}
                         </div>
@@ -1295,25 +1903,11 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
                       style={{
                         width: `${Math.min(
                           100,
-                          Math.round(
-                            (Math.max(maxStudentSessionsCount, totalPlayedSessionsAll) / 4) * 100
-                          )
+                          Math.round((Math.max(maxStudentSessionsCount, totalPlayedSessionsAll) / 4) * 100)
                         )}%`,
                       }}
                     />
                   </div>
-                  {allChampionStandings.length > 0 && (
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      {allChampionStandings.slice(0, 5).map((s) => (
-                        <span
-                          key={s.studentKey}
-                          className="text-[11px] font-semibold bg-white dark:bg-slate-900 border border-amber-200 dark:border-slate-700 px-2.5 py-1 rounded-xl text-slate-700 dark:text-slate-200"
-                        >
-                          {s.displayName}: <strong className="font-mono">{s.sessionsCount}/4 hari</strong> ({s.totalPoints} Poin)
-                        </span>
-                      ))}
-                    </div>
-                  )}
                 </div>
               )}
             </div>
@@ -1334,7 +1928,7 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
                   key={row.studentKey}
                   className="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-start gap-3 min-w-0">
                     <span
                       className={`w-9 h-9 rounded-xl font-black text-xs flex items-center justify-center shrink-0 font-mono ${
                         row.rank === 1
@@ -1348,7 +1942,7 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
                     >
                       #{row.rank}
                     </span>
-                    <div className="min-w-0">
+                    <div className="min-w-0 space-y-1.5">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
                           {row.displayName}
@@ -1363,12 +1957,37 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
                               : 'bg-amber-50 text-amber-900 border-amber-200'
                           }`}
                         >
-                          {row.sessionsCount} Hari Valid {row.qualified4x ? '✓' : '(/4)'}
+                          {row.sessionsCount}/4 Sesi {row.qualified4x ? '✓' : ''}
                           {row.rawSessionsCount > row.sessionsCount ? ` · ${row.rawSessionsCount}x main` : ''}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        Rekap 1x/hari · Terjawab: {row.totalAnswered} soal · Benar: {row.totalCorrect} · Terbaik: {row.bestScorePercent}/100
+
+                      {/* 4-Date Breakdown Strip */}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {row.perDateBreakdown.map((d) => {
+                          const pts = d.countedSessions.reduce((s, x) => s + (x.earnedPoints || 0), 0);
+                          return (
+                            <span
+                              key={d.dateKey}
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-md border font-mono ${
+                                d.countedSessions.length > 0
+                                  ? d.usedAsMakeup
+                                    ? 'bg-sky-50 text-sky-900 border-sky-300 dark:bg-sky-950/50 dark:text-sky-300'
+                                    : 'bg-emerald-50 text-emerald-900 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300'
+                                  : 'bg-stone-50 text-slate-400 border-stone-200 dark:bg-slate-800 dark:text-slate-500'
+                              }`}
+                            >
+                              {formatStudyDateShort(d.dateKey)}:{' '}
+                              {d.countedSessions.length > 0
+                                ? `${d.countedSessions.length}x${d.usedAsMakeup ? ' Susulan' : ''} (${pts})`
+                                : '—'}
+                            </span>
+                          );
+                        })}
+                      </div>
+
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Terjawab: {row.totalAnswered} soal · Benar: {row.totalCorrect} · Nilai Terbaik: {row.bestScorePercent}/100
                       </p>
                     </div>
                   </div>
@@ -1384,7 +2003,117 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
               ))
             )
           ) : activeView === 'users' ? (
-            filteredVisitors.length === 0 ? (
+            visitorGroupMode === 'by-date' ? (
+              groupedDateVisitors.length === 0 ? (
+                <div className="py-12 text-center text-xs text-slate-500">
+                  Belum ada data pengakses siswa pada tanggal yang dipilih.
+                </div>
+              ) : (
+                groupedDateVisitors.map((group) => {
+                  const totalPointsGroup = group.items.reduce((s, r) => s + r.pointsOnDate, 0);
+                  const playedCountGroup = group.items.filter((r) => r.playedOnDate > 0).length;
+                  return (
+                    <div key={group.dateKey} className="space-y-2.5">
+                      <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-gradient-to-r from-emerald-100/95 via-amber-50/95 to-orange-50/95 dark:from-slate-800 dark:to-slate-800 border border-emerald-200 dark:border-slate-700 shadow-2xs backdrop-blur-xs">
+                        <div className="flex items-center gap-2">
+                          <Calendar className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                          <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
+                            {formatStudyDateFull(group.dateKey)}
+                          </span>
+                          {!TARGET_DATE_SET.has(group.dateKey) && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-200 text-slate-900">
+                              Di Luar 4 Tgl Utama
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold font-mono">
+                          <span className="px-2 py-0.5 rounded-lg bg-white/90 dark:bg-slate-900 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-slate-700">
+                            {group.items.length} Siswa Masuk
+                          </span>
+                          <span className="px-2 py-0.5 rounded-lg bg-white/90 dark:bg-slate-900 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-slate-700">
+                            {playedCountGroup} Jawab Puzzle · {totalPointsGroup} Pts
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2 pl-0 sm:pl-2">
+                        {group.items.map((r, idx) => (
+                          <div
+                            key={r.rowKey}
+                            className="p-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span className="w-7 h-7 rounded-lg bg-stone-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono font-bold text-[11px] flex items-center justify-center shrink-0">
+                                {idx + 1}
+                              </span>
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+                                    {r.displayName}
+                                  </span>
+                                  <span className="text-[10px] font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md">
+                                    {r.grade}
+                                  </span>
+                                  {r.countedOnDate > 0 ? (
+                                    <span
+                                      className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${
+                                        r.usedAsMakeup
+                                          ? 'bg-sky-100 text-sky-900 border-sky-300 dark:bg-sky-950/60 dark:text-sky-300'
+                                          : 'bg-emerald-100 text-emerald-900 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                      }`}
+                                    >
+                                      {r.usedAsMakeup
+                                        ? '✓ Susulan 2x Dihitung'
+                                        : '✓ Akses ke-1 Dihitung'}
+                                      {r.playedOnDate > r.countedOnDate
+                                        ? ` (${r.playedOnDate}x main)`
+                                        : ''}
+                                    </span>
+                                  ) : r.playedOnDate > 0 ? (
+                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 text-slate-600 border border-stone-200">
+                                      {r.playedOnDate}x main
+                                    </span>
+                                  ) : (
+                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-stone-100 text-slate-500">
+                                      Hanya Login (0 Kuis)
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex-wrap">
+                                  <span className="flex items-center gap-1">
+                                    {renderDeviceIcon(r.deviceType)}
+                                    {r.userAgentSummary}
+                                  </span>
+                                  <span>·</span>
+                                  <span>{Math.max(1, r.loginCountOnDate)}x akses hari ini</span>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-3 sm:text-right shrink-0">
+                              {r.countedOnDate > 0 || r.playedOnDate > 0 ? (
+                                <div className="px-2.5 py-1 rounded-xl bg-amber-50 dark:bg-slate-800 border border-amber-200 dark:border-slate-700 text-[11px]">
+                                  <span className="font-black text-emerald-700 dark:text-emerald-400 font-mono block">
+                                    +{r.pointsOnDate} Poin
+                                  </span>
+                                  <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-300 font-mono">
+                                    Nilai {r.scorePercentOnDate} · {r.answeredOnDate} soal
+                                  </span>
+                                </div>
+                              ) : null}
+                              <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono flex items-center gap-1">
+                                <Clock className="w-3 h-3" />
+                                {formatMillisTimeWib(r.firstAccessedMs || r.lastAccessedMs)}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })
+              )
+            ) : filteredVisitors.length === 0 ? (
               <div className="py-12 text-center text-xs text-slate-500">
                 Belum ada data pengakses yang sesuai filter.
               </div>
@@ -1394,7 +2123,7 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
                   key={u.rowKey}
                   className="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-start gap-3 min-w-0">
                     {u.photoURL ? (
                       <img
                         src={u.photoURL}
@@ -1411,7 +2140,7 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
                         {u.displayName.charAt(0).toUpperCase()}
                       </div>
                     )}
-                    <div className="min-w-0">
+                    <div className="min-w-0 space-y-1.5">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
                           {u.displayName}
@@ -1428,17 +2157,43 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
                         <span className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md">
                           {u.grade} · {u.age} Thn
                         </span>
-                        {((u.rawPuzzleAccessCount ?? u.puzzleAccessCount) > 0) && (
-                          <span className="text-[10px] font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 px-2 py-0.5 rounded-md">
-                            Puzzle: {u.puzzleAccessCount} Hari Valid
-                            {(u.rawPuzzleAccessCount ?? 0) > u.puzzleAccessCount
-                              ? ` (${u.rawPuzzleAccessCount}x main)`
-                              : ''}{' '}
-                            · Terakhir {u.lastPuzzlePoints ?? 0} Pts ({u.lastPuzzleAnsweredCount ?? 0}/23 soal)
-                          </span>
-                        )}
+                        <span className="text-[10px] font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 px-2 py-0.5 rounded-md font-mono">
+                          Sesi Fair: {u.puzzleAccessCount}/4
+                          {u.rawPuzzleAccessCount > u.puzzleAccessCount
+                            ? ` (${u.rawPuzzleAccessCount}x main)`
+                            : ''}
+                        </span>
                       </div>
-                      <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {u.perDateBreakdown.map((d) => {
+                          const pts = d.countedSessions.reduce((s, x) => s + (x.earnedPoints || 0), 0);
+                          const attended = u.activeDates.has(d.dateKey);
+                          return (
+                            <span
+                              key={d.dateKey}
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-md border font-mono ${
+                                d.countedSessions.length > 0
+                                  ? d.usedAsMakeup
+                                    ? 'bg-sky-50 text-sky-900 border-sky-300'
+                                    : 'bg-emerald-50 text-emerald-900 border-emerald-200'
+                                  : attended
+                                  ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                  : 'bg-stone-50 text-slate-400 border-stone-200'
+                              }`}
+                            >
+                              {formatStudyDateShort(d.dateKey)}:{' '}
+                              {d.countedSessions.length > 0
+                                ? `${d.countedSessions.length}x (${pts})`
+                                : attended
+                                ? 'Hadir'
+                                : '—'}
+                            </span>
+                          );
+                        })}
+                      </div>
+
+                      <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 truncate">
                         {u.source === 'google' ? (
                           <Mail className="w-3 h-3 shrink-0" />
                         ) : (
@@ -1455,8 +2210,8 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
                       <span>{u.userAgentSummary}</span>
                     </div>
                     <div className="text-slate-500 dark:text-slate-400">
-                      <span className="font-bold text-slate-800 dark:text-slate-200 block">
-                        {u.visitCount}x Masuk · {u.totalScore} Poin
+                      <span className="font-bold text-slate-800 dark:text-slate-200 block font-mono">
+                        {u.visitCount}x Masuk · {u.puzzleFairPoints} Poin
                       </span>
                       <span className="flex items-center gap-1 sm:justify-end">
                         <Clock className="w-3 h-3" />
@@ -1468,104 +2223,138 @@ export const AccessMonitorModal: React.FC<AccessMonitorModalProps> = ({
               ))
             )
           ) : activeView === 'attempts' ? (
-            filteredAttempts.length === 0 ? (
+            groupedAttempts.length === 0 ? (
               <div className="py-12 text-center text-xs text-slate-500">
                 Belum ada riwayat poin akses puzzle siswa yang tercatat.
               </div>
             ) : (
-              filteredAttempts.map((att) => (
-                <div
-                  key={att.rowKey}
-                  className="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                >
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[11px] font-black bg-amber-400 text-slate-950 px-2 py-0.5 rounded-md font-mono">
-                        Akses #{att.accessNumber}
-                      </span>
-                      <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
-                        {att.displayName}
-                      </span>
-                      <span className="text-[11px] font-semibold text-violet-800 dark:text-violet-300 bg-violet-50 dark:bg-violet-950/60 px-2 py-0.5 rounded-md">
-                        {att.grade}
-                      </span>
-                      {(att.questionsAnswered > 0 || att.earnedPoints > 0) && (
-                        <span
-                          className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${
-                            att.isDailyWinner
-                              ? 'bg-emerald-100 text-emerald-900 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300'
-                              : 'bg-stone-100 text-slate-600 border-stone-200 dark:bg-slate-800 dark:text-slate-400'
-                          }`}
-                        >
-                          {att.isDailyWinner ? '✓ Tertinggi Hari Ini (Masuk Juara)' : 'Cadangan Hari Sama'}
+              groupedAttempts.map((group) => {
+                const countedInGroup = group.items.filter(
+                  (a) => a.selectionReason === 'first' || a.selectionReason === 'makeup'
+                ).length;
+                return (
+                  <div key={group.dateKey} className="space-y-2.5">
+                    <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-gradient-to-r from-amber-100/95 via-orange-50/95 to-emerald-50/95 dark:from-slate-800 dark:to-slate-800 border border-amber-200 dark:border-slate-700 shadow-2xs backdrop-blur-xs">
+                      <div className="flex items-center gap-2">
+                        <Calendar className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0" />
+                        <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
+                          {formatStudyDateFull(group.dateKey)}
                         </span>
-                      )}
+                      </div>
+                      <span className="text-[11px] font-bold font-mono px-2 py-0.5 rounded-lg bg-white/90 dark:bg-slate-900 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-slate-700">
+                        {countedInGroup} Sesi Diambil · {group.items.length} Total Main
+                      </span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-                      <span>{att.identityLabel}</span>
-                      <span>·</span>
-                      <span>Level dimainkan: {(att.levelsPlayed || [1]).map((l) => `Lv.${l}`).join(', ')}</span>
-                    </div>
-                  </div>
 
-                  <div className="flex items-center gap-3 sm:text-right shrink-0">
-                    <div className="px-2.5 py-1.5 rounded-xl bg-amber-50 dark:bg-slate-800 border border-amber-200 dark:border-slate-700 text-[11px]">
-                      <span className="font-bold text-slate-800 dark:text-slate-200 block font-mono">
-                        {att.questionsAnswered}/{att.totalQuestions} Soal
-                      </span>
-                      <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold">
-                        Benar: {att.correctAnswers} · Nilai {att.finalScorePercent}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-sm font-black text-emerald-600 dark:text-emerald-400 font-mono block">
-                        +{att.earnedPoints} Poin
-                      </span>
-                      <span className="text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-1 sm:justify-end">
-                        <Clock className="w-3 h-3" />
-                        {formatFirestoreDate(att.timestamp)}
-                      </span>
+                    <div className="space-y-2 pl-0 sm:pl-2">
+                      {group.items.map((att) => (
+                        <div
+                          key={att.rowKey}
+                          className="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        >
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-[11px] font-black bg-amber-400 text-slate-950 px-2 py-0.5 rounded-md font-mono">
+                                Akses #{att.accessNumber}
+                              </span>
+                              <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+                                {att.displayName}
+                              </span>
+                              <span className="text-[11px] font-semibold text-violet-800 dark:text-violet-300 bg-violet-50 dark:bg-violet-950/60 px-2 py-0.5 rounded-md">
+                                {att.grade}
+                              </span>
+                              {renderSelectionBadge(att.selectionReason)}
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                              <span>{att.identityLabel}</span>
+                              <span>·</span>
+                              <span>Level: {(att.levelsPlayed || [1]).map((l) => `Lv.${l}`).join(', ')}</span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-3 sm:text-right shrink-0">
+                            <div className="px-2.5 py-1.5 rounded-xl bg-amber-50 dark:bg-slate-800 border border-amber-200 dark:border-slate-700 text-[11px]">
+                              <span className="font-bold text-slate-800 dark:text-slate-200 block font-mono">
+                                {att.questionsAnswered}/{att.totalQuestions} Soal
+                              </span>
+                              <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold">
+                                Benar: {att.correctAnswers} · Nilai {att.finalScorePercent}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-sm font-black text-emerald-600 dark:text-emerald-400 font-mono block">
+                                +{att.earnedPoints} Poin
+                              </span>
+                              <span className="text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-1 sm:justify-end font-mono">
+                                <Clock className="w-3 h-3" />
+                                {formatMillisDateTimeWib(att.startedMs || att.timestampMs)}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   </div>
-                </div>
-              ))
+                );
+              })
             )
-          ) : filteredLogs.length === 0 ? (
+          ) : groupedLogs.length === 0 ? (
             <div className="py-12 text-center text-xs text-slate-500">
               Belum ada riwayat log akses yang sesuai filter.
             </div>
           ) : (
-            filteredLogs.map((log) => (
-              <div
-                key={log.rowKey}
-                className="p-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
-              >
-                <div className="min-w-0 flex flex-wrap items-center gap-1.5">
-                  <span className="font-bold text-slate-900 dark:text-white">
-                    {log.displayName}
-                  </span>
-                  <span
-                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                      log.source === 'google'
-                        ? 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300'
-                        : 'bg-lime-100 text-lime-800 dark:bg-lime-950/60 dark:text-lime-300'
-                    }`}
-                  >
-                    {log.source === 'google' ? 'Google' : 'Langsung'}
-                  </span>
-                  <span className="text-slate-500 dark:text-slate-400">
-                    ({log.identityLabel}) · {log.grade}
-                  </span>
+            groupedLogs.map((group) => {
+              const uniqueInGroup = new Set(group.items.map((i) => i.studentKey)).size;
+              return (
+                <div key={group.dateKey} className="space-y-2">
+                  <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-gradient-to-r from-violet-100/95 via-sky-50/95 to-emerald-50/95 dark:from-slate-800 dark:to-slate-800 border border-violet-200 dark:border-slate-700 shadow-2xs backdrop-blur-xs">
+                    <div className="flex items-center gap-2">
+                      <Calendar className="w-4 h-4 text-violet-700 dark:text-violet-400 shrink-0" />
+                      <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
+                        {formatStudyDateFull(group.dateKey)}
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-bold font-mono px-2 py-0.5 rounded-lg bg-white/90 dark:bg-slate-900 text-violet-800 dark:text-violet-300 border border-violet-200 dark:border-slate-700">
+                      {uniqueInGroup} Siswa Unik · {group.items.length}x Log Masuk
+                    </span>
+                  </div>
+
+                  <div className="space-y-1.5 pl-0 sm:pl-2">
+                    {group.items.map((log) => (
+                      <div
+                        key={log.rowKey}
+                        className="p-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="min-w-0 flex flex-wrap items-center gap-1.5">
+                          <span className="font-bold text-slate-900 dark:text-white">
+                            {log.displayName}
+                          </span>
+                          <span
+                            className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                              log.source === 'google'
+                                ? 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300'
+                                : 'bg-lime-100 text-lime-800 dark:bg-lime-950/60 dark:text-lime-300'
+                            }`}
+                          >
+                            {log.source === 'google' ? 'Google' : 'Langsung'}
+                          </span>
+                          <span className="text-slate-500 dark:text-slate-400">
+                            ({log.identityLabel}) · {log.grade}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
+                          <span className="flex items-center gap-1 font-medium text-slate-700 dark:text-slate-300">
+                            {renderDeviceIcon(log.deviceType)}
+                            {log.userAgentSummary}
+                          </span>
+                          <span className="font-mono">{formatMillisDateTimeWib(log.accessedMs)}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-                <div className="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
-                  <span className="flex items-center gap-1 font-medium text-slate-700 dark:text-slate-300">
-                    {renderDeviceIcon(log.deviceType)}
-                    {log.userAgentSummary}
-                  </span>
-                  <span className="font-mono">{formatFirestoreDate(log.accessedAt)}</span>
-                </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>

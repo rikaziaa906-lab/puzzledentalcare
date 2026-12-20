@@ -802,5 +802,191 @@ export function aggregatePuzzleAttemptsDaily(attempts: PuzzleAttemptRecord[]) {
   return aggregateDailyBestSessions(candidates);
 }
 
+export const STUDY_TARGET_DATES = [
+  '2026-12-15',
+  '2026-12-17',
+  '2026-12-19',
+  '2026-12-20',
+] as const;
+
+export function getJakartaDateKey(input?: string | number | Date | null): string {
+  if (input === null || input === undefined || input === '') {
+    return getJakartaDateKey(new Date());
+  }
+  const parsed = input instanceof Date ? input : new Date(input);
+  if (Number.isNaN(parsed.getTime())) {
+    return getLocalDateString(new Date());
+  }
+  try {
+    const formatted = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Jakarta',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(parsed);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(formatted)) {
+      return formatted;
+    }
+  } catch {
+    // Fallback to browser local date if Intl timeZone is unavailable
+  }
+  return getLocalDateString(parsed);
+}
+
+export interface StudySessionCandidate extends DailySessionCandidate {
+  startedMs: number;
+  accessNumber?: number;
+}
+
+export type StudySessionSelectionReason = 'first' | 'makeup' | 'extra_ignored' | 'outside_dates';
+
+export interface StudyDateBreakdown<T extends StudySessionCandidate> {
+  dateKey: string;
+  playedCount: number;
+  countedSessions: T[];
+  ignoredSessions: T[];
+  usedAsMakeup: boolean;
+}
+
+export interface StudyCompetitionAggregation<T extends StudySessionCandidate> {
+  selectedSessions: T[];
+  selectedIds: Set<string>;
+  reasonById: Map<string, StudySessionSelectionReason>;
+  perDate: StudyDateBreakdown<T>[];
+  countedSessionsCount: number;
+  rawTargetSessionsCount: number;
+  rawAllSessionsCount: number;
+  totalPoints: number;
+  averageScorePercent: number;
+  bestScorePercent: number;
+  totalCorrect: number;
+  totalAnswered: number;
+}
+
+/**
+ * Fair 4-date scoring rule for study dates (15, 17, 19, 20 Desember):
+ * - On each study date, sessions are ordered chronologically from the earliest access ("Akses 1").
+ * - Normally only 1 session (the FIRST access on that date) counts per study date (max 4x total).
+ * - If a student missed an earlier study date (0 sessions), subsequent study date(s) count up to
+ *   2 sessions (1st + 2nd access, or remaining missed quota) until the student reaches 4x sessions total.
+ */
+export function aggregateStudyCompetitionSessions<T extends StudySessionCandidate>(
+  sessions: T[],
+  targetDates: readonly string[] = STUDY_TARGET_DATES
+): StudyCompetitionAggregation<T> {
+  const dedupedById = new Map<string, T>();
+  for (const s of sessions) {
+    if (!s || !s.id) continue;
+    if ((s.questionsAnswered || 0) <= 0 && (s.earnedPoints || 0) <= 0) continue;
+    const prev = dedupedById.get(s.id);
+    if (!prev) {
+      dedupedById.set(s.id, s);
+      continue;
+    }
+    const better = isBetterDailyCandidate(s, prev);
+    const earliestStartedMs =
+      prev.startedMs > 0 && s.startedMs > 0
+        ? Math.min(prev.startedMs, s.startedMs)
+        : prev.startedMs || s.startedMs;
+    if (better) {
+      dedupedById.set(s.id, { ...s, startedMs: earliestStartedMs });
+    } else if (earliestStartedMs !== prev.startedMs) {
+      dedupedById.set(s.id, { ...prev, startedMs: earliestStartedMs });
+    }
+  }
+
+  const rawAll = Array.from(dedupedById.values());
+  const byDate = new Map<string, T[]>();
+  const targetSet = new Set<string>(targetDates);
+  const reasonById = new Map<string, StudySessionSelectionReason>();
+
+  for (const item of rawAll) {
+    if (!targetSet.has(item.dateKey)) {
+      reasonById.set(item.id, 'outside_dates');
+      continue;
+    }
+    const bucket = byDate.get(item.dateKey) || [];
+    bucket.push(item);
+    byDate.set(item.dateKey, bucket);
+  }
+
+  const selectedSessions: T[] = [];
+  const selectedIds = new Set<string>();
+  const perDate: StudyDateBreakdown<T>[] = [];
+  let countedSoFar = 0;
+  let rawTargetSessionsCount = 0;
+
+  targetDates.forEach((dateKey, idx) => {
+    const dayList = [...(byDate.get(dateKey) || [])].sort((a, b) => {
+      const aStart = a.startedMs || a.timestampMs || 0;
+      const bStart = b.startedMs || b.timestampMs || 0;
+      if (aStart !== bStart) return aStart - bStart;
+      const accDiff = (a.accessNumber || 0) - (b.accessNumber || 0);
+      if (accDiff !== 0) return accDiff;
+      return a.timestampMs - b.timestampMs;
+    });
+
+    rawTargetSessionsCount += dayList.length;
+
+    const cumulativeTarget = Math.min(4, idx + 1);
+    const slotsAvailable = Math.max(0, cumulativeTarget - countedSoFar);
+    const takeCount = Math.min(dayList.length, slotsAvailable);
+
+    const countedSessions = dayList.slice(0, takeCount);
+    const ignoredSessions = dayList.slice(takeCount);
+
+    countedSessions.forEach((sess, pickIdx) => {
+      selectedSessions.push(sess);
+      selectedIds.add(sess.id);
+      reasonById.set(sess.id, pickIdx === 0 ? 'first' : 'makeup');
+    });
+
+    ignoredSessions.forEach((sess) => {
+      reasonById.set(sess.id, 'extra_ignored');
+    });
+
+    countedSoFar += countedSessions.length;
+
+    perDate.push({
+      dateKey,
+      playedCount: dayList.length,
+      countedSessions,
+      ignoredSessions,
+      usedAsMakeup: countedSessions.length > 1,
+    });
+  });
+
+  const totalPoints = selectedSessions.reduce((sum, s) => sum + (s.earnedPoints || 0), 0);
+  const averageScorePercent =
+    selectedSessions.length > 0
+      ? Math.round(
+          selectedSessions.reduce((sum, s) => sum + (s.finalScorePercent || 0), 0) /
+            selectedSessions.length
+        )
+      : 0;
+  const bestScorePercent = selectedSessions.reduce(
+    (max, s) => Math.max(max, s.finalScorePercent || 0),
+    0
+  );
+  const totalCorrect = selectedSessions.reduce((sum, s) => sum + (s.correctAnswers || 0), 0);
+  const totalAnswered = selectedSessions.reduce((sum, s) => sum + (s.questionsAnswered || 0), 0);
+
+  return {
+    selectedSessions,
+    selectedIds,
+    reasonById,
+    perDate,
+    countedSessionsCount: selectedSessions.length,
+    rawTargetSessionsCount,
+    rawAllSessionsCount: rawAll.length,
+    totalPoints,
+    averageScorePercent,
+    bestScorePercent,
+    totalCorrect,
+    totalAnswered,
+  };
+}
+
+
 
 
